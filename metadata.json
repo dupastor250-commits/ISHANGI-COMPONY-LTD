@@ -1,0 +1,6 @@
+{
+  "name": "ISHANGI COMPANY LTD RWANDA",
+  "description": "Herbal medicine and natural wellness platform featuring product catalog, wholesale discount engine, online ordering, Ruhango HQ & branch map, multilingual support (EN/RW/FR), and full business admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
