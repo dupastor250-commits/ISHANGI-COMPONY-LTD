@@ -5,41 +5,30 @@ interface BrandMarkProps {
   className?: string;
 }
 
-export function BrandMark({ size = 36, className = '' }: BrandMarkProps) {
+export function BrandMark({ size = 40, className = '' }: BrandMarkProps) {
   const [imgError, setImgError] = useState(false);
 
   if (imgError) {
     return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 64 64"
-        fill="none"
-        aria-label="ISHANGI COMPANY LTD emblem"
-        className={className}
+      <div
+        aria-label="ISHANGI COMPANY LTD official logo"
+        className={`rounded-full bg-[#14532D] text-white font-bold flex items-center justify-center shrink-0 ${className}`}
+        style={{ width: size, height: size, fontSize: Math.max(12, Math.round(size * 0.36)) }}
       >
-        <circle cx="32" cy="32" r="27" stroke="#1D4ED8" strokeWidth="4" />
-        <path
-          d="M27 48C27 33 34 22 46 16C45 29 38 39 27 48Z"
-          fill="#14532D"
-        />
-        <path
-          d="M26 42C19 36 17 28 20 20C27 25 30 33 26 42Z"
-          fill="#166534"
-        />
-      </svg>
+        IS
+      </div>
     );
   }
 
   return (
     <img
-      src="/src/assets/images/ishangi_brand_emblem_1795306365921.jpg"
-      alt="ISHANGI COMPANY LTD RWANDA official emblem"
+      src="/assets/aistudio/WhatsApp_Image_2026-11-22_at_02.05.11_3f97b15d.jpeg"
+      alt="ISHANGI COMPANY L.T.D RWANDA official logo"
       width={size}
       height={size}
       referrerPolicy="no-referrer"
       onError={() => setImgError(true)}
-      className={`rounded-lg object-contain bg-white border border-[#DCE6DF] shrink-0 ${className}`}
+      className={`rounded-full object-cover bg-white border border-[#DCE6DF] shrink-0 ${className}`}
       style={{ width: size, height: size }}
     />
   );

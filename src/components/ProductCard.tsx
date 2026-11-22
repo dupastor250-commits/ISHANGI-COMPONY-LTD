@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { GitCompareArrows, Leaf, Plus, Eye } from 'lucide-react';
 import type { Category, Currency, Language } from '../types.ts';
 import type { PublicProduct } from '../lib/api.ts';
-import { formatMoney, TRANSLATIONS } from '../i18n.ts';
+import { formatMoney, getStrictText, hasStrictText, TRANSLATIONS } from '../i18n.ts';
 
 interface ProductCardProps {
   product: PublicProduct;
@@ -29,9 +29,12 @@ export function ProductCard({
   const [imgFailed, setImgFailed] = useState(false);
 
   const primaryImage = product.images[0] || '';
-  const name = product.name[language] || product.name.en;
-  const summary = product.shortSummary[language] || product.shortSummary.en;
-  const catName = category ? category.name[language] || category.name.en : '';
+  const name = getStrictText(product.name, language, true);
+  const summary = getStrictText(product.shortSummary, language, false);
+  const medicalUse = hasStrictText(product.medicalUse, language)
+    ? getStrictText(product.medicalUse, language, false)
+    : '';
+  const catName = category ? getStrictText(category.name, language, true) : '';
   const inStock = product.available && product.totalStock > 0;
 
   return (
@@ -60,7 +63,7 @@ export function ProductCard({
       <div className="flex flex-1 flex-col p-5">
         {/* Zero-pill metadata line */}
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#4C6255] mb-2">
-          <span>{catName}</span>
+          <span className="text-[#0284C7] font-medium">{catName}</span>
           <span aria-hidden="true">·</span>
           <span className="font-mono-num">{product.packageSize}</span>
           <span aria-hidden="true">·</span>
@@ -69,7 +72,7 @@ export function ProductCard({
           </span>
         </div>
 
-        <h3 className="text-lg font-semibold text-[#112419] leading-snug mb-2">
+        <h3 className="text-lg font-semibold text-[#112419] leading-snug mb-1.5">
           <button
             type="button"
             onClick={() => onOpenDetail(product)}
@@ -79,10 +82,18 @@ export function ProductCard({
           </button>
         </h3>
 
-        <p className="text-sm text-[#4C6255] line-clamp-2 mb-4 flex-1">{summary}</p>
+        <p className="text-sm text-[#4C6255] line-clamp-2 mb-2">{summary}</p>
+
+        {medicalUse && (
+          <p className="text-xs text-[#14532D] line-clamp-1 mb-3 font-medium">
+            {t.medicalUseLabel}: {medicalUse}
+          </p>
+        )}
+
+        <div className="flex-1" />
 
         {product.isDemoEntry && (
-          <p className="text-[11px] text-[#1D4ED8] mb-3">{t.demoNotice}</p>
+          <p className="text-[11px] text-[#0284C7] mb-3">{t.demoNotice}</p>
         )}
 
         <div className="pt-3 border-t border-[#E6EDE8] flex items-end justify-between gap-3">

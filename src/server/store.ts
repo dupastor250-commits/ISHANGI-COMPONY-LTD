@@ -1,10 +1,17 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { StoreData } from '../types.ts';
+import {
+  checkSupabaseSchemaReady,
+  getSupabaseAdminClient,
+  readStoreFromSupabase,
+  writeStoreToSupabase,
+} from './supabase.ts';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const STORE_PATH = path.join(DATA_DIR, 'ishangi-store.json');
 export const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
+export const VIDEO_UPLOADS_DIR = path.join(DATA_DIR, 'videos');
 
 function createInitialStoreData(): StoreData {
   const now = new Date().toISOString();
@@ -13,146 +20,122 @@ function createInitialStoreData(): StoreData {
   return {
     categories: [
       {
-        id: 'cat-herbal-wellness',
-        slug: 'herbal-wellness',
+        id: 'cat-herbal-medicines',
+        slug: 'herbal-medicines',
         name: {
-          en: 'Herbal Wellness',
-          rw: 'Ubuzima Bwiza mu Bimera',
-          fr: 'Bien-être par les Plantes',
+          rw: 'Imiti y’Ibimera',
+          en: 'Herbal Medicines',
+          fr: 'Médecines à Base de Plantes',
         },
         description: {
-          en: 'Botanical tonics and liquid formulations prepared for daily natural wellness support.',
-          rw: 'Ibinyobwa n’imiti y’ibimera itegurirwa gufasha ubuzima bwa buri munsi.',
-          fr: 'Toniques botaniques et formulations liquides préparées pour le bien-être quotidien.',
+          rw: 'Imiti y’ibimera n’ibinyobwa by’ubuzima biteguwe mu isuku n’ubugenzuzi bw’ikigo.',
+          en: 'Botanical tonics and herbal medicine preparations crafted under company quality oversight.',
+          fr: 'Toniques botaniques et préparations à base de plantes médicinales.',
         },
         sortOrder: 1,
       },
       {
-        id: 'cat-herbal-teas',
-        slug: 'herbal-teas',
+        id: 'cat-general-medicines',
+        slug: 'general-medicines',
         name: {
-          en: 'Herbal Teas',
-          rw: 'Icyayi cy’Ibyatsi',
-          fr: 'Tisanes & Infusions',
+          rw: 'Imiti Rusange',
+          en: 'General Medicines',
+          fr: 'Médicaments Généraux',
         },
         description: {
-          en: 'Whole-leaf dried botanical infusions crafted from selected Rwandan and regional herbs.',
-          rw: 'Icyayi gitunganyijwe mu mababi y’ibimera byatoranyijwe.',
-          fr: 'Infusions de feuilles séchées issues de plantes sélectionnées au Rwanda et dans la région.',
+          rw: 'Imiti rusange yemewe ikenewe mu mavuriro, amafarumasi no mu ngo.',
+          en: 'Standard medicines distributed to pharmacies, clinics, hospitals, and households.',
+          fr: 'Médicaments généraux distribués aux pharmacies, cliniques et patients.',
         },
         sortOrder: 2,
       },
       {
-        id: 'cat-natural-oils',
-        slug: 'natural-oils',
+        id: 'cat-supplements',
+        slug: 'supplements',
         name: {
-          en: 'Natural Oils',
-          rw: 'Amavuta y’Umwimerere',
-          fr: 'Huiles Naturelles',
+          rw: 'Inyongeramirire',
+          en: 'Supplements',
+          fr: 'Compléments Nutritionnels',
         },
         description: {
-          en: 'Concentrated botanical and aromatic oil blends for external wellness and relaxation care.',
-          rw: 'Amavuta y’ibimera y’umwimerere yo kwisiga no kuruhura umubiri.',
-          fr: 'Mélanges d’huiles botaniques concentrées pour les soins externes et la relaxation.',
+          rw: 'Inyongeramirire z’ibimera n’intungamubiri zifasha imibereho myiza ya buri munsi.',
+          en: 'Botanical nutrition powders and wellness supplements for balanced daily intake.',
+          fr: 'Poudres végétales et compléments nutritionnels pour l’équilibre quotidien.',
         },
         sortOrder: 3,
       },
       {
-        id: 'cat-herbal-supplements',
-        slug: 'herbal-supplements',
+        id: 'cat-healthcare-products',
+        slug: 'healthcare-products',
         name: {
-          en: 'Herbal Supplements',
-          rw: 'Inyongeramirire z’Ibyatsi',
-          fr: 'Compléments à Base de Plantes',
+          rw: 'Ibikoresho by’Ubuvuzi',
+          en: 'Healthcare Products',
+          fr: 'Produits de Santé',
         },
         description: {
-          en: 'Nutrient-dense plant powders and botanical supplements designed for balanced nutrition.',
-          rw: 'Ifu y’ibimera ikungahaye ku ntungamubiri zifasha umubiri.',
-          fr: 'Poudres végétales et compléments botaniques conçus pour soutenir l’équilibre nutritionnel.',
+          rw: 'Amavuta y’ibimera, ibikoresho by’isuku n’ibindi bikoresho by’ubuzima.',
+          en: 'Topical botanical oils, care kits, and healthcare essentials for retail and wholesale.',
+          fr: 'Huiles botaniques externes et essentiels de santé pour particuliers et professionnels.',
         },
         sortOrder: 4,
-      },
-      {
-        id: 'cat-traditional-herbal',
-        slug: 'traditional-herbal-products',
-        name: {
-          en: 'Traditional Herbal Products',
-          rw: 'Imiti Gakondo y’Ibimera',
-          fr: 'Produits Botaniques Traditionnels',
-        },
-        description: {
-          en: 'Heritage Rwandan botanical preparations packaged with modern hygiene and labeling standards.',
-          rw: 'Ibimera gakondo biteguwe mu buryo bunoze kandi bufite isuku.',
-          fr: 'Préparations botaniques rwandaises conditionnées selon des normes d’hygiène modernes.',
-        },
-        sortOrder: 5,
-      },
-      {
-        id: 'cat-general-wellness',
-        slug: 'general-wellness',
-        name: {
-          en: 'General Wellness',
-          rw: 'Ubuzima Rusange',
-          fr: 'Bien-être Général',
-        },
-        description: {
-          en: 'Everyday natural care essentials for households, clinics, and wholesale partners.',
-          rw: 'Ibikoresho by’ubuzima rusange bigenewe imiryango n’abaranguzi.',
-          fr: 'Essentiels naturels quotidiens pour les foyers et nos partenaires distributeurs.',
-        },
-        sortOrder: 6,
       },
     ],
     products: [
       {
         id: 'prod-botanical-tonic',
         slug: 'ishangi-botanical-daily-tonic',
-        sku: 'ISH-HW-001',
+        sku: 'ISH-HM-001',
         name: {
+          rw: 'Ishangi Ikinyobwa cy’Ibimera',
           en: 'Ishangi Botanical Daily Tonic',
-          rw: 'Ishangi Ikinyobwa cy’Ubuzima',
           fr: 'Tonique Botanique Quotidien Ishangi',
         },
-        categoryId: 'cat-herbal-wellness',
+        categoryId: 'cat-herbal-medicines',
         shortSummary: {
+          rw: 'Urugero rw’umuti mu bubiko: ikinyobwa cy’ibimera mu icupa ririnda urumuri gifasha imbaraga n’ubuzima rusange.',
           en: 'Sample catalog entry: amber-bottled botanical infusion formulated for daily vitality and general wellness.',
-          rw: 'Urugero rw’igicuruzwa: ikinyobwa cy’ibimera mu icupa ririnda urumuri gifasha imbaraga za buri munsi.',
           fr: 'Article de démonstration : infusion botanique en flacon ambré pour le tonus quotidien.',
         },
         description: {
-          en: 'Demonstration product entry for ISHANGI COMPANY LTD. Administrators can replace this description with company-approved formulation details, batch documentation, and local guidance.',
-          rw: 'Iki ni icyitegererezo mu bubiko. Umuyobozi ashobora guhindura ibisobanuro agashyiramo amakuru yemejwe na ISHANGI COMPANY LTD.',
-          fr: 'Fiche produit de démonstration pour ISHANGI COMPANY LTD. L’administrateur peut la mettre à jour avec les informations officielles approuvées par l’entreprise.',
+          rw: 'Iki ni icyitegererezo mu bubiko. Umuyobozi w’ikigo cyangwa umuganga wemewe ashyiramo ibisobanuro n’ibyangombwa byemejwe na ISHANGI COMPANY LTD.',
+          en: 'Demonstration product entry for ISHANGI COMPANY LTD. Administrators can update this description with company-approved formulation details and batch guidance.',
+          fr: 'Fiche produit de démonstration pour ISHANGI COMPANY LTD, modifiable par l’administrateur.',
+        },
+        medicalUse: {
+          rw: 'Ubuzima rusange — amakuru arambuye y’ubuvuzi yemezwa n’ubuyobozi bw’ikigo.',
+          en: 'General daily wellness support — specific clinical use entered by company administrators.',
+          fr: 'Soutien du bien-être général — indications validées par l’administration.',
         },
         retailPriceRwf: 8500,
         wholesalePriceRwf: 6200,
         packaging: {
-          en: 'UV-protected amber glass bottle with tamper-evident seal',
           rw: 'Icupa ry’ikirahuri ririnda izuba rifite umufuniko wizewe',
+          en: 'UV-protected amber glass bottle with tamper-evident seal',
           fr: 'Flacon en verre ambré anti-UV avec bague d’inviolabilité',
         },
         packageSize: '200 ml',
         ingredients: {
+          rw: 'Ibikigize bizashyirwaho byemejwe n’ubuyobozi bw’ikigo (Bihindurwa mu buyobozi).',
           en: 'Pending company-approved botanical specification (Editable in Admin Dashboard).',
-          rw: 'Ibikigize bizashyirwaho byemejwe n’ubuyobozi bw’ikigo.',
           fr: 'Composition botanique à valider par l’entreprise (modifiable dans l’administration).',
         },
         usageInfo: {
-          en: 'Follow the usage directions printed on the official ISHANGI package label or guidance given during customer consultation.',
-          rw: 'Kurikiza amabwiriza ari ku gakarito cyangwa inama uhabwa n’abashinzwe kwakira abakiriya.',
-          fr: 'Suivez les instructions figurant sur l’étiquette officielle ou les conseils reçus lors d’une consultation.',
+          rw: 'Kurikiza amabwiriza ari ku gicuruzwa cyangwa inama uhabwa na muganga w’ikigo.',
+          en: 'Follow official package label instructions or guidance from an ISHANGI healthcare professional.',
+          fr: 'Suivez les instructions de l’étiquette officielle ou les conseils de nos médecins.',
         },
-        manufacturerInfo: 'ISHANGI COMPANY LTD RWANDA — Ruhango Head Office',
-        registrationInfo: 'Company-verified documentation field (editable by administrator)',
+        manufacturerInfo: 'ISHANGI COMPANY LTD — Ruhango Head Office',
+        productOrigin: 'Rwanda',
+        registrationInfo: 'Administrator-managed company authorization field',
         warnings: {
-          en: 'Not intended to diagnose, treat, cure, or prevent any disease. Consult a qualified healthcare professional before use if pregnant, nursing, or taking medication.',
-          rw: 'Ntabwo ari umuti usimbura ubuvuzi bwo kwa muganga. Baza muganga mbere yo gukoresha niba utwite, wonsa cyangwa ufata indi miti.',
-          fr: 'Ne remplace pas un avis médical. Consultez un professionnel de santé en cas de grossesse, allaitement ou traitement en cours.',
+          rw: 'Baza muganga mbere yo gukoresha niba utwite, wonsa cyangwa ufata indi miti.',
+          en: 'Consult a qualified healthcare professional before use if pregnant, nursing, or taking prescription medication.',
+          fr: 'Consultez un professionnel de santé en cas de grossesse, allaitement ou traitement en cours.',
         },
         storageInstructions: {
-          en: 'Store in a cool, dry place away from direct sunlight. Keep out of reach of children.',
           rw: 'Bika ahantu hafutse kandi humutse, kure y’izuba n’abana.',
-          fr: 'Conserver dans un endroit frais et sec, à l’abri du soleil et hors de portée des enfants.',
+          en: 'Store in a cool, dry place away from direct sunlight. Keep out of reach of children.',
+          fr: 'Conserver dans un endroit frais et sec, hors de portée des enfants.',
         },
         images: ['/src/assets/images/product_herbal_tonic_1795306366198.jpg'],
         status: 'published',
@@ -166,51 +149,57 @@ function createInitialStoreData(): StoreData {
       {
         id: 'prod-highland-tea',
         slug: 'ruhango-highland-herbal-infusion',
-        sku: 'ISH-HT-002',
+        sku: 'ISH-HM-002',
         name: {
+          rw: 'Icyayi cy’Ibimera cya Ruhango',
           en: 'Ruhango Highland Herbal Infusion',
-          rw: 'Icyayi cy’Imisozi ya Ruhango',
           fr: 'Infusion Botanique des Hauts Plateaux',
         },
-        categoryId: 'cat-herbal-teas',
+        categoryId: 'cat-herbal-medicines',
         shortSummary: {
-          en: 'Sample catalog entry: aromatic loose-leaf herbal tea packed in an airtight canister.',
           rw: 'Urugero rw’igicuruzwa: icyayi cy’amababi y’ibimera gifunze neza mu kigega kidapfumura umwuka.',
+          en: 'Sample catalog entry: aromatic loose-leaf herbal infusion packed in an airtight canister.',
           fr: 'Article de démonstration : tisane aromatique en feuilles entières en boîte hermétique.',
         },
         description: {
-          en: 'Demonstration herbal tea entry for the ISHANGI catalog. Update ingredients, steeping guidance, and wholesale specifications directly from the Product Manager.',
-          rw: 'Icyitegererezo cy’icyayi mu bubiko bwa ISHANGI. Umuyobozi ashobora guhindura ibisobanuro n’ibikigize.',
-          fr: 'Article de démonstration pour le catalogue ISHANGI. Mettez à jour la fiche depuis le panneau d’administration.',
+          rw: 'Icyitegererezo cy’icyayi cy’ibimera mu bubiko bwa ISHANGI. Umuyobozi ashobora guhindura ibisobanuro n’ibikigize.',
+          en: 'Demonstration herbal infusion entry for the ISHANGI catalog. Update ingredients, steeping guidance, and wholesale specifications directly from the Admin Dashboard.',
+          fr: 'Article de démonstration pour le catalogue ISHANGI.',
+        },
+        medicalUse: {
+          rw: 'Ikinyobwa gifasha umubiri kuruhuka no kugubwa neza (Amakuru yemejwe n’ikigo).',
+          en: 'Calming daily botanical hydration support (Editable by administrator).',
+          fr: 'Infusion botanique quotidienne pour la détente.',
         },
         retailPriceRwf: 6000,
         wholesalePriceRwf: 4300,
         packaging: {
-          en: 'Airtight matte forest-green metal canister',
           rw: 'Agasanduku k’icyuma gafunze neza',
+          en: 'Airtight matte forest-green metal canister',
           fr: 'Boîte métallique hermétique vert forêt',
         },
         packageSize: '100 g',
         ingredients: {
-          en: 'Pending company-approved herbal blend specification (Editable in Admin Dashboard).',
           rw: 'Ibikigize bizashyirwaho byemejwe n’ubuyobozi bw’ikigo.',
-          fr: 'Mélange botanique à valider par l’entreprise (modifiable dans l’administration).',
+          en: 'Pending company-approved herbal blend specification (Editable in Admin Dashboard).',
+          fr: 'Mélange botanique à valider par l’entreprise.',
         },
         usageInfo: {
-          en: 'Steep in hot water as directed on the approved product packaging.',
           rw: 'Teka mu mazi ashyushye ukurikije amabwiriza ari ku gicuruzwa.',
+          en: 'Steep in hot water as directed on the approved product packaging.',
           fr: 'Infuser dans l’eau chaude selon les indications de l’emballage officiel.',
         },
-        manufacturerInfo: 'ISHANGI COMPANY LTD RWANDA — Ruhango Head Office',
-        registrationInfo: 'Company-verified documentation field (editable by administrator)',
+        manufacturerInfo: 'ISHANGI COMPANY LTD — Ruhango Head Office',
+        productOrigin: 'Rwanda',
+        registrationInfo: 'Administrator-managed company authorization field',
         warnings: {
-          en: 'General wellness beverage. Discontinue use and consult a professional if sensitivity occurs.',
-          rw: 'Ni ikinyobwa cy’ubuzima rusange. Hagarika kugikoresha nugira ubwivumbure ubaze muganga.',
-          fr: 'Infusion de bien-être général. Cessez l’utilisation en cas de sensibilité particulière.',
+          rw: 'Hagarika kugikoresha nugira ubwivumbure ubaze muganga.',
+          en: 'Discontinue use and consult a healthcare professional if sensitivity occurs.',
+          fr: 'Cessez l’utilisation en cas de sensibilité particulière.',
         },
         storageInstructions: {
-          en: 'Keep tightly sealed in a dry cupboard away from moisture.',
           rw: 'Funga neza nyuma yo gukoresha, ubike ahantu humutse.',
+          en: 'Keep tightly sealed in a dry cupboard away from moisture.',
           fr: 'Refermer hermétiquement et conserver au sec.',
         },
         images: ['/src/assets/images/product_herbal_tea_1795306366392.jpg'],
@@ -225,51 +214,57 @@ function createInitialStoreData(): StoreData {
       {
         id: 'prod-botanical-oil',
         slug: 'eucalyptus-rosemary-botanical-oil',
-        sku: 'ISH-NO-003',
+        sku: 'ISH-HC-003',
         name: {
-          en: 'Botanical Aromatic Body Oil',
           rw: 'Amavuta y’Ibimera yo Kwisiga',
+          en: 'Botanical Aromatic Care Oil',
           fr: 'Huile Botanique Aromatique',
         },
-        categoryId: 'cat-natural-oils',
+        categoryId: 'cat-healthcare-products',
         shortSummary: {
-          en: 'Sample catalog entry: emerald glass dropper oil for external massage and soothing skin care.',
           rw: 'Urugero rw’igicuruzwa: amavuta y’ibimera yo gusiga ku ruhu no kunanura imitsi.',
+          en: 'Sample catalog entry: emerald glass dropper oil for external massage and soothing skin care.',
           fr: 'Article de démonstration : huile en flacon compte-gouttes pour massage et soin externe.',
         },
         description: {
-          en: 'Demonstration natural oil listing. Editable by ISHANGI administrators with verified plant oil composition, carrier ratios, and batch records.',
           rw: 'Icyitegererezo cy’amavuta y’ibimera. Ashobora guhindurwa n’ubuyobozi bw’ikigo.',
+          en: 'Demonstration natural oil listing. Editable by ISHANGI administrators with verified plant oil composition and batch records.',
           fr: 'Fiche produit de démonstration modifiable par les administrateurs ISHANGI.',
+        },
+        medicalUse: {
+          rw: 'Gukoreshwa inyuma ku ruhu mu gusiga no kunanura umubiri.',
+          en: 'External topical care and soothing massage (Administrator controlled).',
+          fr: 'Soin externe et massage apaisant.',
         },
         retailPriceRwf: 12000,
         wholesalePriceRwf: 8800,
         packaging: {
-          en: 'Emerald glass bottle with precision glass dropper',
           rw: 'Icupa ry’icyatsi rifite agapipette',
+          en: 'Emerald glass bottle with precision glass dropper',
           fr: 'Flacon en verre émeraude avec pipette compte-gouttes',
         },
         packageSize: '30 ml',
         ingredients: {
-          en: 'Pending company-approved oil formulation (Editable in Admin Dashboard).',
           rw: 'Ibikigize bizashyirwaho byemejwe n’ubuyobozi bw’ikigo.',
-          fr: 'Formulation huileuse à valider par l’entreprise (modifiable dans l’administration).',
+          en: 'Pending company-approved oil formulation (Editable in Admin Dashboard).',
+          fr: 'Formulation huileuse à valider par l’entreprise.',
         },
         usageInfo: {
-          en: 'For external use only. Apply a few drops cleanly to the desired area as instructed.',
           rw: 'Yo gukoreshwa inyuma ku ruhu gusa. Siga utonyanga duke aho bikenewe.',
+          en: 'For external use only. Apply a few drops cleanly to the desired area as instructed.',
           fr: 'Usage externe uniquement. Appliquer quelques gouttes selon les recommandations.',
         },
-        manufacturerInfo: 'ISHANGI COMPANY LTD RWANDA — Ruhango Head Office',
-        registrationInfo: 'Company-verified documentation field (editable by administrator)',
+        manufacturerInfo: 'ISHANGI COMPANY LTD — Ruhango Head Office',
+        productOrigin: 'Rwanda',
+        registrationInfo: 'Administrator-managed company authorization field',
         warnings: {
-          en: 'External use only. Avoid contact with eyes and mucous membranes. Perform a patch test before first use.',
           rw: 'Koresha inyuma ku ruhu gusa. Irinde ko bigera mu maso.',
+          en: 'External use only. Avoid contact with eyes and mucous membranes.',
           fr: 'Usage externe uniquement. Éviter le contact avec les yeux.',
         },
         storageInstructions: {
-          en: 'Store upright below 25°C away from direct light.',
           rw: 'Bika ahantu hafutse hatari izuba.',
+          en: 'Store upright below 25°C away from direct light.',
           fr: 'Conserver debout à moins de 25°C et à l’abri de la lumière.',
         },
         images: ['/src/assets/images/product_natural_oil_1795306366132.jpg'],
@@ -284,51 +279,57 @@ function createInitialStoreData(): StoreData {
       {
         id: 'prod-moringa-blend',
         slug: 'botanical-nutrition-powder-blend',
-        sku: 'ISH-HS-004',
+        sku: 'ISH-SP-004',
         name: {
-          en: 'Botanical Nutrition Powder Blend',
           rw: 'Ifu y’Ibimera y’Intungamubiri',
+          en: 'Botanical Nutrition Powder Blend',
           fr: 'Poudre Nutritionnelle Botanique',
         },
-        categoryId: 'cat-herbal-supplements',
+        categoryId: 'cat-supplements',
         shortSummary: {
-          en: 'Sample catalog entry: finely milled herbal nutrition supplement for daily household wellness.',
           rw: 'Urugero rw’igicuruzwa: ifu y’ibimera ishyirwa mu biribwa cyangwa ibinyobwa.',
+          en: 'Sample catalog entry: finely milled herbal nutrition supplement for daily household wellness.',
           fr: 'Article de démonstration : poudre végétale finement moulue pour le bien-être quotidien.',
         },
         description: {
-          en: 'Demonstration herbal supplement entry. All nutrition facts, ingredient percentages, and usage directions are editable in the Admin Dashboard.',
           rw: 'Icyitegererezo cy’inyongeramirire. Amakuru yose ahindurwa n’ubuyobozi.',
-          fr: 'Fiche de démonstration pour les compléments botaniques, modifiable dans l’administration.',
+          en: 'Demonstration supplement entry. Nutrition facts, ingredients, and usage directions are editable in the Admin Dashboard.',
+          fr: 'Fiche de démonstration pour les compléments botaniques.',
+        },
+        medicalUse: {
+          rw: 'Inyongeramirire ifasha kunoza indyo yuzuye.',
+          en: 'Nutritional supplementation support (Editable in Admin).',
+          fr: 'Complément nutritionnel quotidien.',
         },
         retailPriceRwf: 9500,
         wholesalePriceRwf: 6800,
         packaging: {
-          en: 'Sealed apothecary glass jar with protective liner',
           rw: 'Ikirahuri gifunze neza kirinda ubuhehere',
+          en: 'Sealed apothecary glass jar with protective liner',
           fr: 'Pot en verre scellé avec opercule de protection',
         },
         packageSize: '150 g',
         ingredients: {
-          en: 'Pending company-approved plant powder specification (Editable in Admin Dashboard).',
           rw: 'Ibikigize bizashyirwaho byemejwe n’ubuyobozi bw’ikigo.',
+          en: 'Pending company-approved plant powder specification (Editable in Admin Dashboard).',
           fr: 'Spécification de poudre végétale à valider par l’entreprise.',
         },
         usageInfo: {
-          en: 'Follow official label serving instructions.',
           rw: 'Kurikiza igipimo cyanditse ku gakarito.',
+          en: 'Follow official label serving instructions.',
           fr: 'Suivre le dosage indiqué sur l’étiquette officielle.',
         },
-        manufacturerInfo: 'ISHANGI COMPANY LTD RWANDA — Ruhango Head Office',
-        registrationInfo: 'Company-verified documentation field (editable by administrator)',
+        manufacturerInfo: 'ISHANGI COMPANY LTD — Ruhango Head Office',
+        productOrigin: 'Rwanda',
+        registrationInfo: 'Administrator-managed company authorization field',
         warnings: {
-          en: 'Dietary wellness supplement. Do not exceed recommended serving without consulting a healthcare professional.',
-          rw: 'Ni inyongeramirire, ntukarenze igipimo cyateganijwe utabajije muganga.',
-          fr: 'Complément bien-être. Ne pas dépasser la portion recommandée sans avis médical.',
+          rw: 'Ntukarenze igipimo cyateganijwe utabajije muganga.',
+          en: 'Do not exceed recommended serving without consulting a healthcare professional.',
+          fr: 'Ne pas dépasser la portion recommandée sans avis médical.',
         },
         storageInstructions: {
-          en: 'Keep tightly closed in a cool, dry place.',
           rw: 'Funga neza ubike ahantu humutse.',
+          en: 'Keep tightly closed in a cool, dry place.',
           fr: 'Garder bien fermé dans un endroit frais et sec.',
         },
         images: ['/src/assets/images/about_botanical_craft_1795306366548.jpg'],
@@ -341,54 +342,60 @@ function createInitialStoreData(): StoreData {
         updatedAt: now,
       },
       {
-        id: 'prod-traditional-infusion',
-        slug: 'heritage-botanical-root-preparation',
-        sku: 'ISH-TH-005',
+        id: 'prod-pharmacy-supply-pack',
+        slug: 'clinic-pharmacy-essential-pack',
+        sku: 'ISH-GM-005',
         name: {
-          en: 'Heritage Botanical Root Preparation',
-          rw: 'Imiti Gakondo y’Imizi Itunganyije',
-          fr: 'Préparation Botanique Traditionnelle',
+          rw: 'Igipfunyika cy’Imiti Rusange y’Amavuriro n’Amafarumasi',
+          en: 'General Medicine Supply Pack (Demo)',
+          fr: 'Lot de Médicaments Généraux (Démo)',
         },
-        categoryId: 'cat-traditional-herbal',
+        categoryId: 'cat-general-medicines',
         shortSummary: {
-          en: 'Sample catalog entry: traditional Rwandan herbal preparation in hygienic commercial packaging.',
-          rw: 'Urugero rw’igicuruzwa: ibimera gakondo biteguwe mu isuku no mu macupa yizewe.',
-          fr: 'Article de démonstration : préparation traditionnelle conditionnée avec rigueur.',
+          rw: 'Urugero rw’igicuruzwa cy’imiti rusange gishyirwaho n’ubuyobozi bw’ikigo ku mafarumasi n’amavuriro.',
+          en: 'Sample general medicine wholesale/retail listing managed by ISHANGI pharmacists and administrators.',
+          fr: 'Article de démonstration pour médicaments généraux destinés aux pharmacies et cliniques.',
         },
         description: {
-          en: 'Demonstration traditional herbal product. Company administrators manage official formulation notes, usage instructions, and regulatory disclosures.',
-          rw: 'Icyitegererezo cy’ibicuruzwa gakondo mu bubiko bwa ISHANGI.',
-          fr: 'Article de démonstration modifiable par l’équipe dirigeante d’ISHANGI.',
+          rw: 'Icyitegererezo cy’imiti rusange mu bubiko bwa ISHANGI. Umuyobozi ashyiraho izina nyaryo, ibigize, n’ibyangombwa byemewe.',
+          en: 'Demonstration general medicine listing. Replace with authorized general medicines, dosage instructions, and regulatory registration details in Admin.',
+          fr: 'Fiche médicament général modifiable par les administrateurs ISHANGI.',
+        },
+        medicalUse: {
+          rw: 'Bigenwa na muganga n’ubuyobozi bw’ikigo.',
+          en: 'Entered and approved by ISHANGI clinical & pharmacy administrators.',
+          fr: 'Indications renseignées par l’équipe médicale ISHANGI.',
         },
         retailPriceRwf: 7500,
         wholesalePriceRwf: 5400,
         packaging: {
-          en: 'Protective 250ml amber bottle',
-          rw: 'Icupa ririnda urumuri rwa 250ml',
-          fr: 'Flacon ambré protecteur 250 ml',
+          rw: 'Agakarito gafunze mu isuku',
+          en: 'Tamper-evident medical pack',
+          fr: 'Boîte scellée de sécurité',
         },
-        packageSize: '250 ml',
+        packageSize: '1 Box',
         ingredients: {
-          en: 'Pending company-approved botanical specification (Editable in Admin Dashboard).',
           rw: 'Ibikigize bizashyirwaho byemejwe n’ubuyobozi bw’ikigo.',
-          fr: 'Composition botanique à valider par l’entreprise.',
+          en: 'Pending company-approved active & excipient specification (Editable in Admin).',
+          fr: 'Principes actifs à renseigner par l’administrateur.',
         },
         usageInfo: {
-          en: 'Use according to company-approved label instructions.',
-          rw: 'Koresha ukurikije amabwiriza yemejwe ku gicuruzwa.',
-          fr: 'Utiliser conformément aux instructions de l’étiquette approuvée.',
+          rw: 'Koresha ukurikije amabwiriza ya muganga.',
+          en: 'Use strictly as directed by a licensed clinician or pharmacist.',
+          fr: 'Utiliser conformément aux indications d’un professionnel de santé.',
         },
-        manufacturerInfo: 'ISHANGI COMPANY LTD RWANDA — Ruhango Head Office',
-        registrationInfo: 'Company-verified documentation field (editable by administrator)',
+        manufacturerInfo: 'ISHANGI COMPANY LTD — Distribution Partner',
+        productOrigin: 'Rwanda',
+        registrationInfo: 'Administrator-managed regulatory field',
         warnings: {
-          en: 'Not a substitute for clinical diagnosis or prescribed medical treatment.',
-          rw: 'Ntigasimbura isuzuma n’imiti byo kwa muganga.',
-          fr: 'Ne remplace pas un diagnostic clinique ni un traitement prescrit.',
+          rw: 'Koresha ukurikije amabwiriza ya muganga gusa.',
+          en: 'Consult a doctor or pharmacist before use.',
+          fr: 'Consultez un médecin ou un pharmacien avant utilisation.',
         },
         storageInstructions: {
-          en: 'Store away from heat and sunlight.',
-          rw: 'Bika kure y’ubushyuhe n’izuba.',
-          fr: 'Conserver à l’abri de la chaleur et de la lumière.',
+          rw: 'Bika munsi ya 25°C kure y’abana.',
+          en: 'Store below 25°C out of reach of children.',
+          fr: 'Conserver en dessous de 25°C hors de portée des enfants.',
         },
         images: ['/src/assets/images/product_herbal_tonic_1795306366198.jpg'],
         status: 'published',
@@ -402,51 +409,57 @@ function createInitialStoreData(): StoreData {
       {
         id: 'prod-evening-wellness-tea',
         slug: 'chamomile-lemongrass-evening-tea',
-        sku: 'ISH-GW-006',
+        sku: 'ISH-HC-006',
         name: {
-          en: 'Evening Relaxation Herbal Tea',
           rw: 'Icyayi cy’Umutuzo mu Mugoroba',
+          en: 'Evening Relaxation Care Pack',
           fr: 'Tisane Détente du Soir',
         },
-        categoryId: 'cat-general-wellness',
+        categoryId: 'cat-healthcare-products',
         shortSummary: {
-          en: 'Sample catalog entry: caffeine-free botanical blend crafted for calm evening routines.',
           rw: 'Urugero rw’igicuruzwa: icyayi kitarimo kafeyine gifasha kuruhuka nimugoroba.',
+          en: 'Sample catalog entry: caffeine-free botanical care blend crafted for calm evening routines.',
           fr: 'Article de démonstration : infusion sans caféine idéale pour la détente du soir.',
         },
         description: {
-          en: 'Demonstration general wellness tea entry. Update pricing, stock, and approved product specifications from the Admin Dashboard.',
           rw: 'Icyitegererezo cy’icyayi cyo kuruhuka nimugoroba mu bubiko bwa ISHANGI.',
-          fr: 'Article de démonstration pour les tisanes bien-être général.',
+          en: 'Demonstration healthcare tea entry. Update pricing, stock, and approved specifications from the Admin Dashboard.',
+          fr: 'Article de démonstration pour les soins bien-être général.',
+        },
+        medicalUse: {
+          rw: 'Gufasha kuruhuka neza no kugubwa neza nimugoroba.',
+          en: 'Evening relaxation support (Administrator controlled).',
+          fr: 'Soutien de relaxation en soirée.',
         },
         retailPriceRwf: 5500,
         wholesalePriceRwf: 3950,
         packaging: {
-          en: 'Reusable 80g botanical tin',
           rw: 'Agasanduku ka 80g kafungwa neza',
+          en: 'Reusable 80g botanical tin',
           fr: 'Boîte réutilisable de 80 g',
         },
         packageSize: '80 g',
         ingredients: {
-          en: 'Pending company-approved botanical specification (Editable in Admin Dashboard).',
           rw: 'Ibikigize bizashyirwaho byemejwe n’ubuyobozi bw’ikigo.',
+          en: 'Pending company-approved botanical specification (Editable in Admin Dashboard).',
           fr: 'Composition botanique à valider par l’entreprise.',
         },
         usageInfo: {
-          en: 'Steep 1 teaspoon per cup of hot water for 5–7 minutes.',
           rw: 'Shyira akayiko kamwe mu itasi y’amazi ashyushye mu minota 5–7.',
+          en: 'Steep 1 teaspoon per cup of hot water for 5–7 minutes.',
           fr: 'Infuser 1 cuillère à café par tasse d’eau chaude pendant 5 à 7 minutes.',
         },
-        manufacturerInfo: 'ISHANGI COMPANY LTD RWANDA — Ruhango Head Office',
-        registrationInfo: 'Company-verified documentation field (editable by administrator)',
+        manufacturerInfo: 'ISHANGI COMPANY LTD — Ruhango Head Office',
+        productOrigin: 'Rwanda',
+        registrationInfo: 'Administrator-managed company authorization field',
         warnings: {
-          en: 'General wellness infusion. Consult a professional if you have known plant allergies.',
-          rw: 'Icyayi cy’ubuzima rusange. Baza muganga niba ugira ubwivumbure ku bimera.',
-          fr: 'Infusion de bien-être. Consultez en cas d’allergie connue aux plantes.',
+          rw: 'Baza muganga niba ugira ubwivumbure ku bimera.',
+          en: 'Consult a healthcare professional if you have known plant allergies.',
+          fr: 'Consultez en cas d’allergie connue aux plantes.',
         },
         storageInstructions: {
-          en: 'Keep dry and sealed after opening.',
           rw: 'Bika ahantu humutse hafunze neza.',
+          en: 'Keep dry and sealed after opening.',
           fr: 'Conserver au sec et bien refermer après ouverture.',
         },
         images: ['/src/assets/images/product_herbal_tea_1795306366392.jpg'],
@@ -463,8 +476,8 @@ function createInitialStoreData(): StoreData {
       {
         id: 'rule-tier-5-9',
         name: {
-          en: 'Volume Saver (5–9 Packages)',
           rw: 'Igabanyirizwa ry’Ubunini (Amakarito 5–9)',
+          en: 'Volume Saver (5–9 Packages)',
           fr: 'Remise Volume (5–9 Unités)',
         },
         active: true,
@@ -482,8 +495,8 @@ function createInitialStoreData(): StoreData {
       {
         id: 'rule-tier-10',
         name: {
-          en: 'Standard Wholesale 10-Pack (30% Off)',
           rw: 'Igiciro cy’Abaranguzi ku Makarito 10 (30%)',
+          en: 'Standard Wholesale 10-Pack (30% Off)',
           fr: 'Tarif Grossiste 10 Unités (-30%)',
         },
         active: true,
@@ -501,8 +514,8 @@ function createInitialStoreData(): StoreData {
       {
         id: 'rule-tier-11-plus',
         name: {
-          en: 'Distributor Bulk Tier (11+ Packages)',
-          rw: 'Igabanyirizwa ry’Abakwirakwiza (11+)',
+          rw: 'Igabanyirizwa ry’Abafatanyabikorwa (11+)',
+          en: 'Distributor & Pharmacy Bulk Tier (11+)',
           fr: 'Tarif Distributeur Grand Volume (11+)',
         },
         active: true,
@@ -523,22 +536,24 @@ function createInitialStoreData(): StoreData {
         id: ruhangoBranchId,
         name: 'ISHANGI Head Office — Ruhango',
         locationName: 'Ruhango Town Center',
+        province: 'Southern Province',
         district: 'Ruhango',
         sector: 'Ruhango',
-        addressDescription: 'Head Office & Main Herbal Wellness Center, Ruhango, Southern Province, Rwanda',
+        addressDescription: 'Head Office, Medical Consultation & Main Distribution Center, Ruhango, Rwanda',
+        locationType: 'branch',
         latitude: -2.2356,
         longitude: 29.7805,
         phone: '+250 785 402 252',
-        managerName: 'Tugirimana Victor',
+        managerName: 'Dr. Twiringiyimana Victor',
         openingHours: 'Mon – Sat: 08:00 – 18:00',
         description: {
-          en: 'Official Head Office of ISHANGI COMPANY LTD RWANDA in Ruhango, serving retail customers, wholesale buyers, regional distributors, and product consultations.',
-          rw: 'Icyicaro gikuru cya ISHANGI COMPANY LTD RWANDA i Ruhango, gitanga serivisi zo kugura ku giti cyabo, kurangura, gukwirakwiza n’inama ku bakiriya.',
-          fr: 'Siège social officiel d’ISHANGI COMPANY LTD RWANDA à Ruhango, assurant la vente au détail, en gros, la distribution régionale et le conseil client.',
+          rw: 'Icyicaro gikuru cya ISHANGI COMPANY LTD i Ruhango, gitanga serivisi z’ubuvuzi, kugura imiti, kurangura no kwakira abakiriya.',
+          en: 'Official Head Office of ISHANGI COMPANY LTD in Ruhango, offering medical consultations, retail/wholesale medicines, and regional distribution.',
+          fr: 'Siège social officiel d’ISHANGI COMPANY LTD à Ruhango : consultations, vente au détail et en gros, distribution régionale.',
         },
         image: '/src/assets/images/about_botanical_craft_1795306366548.jpg',
         status: 'active',
-        services: ['Retail Counter', 'Wholesale & Distribution', 'Customer Consultation', 'Order Pickup'],
+        services: ['Medical Consultations', 'Doctor Appointments', 'Retail Pharmacy', 'Wholesale & Distribution'],
         isHeadquarters: true,
         createdAt: now,
       },
@@ -548,7 +563,7 @@ function createInitialStoreData(): StoreData {
       { id: 'inv-2', branchId: ruhangoBranchId, productId: 'prod-highland-tea', quantity: 95, updatedAt: now },
       { id: 'inv-3', branchId: ruhangoBranchId, productId: 'prod-botanical-oil', quantity: 60, updatedAt: now },
       { id: 'inv-4', branchId: ruhangoBranchId, productId: 'prod-moringa-blend', quantity: 75, updatedAt: now },
-      { id: 'inv-5', branchId: ruhangoBranchId, productId: 'prod-traditional-infusion', quantity: 84, updatedAt: now },
+      { id: 'inv-5', branchId: ruhangoBranchId, productId: 'prod-pharmacy-supply-pack', quantity: 84, updatedAt: now },
       { id: 'inv-6', branchId: ruhangoBranchId, productId: 'prod-evening-wellness-tea', quantity: 110, updatedAt: now },
     ],
     stockMovements: [
@@ -560,27 +575,104 @@ function createInitialStoreData(): StoreData {
         quantityDelta: 120,
         previousQty: 0,
         newQty: 120,
-        note: 'Initial Ruhango HQ demonstration catalog stock',
+        note: 'Initial Ruhango HQ stock',
         targetBranchId: null,
         actorName: 'System Seed',
         createdAt: now,
       },
     ],
     orders: [],
+    doctors: [
+      {
+        id: 'doc-victor',
+        fullName: 'Dr. Twiringiyimana Victor',
+        specialty: {
+          rw: 'Umuyobozi w’Ikigo & Inzobere mu Buvuzi bw’Ibimera n’Ubuvuzi Rusange',
+          en: 'Company Director & Medical / Herbal Healthcare Specialist',
+          fr: 'Directeur & Spécialiste en Soins et Médecine par les Plantes',
+        },
+        qualifications: 'Administrator-managed qualifications',
+        bio: {
+          rw: 'Umuyobozi wa ISHANGI COMPANY LTD i Ruhango. Uyobora serivisi z’ubuvuzi, inama z’ubuzima n’ikwirakwiza ry’imiti yizewe mu Rwanda.',
+          en: 'Director of ISHANGI COMPANY LTD in Ruhango, overseeing clinical consultations, patient guidance, and quality medicine distribution.',
+          fr: 'Directeur d’ISHANGI COMPANY LTD à Ruhango, supervisant les consultations et la distribution médicale.',
+        },
+        services: ['Medical Consultations', 'Herbal Medicine Guidance', 'Healthcare Advice'],
+        consultationFeeRwf: 5000,
+        availability: 'Mon – Sat · 08:30 – 17:00',
+        phone: '+250 785 402 252',
+        email: 'ishangicompony@gmail.com',
+        photoUrl: '/assets/aistudio/WhatsApp_Image_2026-11-22_at_02.05.11_3f97b15d.jpeg',
+        status: 'active',
+        featured: true,
+        isDemoEntry: false,
+        createdAt: now,
+      },
+    ],
+    appointments: [],
+    wholesalePartners: [],
+    videos: [
+      {
+        id: 'vid-sample-1',
+        title: {
+          rw: 'Uko ISHANGI COMPANY LTD Itanga Ubuvuzi Bufite Ireme',
+          en: 'How ISHANGI COMPANY LTD Delivers Quality Healthcare & Trusted Medicines',
+          fr: 'Comment ISHANGI COMPANY LTD Offre des Soins de Qualité',
+        },
+        description: {
+          rw: 'Icyitegererezo cy’amashusho: umuyobozi ashobora kongeramo amashusho menshi avuye kuri YouTube, Vimeo cyangwa akohereza dosiye ya video.',
+          en: 'Sample video item: administrators can add unlimited videos from YouTube, Vimeo, or upload video files directly from the Admin Dashboard.',
+          fr: 'Vidéo de démonstration : ajoutez un nombre illimité de vidéos via YouTube, Vimeo ou téléversement direct.',
+        },
+        category: 'healthcare_education',
+        sourceType: 'youtube',
+        videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+        thumbnailUrl: '/src/assets/images/hero_botanical_wellness_1795306366749.jpg',
+        featured: true,
+        status: 'published',
+        publishedAt: now.slice(0, 10),
+        createdAt: now,
+      },
+    ],
+    news: [
+      {
+        id: 'news-sample-1',
+        title: {
+          rw: 'ISHANGI COMPANY LTD Ikomeje Serivisi z’Ubuvuzi n’Imiti i Ruhango',
+          en: 'ISHANGI COMPANY LTD Expands Healthcare Consultations & Wholesale Supply from Ruhango',
+          fr: 'ISHANGI COMPANY LTD Développe ses Consultations et son Approvisionnement depuis Ruhango',
+        },
+        summary: {
+          rw: 'Abakiriya ku giti cyabo, amafarumasi n’amavuriro bashobora gutumiza imiti cyangwa gusaba gahunda yo kubonana na muganga.',
+          en: 'Patients, pharmacies, clinics, and hospitals can now order medicines online, apply as wholesale partners, and book doctor appointments.',
+          fr: 'Commandes en ligne, partenariats grossistes et prise de rendez-vous médicaux désormais disponibles.',
+        },
+        content: {
+          rw: 'Iri tangazo ry’icyitegererezo rishobora guhindurwa cyangwa kongerwaho andi makuru menshi mu buyobozi bwa ISHANGI COMPANY LTD.',
+          en: 'Sample announcement article editable in the Admin Dashboard News & Videos manager.',
+          fr: 'Article de démonstration modifiable depuis le panneau d’administration.',
+        },
+        category: 'Company News',
+        imageUrl: '/src/assets/images/about_botanical_craft_1795306366548.jpg',
+        status: 'published',
+        publishedAt: now.slice(0, 10),
+        createdAt: now,
+      },
+    ],
     inquiries: [],
     testimonials: [
       {
         id: 'test-demo-1',
-        customerName: 'Demo Story — Retail Customer (Ruhango)',
+        customerName: 'Umukiriya i Ruhango',
         title: {
-          en: 'Consistent Packaging & Responsive Consultation',
-          rw: 'Ibikoresho bifunze neza n’ubufasha bwihuse',
-          fr: 'Emballage soigné et accompagnement attentif',
+          rw: 'Serivisi Yihuse n’Imiti Ifunze Neza',
+          en: 'Responsive Healthcare Guidance & Reliable Packaging',
+          fr: 'Accompagnement attentif et emballage soigné',
         },
         content: {
-          en: 'Demonstration placeholder testimonial. Replace with verified, consented customer stories directly from the Admin Testimonials workspace.',
           rw: 'Iki ni icyitegererezo cy’ubuhamya. Umuyobozi ashyiraho ubuhamya bw’ukuri bwemejwe n’abakiriya.',
-          fr: 'Témoignage de démonstration. Remplacez-le par des récits clients vérifiés et approuvés depuis l’administration.',
+          en: 'Demonstration placeholder testimonial. Replace with verified, consented customer feedback in the Admin Dashboard.',
+          fr: 'Témoignage de démonstration modifiable depuis l’administration.',
         },
         type: 'written',
         videoUrl: '',
@@ -592,102 +684,85 @@ function createInitialStoreData(): StoreData {
         isDemoEntry: true,
         createdAt: now,
       },
-      {
-        id: 'test-demo-2',
-        customerName: 'Demo Story — Wholesale Pharmacy Partner',
-        title: {
-          en: 'Clear Volume Pricing & Reliable Ruhango Dispatch',
-          rw: 'Ibiciro by’abaranguzi bisobanutse no gutanga ibicuruzwa ku gihe',
-          fr: 'Tarifs de gros transparents et expédition fiable',
-        },
-        content: {
-          en: 'Demonstration placeholder video story showcasing how ISHANGI COMPANY LTD supports wholesale buyers and regional partners across Rwanda.',
-          rw: 'Icyitegererezo cy’amashusho yerekana uko ISHANGI COMPANY LTD ifasha abaranguzi n’abafatanyabikorwa.',
-          fr: 'Histoire vidéo de démonstration illustrant le partenariat grossiste avec ISHANGI COMPANY LTD.',
-        },
-        type: 'video',
-        videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-        imageUrl: '/src/assets/images/hero_botanical_wellness_1795306366749.jpg',
-        location: 'Southern Province, Rwanda',
-        date: '2026-11-15',
-        status: 'published',
-        consentVerified: true,
-        isDemoEntry: true,
-        createdAt: now,
-      },
     ],
     siteContent: {
+      slogan: {
+        rw: 'Ubuvuzi bufite ireme.',
+        en: 'Quality Healthcare You Can Trust.',
+        fr: 'Des soins de santé de qualité.',
+      },
       announcementEnabled: true,
       announcement: {
-        en: 'Head Office in Ruhango, Rwanda · Wholesale & Retail Orders Available · Direct Support: +250 785 402 252',
-        rw: 'Icyicaro gikuru i Ruhango, Rwanda · Tugurisha ku baranguzi no ku giti cyabo · Telefoni: +250 785 402 252',
-        fr: 'Siège à Ruhango, Rwanda · Commandes au détail et en gros · Assistance directe : +250 785 402 252',
+        rw: 'Icyicaro gikuru i Ruhango, Rwanda · Serivisi z’ubuvuzi, imiti n’ubufasha bw’abaganga · Telefoni: +250 785 402 252',
+        en: 'Head Office in Ruhango, Rwanda · Healthcare Services, Medicines & Wholesale Supply · Phone: +250 785 402 252',
+        fr: 'Siège à Ruhango, Rwanda · Soins de santé, médicaments et vente en gros · Tél : +250 785 402 252',
       },
       heroHeadline: {
-        en: 'Discover Natural Wellness Through Trusted Herbal Solutions.',
-        rw: 'Menya Ubuzima Bwiza bw’Umwimerere Binyuze mu Bimera Byizewe.',
-        fr: 'Découvrez le Bien-être Naturel Grâce à des Solutions Botaniques de Confiance.',
+        rw: 'Ubuvuzi bufite ireme.',
+        en: 'Quality Healthcare & Trusted Medicines.',
+        fr: 'Des Soins de Qualité et des Médicaments Fiables.',
       },
       heroSubheadline: {
-        en: 'ISHANGI COMPANY LTD is committed to providing accessible herbal wellness products and connecting communities with natural health solutions.',
-        rw: 'ISHANGI COMPANY LTD yiyemeje kugeza ku bantu ibicuruzwa by’ubuzima bikomoka ku bimera kandi byizewe, ihereye i Ruhango mu Rwanda.',
-        fr: 'ISHANGI COMPANY LTD s’engage à rendre accessibles des produits de bien-être à base de plantes et à accompagner les communautés avec intégrité.',
+        rw: 'Turaguha serivisi z’ubuvuzi, imiti yizewe, n’ubufasha bw’abaganga. Tugufasha kubona ubuvuzi n’imiti bikwiye mu buryo bworoshye kandi bwizewe.',
+        en: 'We provide healthcare services, reliable herbal and general medicines, wholesale distribution, and doctor consultation support across Rwanda.',
+        fr: 'Nous offrons des services de santé, des médicaments fiables, une distribution en gros et un accompagnement médical au Rwanda.',
       },
       heroImage: '/src/assets/images/hero_botanical_wellness_1795306366749.jpg',
       aboutHistory: {
-        en: 'Founded and directed by Tugirimana Victor in Ruhango, Rwanda, ISHANGI COMPANY LTD RWANDA was established to bridge traditional botanical stewardship with structured retail, wholesale distribution, and attentive customer care.',
-        rw: 'Yashinzwe kandi iyoborwa na Tugirimana Victor i Ruhango mu Rwanda, ISHANGI COMPANY LTD RWANDA ihuza ubumenyi bw’ibimera n’ubucuruzi bufite gahunda, ubugenzuzi bw’isuku n’ubufasha ku bakiriya.',
-        fr: 'Fondée et dirigée par Tugirimana Victor à Ruhango, au Rwanda, ISHANGI COMPANY LTD RWANDA réunit savoir-faire botanique, distribution structurée et accompagnement client.',
+        rw: 'ISHANGI COMPANY LTD iyoborwa na Dr. Twiringiyimana Victor i Ruhango mu Rwanda. Ikigo gitanga serivisi z’ubuvuzi, imiti y’ibimera n’imiti rusange, ubufasha bw’abaganga, n’ikwirakwiza ry’imiti ku mafarumasi, amavuriro n’abakiriya ku giti cyabo.',
+        en: 'Led by Dr. Twiringiyimana Victor in Ruhango, Rwanda, ISHANGI COMPANY LTD delivers healthcare services, herbal and general medicines, medical consultations, and reliable distribution to pharmacies, clinics, hospitals, and individuals.',
+        fr: 'Dirigée par le Dr Twiringiyimana Victor à Ruhango au Rwanda, ISHANGI COMPANY LTD fournit des services médicaux, des médicaments et une distribution fiable.',
       },
       aboutMission: {
-        en: 'To deliver accessible, responsibly packaged herbal wellness products and transparent customer guidance across Rwanda and international markets.',
-        rw: 'Kugeza ku baturarwanda n’amahanga ibicuruzwa by’ibimera bifunze neza, byizewe kandi biherekejwe n’amakuru asobanutse.',
-        fr: 'Offrir des produits de bien-être botaniques accessibles, soigneusement conditionnés et accompagnés d’une information transparente.',
+        rw: 'Kugeza ku baturarwanda ubuvuzi bufite ireme, imiti yizewe n’ubufasha bw’abaganga mu buryo bworoshye, bwubaha ubuzima kandi bufite isuku.',
+        en: 'To deliver accessible, quality healthcare services, reliable medicines, and professional medical consultations across Rwanda.',
+        fr: 'Offrir des services de santé accessibles et de qualité ainsi que des médicaments fiables partout au Rwanda.',
       },
       aboutVision: {
-        en: 'To grow from our Ruhango headquarters into a trusted regional leader in natural herbal wellness, ethical wholesale partnerships, and community health education.',
-        rw: 'Kuba ikigo cy’icyitegererezo mu karere mu bucuruzi bw’ibimera by’ubuzima no gukorana n’abafatanyabikorwa binyuze mu cyicaro cya Ruhango.',
-        fr: 'Devenir, depuis notre siège de Ruhango, une référence régionale reconnue pour la qualité botanique et les partenariats durables.',
+        rw: 'Kuba ikigo cy’icyitegererezo mu Rwanda mu gutanga ubuvuzi bufite ireme, imiti yizewe n’imikoranire ihamye n’amavuriro n’amafarumasi.',
+        en: 'To be a trusted national leader in accessible healthcare services, natural and general medicines, and institutional medical distribution.',
+        fr: 'Devenir une référence nationale reconnue pour la qualité des soins et la distribution médicale.',
       },
       aboutValues: {
-        en: 'Trust, Botanical Integrity, Hygiene & Quality Control, Transparent Pricing, and Community Care.',
-        rw: 'Icyizere, Ukuri ku Bimera, Isuku n’Ubwiza, Ibiciro Bisobanutse, no Kwita ku Bakiriya.',
-        fr: 'Confiance, Intégrité Botanique, Hygiène & Qualité, Transparence Tarifaire et Écoute.',
+        rw: 'Icyizere, Ubuziranenge mu Buvuzi, Ubunyamwuga, Ubudahemuka, no Kwita ku Bakiriya.',
+        en: 'Trust, Clinical Integrity, Quality Assurance, Accessibility, and Patient Care.',
+        fr: 'Confiance, Intégrité Clinique, Assurance Qualité, Accessibilité et Écoute.',
       },
       qualityCommitment: {
-        en: 'Every product profile includes transparent packaging, storage instructions, warnings, and administrator-verified ingredient disclosures.',
-        rw: 'Buri gicuruzwa kigira amakuru asobanutse ku bipfunyika, uburyo bwo kukibika, n’inama z’umutekano.',
-        fr: 'Chaque fiche produit détaille le conditionnement, la conservation, les précautions et les mentions validées par l’entreprise.',
+        rw: 'Buri muti ugaragaza uburyo bwo kuwukoresha, uko ubikwa, icyitonderwa n’amakuru yemejwe n’ubuyobozi bw’ikigo.',
+        en: 'Every medicine entry maintains administrator-verified composition, storage guidance, warnings, and clear supply availability.',
+        fr: 'Chaque fiche médicament présente des informations vérifiées, des conseils de conservation et des précautions d’emploi.',
       },
       herbalApproach: {
-        en: 'We prioritize responsible botanical sourcing, clean preparation, and clear distinction between general wellness support and clinical medical care.',
-        rw: 'Dushyira imbere gutoranya ibimera neza, isuku mu itegurwa, no gusobanura neza uruhare rw’ibimera mu buzima rusange.',
-        fr: 'Nous privilégions la sélection rigoureuse des plantes, une préparation propre et une communication responsable sans allégations médicales infondées.',
+        rw: 'Duhuza ubumenyi bw’ibimera gakondo n’amabwiriza y’isuku n’ubuziranenge mu buvuzi bwa none.',
+        en: 'We unite responsible herbal preparation with structured medical consultation and modern hygiene oversight.',
+        fr: 'Nous associons préparation botanique rigoureuse et encadrement médical moderne.',
       },
       distributionNetwork: {
-        en: 'Headquartered in Ruhango with scalable branch inventory management, wholesale tiers, and direct dispatch across Rwandan districts.',
-        rw: 'Dukorera i Ruhango tukagira uburyo bunoze bwo kugeza ibicuruzwa mu turere dutandukanye tw’u Rwanda no ku baranguzi.',
-        fr: 'Basés à Ruhango avec une logistique évolutive par succursales, tarifs de gros et expédition vers les districts du Rwanda.',
+        rw: 'Dutanga imiti ku giti cyabo no mu buryo bw’abaranguzi ku mafarumasi, amavuriro, ibitaro n’ibigo mu turere twose tw’u Rwanda.',
+        en: 'Supplying individuals, pharmacies, clinics, hospitals, and medical organizations across Rwanda from our Ruhango headquarters.',
+        fr: 'Approvisionnement des particuliers, pharmacies, cliniques et hôpitaux dans tout le Rwanda depuis Ruhango.',
       },
       companyProfile: {
-        en: 'ISHANGI COMPANY LTD RWANDA · Slogan: RING POWER CHANGE HEALTH · Director: Tugirimana Victor · Ruhango, Rwanda.',
-        rw: 'ISHANGI COMPANY LTD RWANDA · Intego: RING POWER CHANGE HEALTH · Umuyobozi: Tugirimana Victor · Ruhango, Rwanda.',
-        fr: 'ISHANGI COMPANY LTD RWANDA · Slogan : RING POWER CHANGE HEALTH · Directeur : Tugirimana Victor · Ruhango, Rwanda.',
+        rw: 'ISHANGI COMPANY LTD · Intego: Ubuvuzi bufite ireme. · Umuyobozi: Dr. Twiringiyimana Victor · Ruhango, Rwanda.',
+        en: 'ISHANGI COMPANY LTD · Quality Healthcare You Can Trust. · Director: Dr. Twiringiyimana Victor · Ruhango, Rwanda.',
+        fr: 'ISHANGI COMPANY LTD · Des soins de santé de qualité. · Directeur : Dr Twiringiyimana Victor · Ruhango, Rwanda.',
       },
-      directorName: 'Tugirimana Victor',
+      directorName: 'Dr. Twiringiyimana Victor',
       directorRole: {
-        en: 'Company Owner & Managing Director',
-        rw: 'Nyir’Ikigo akaba n’Umuyobozi Mukuru',
-        fr: 'Propriétaire & Directeur Général',
+        rw: 'Umuyobozi Mukuru wa ISHANGI COMPANY LTD',
+        en: 'Company Director',
+        fr: 'Directeur Général',
       },
       phone: '+250 785 402 252',
       whatsapp: '+250785402252',
       email: 'ishangicompony@gmail.com',
       headOfficeAddress: {
-        en: 'Ruhango, Southern Province, Rwanda',
         rw: 'Ruhango, Intara y’Amajyepfo, Rwanda',
+        en: 'Ruhango, Southern Province, Rwanda',
         fr: 'Ruhango, Province du Sud, Rwanda',
       },
+      openingHours: 'Mon – Sat: 08:00 – 18:00',
       socialLinks: {
         facebook: '',
         instagram: '',
@@ -699,85 +774,57 @@ function createInitialStoreData(): StoreData {
         {
           id: 'faq-1',
           question: {
-            en: 'Do I need an account to place an online or wholesale order?',
-            rw: 'Mbese birasaba gufungura konti kugira ngo ntumize ibicuruzwa?',
-            fr: 'Dois-je créer un compte pour commander en ligne ou en gros ?',
+            rw: 'Nashobora gutumiza imiti cyangwa gusaba gahunda ya muganga ntafite konti?',
+            en: 'Can I order medicines or book a doctor appointment without creating an account?',
+            fr: 'Puis-je commander des médicaments ou prendre rendez-vous sans compte ?',
           },
           answer: {
-            en: 'No. Both retail customers and wholesale partners can submit orders directly without creating an account and receive an instant order reference number for tracking or WhatsApp follow-up.',
-            rw: 'Oya. Abaguzi ku giti cyabo n’abaranguzi bashobora gutumiza batabifite konti bagahabwa nimero yo gukurikirana itumizwa ryabo.',
-            fr: 'Non. Les clients particuliers et les grossistes peuvent commander directement sans compte et recevoir immédiatement un numéro de suivi.',
+            rw: 'Yego. Ushobora gutumiza imiti cyangwa gusaba kubonana na muganga ako kanya ugahabwa nimero yo gukurikirana. Abakiriya n’abaranguzi bashobora no gufungura konti kugira ngo barebe amateka y’ibyo batumije.',
+            en: 'Yes. You can place retail/wholesale orders or request a doctor appointment immediately and receive a tracking reference, or optionally sign in to manage your account history.',
+            fr: 'Oui. Vous pouvez commander ou réserver une consultation immédiatement avec un numéro de suivi, ou créer un compte pour consulter votre historique.',
           },
           sortOrder: 1,
         },
         {
           id: 'faq-2',
           question: {
-            en: 'How are wholesale and volume discounts calculated?',
-            rw: 'Ibiciro n’igabanyirizwa ku baranguzi bibarwa bite?',
-            fr: 'Comment les remises grossistes et de volume sont-elles calculées ?',
+            rw: 'Amafarumasi, amavuriro n’ibitaro babona bate igiciro cy’abaranguzi?',
+            en: 'How do pharmacies, clinics, and hospitals apply for wholesale pricing?',
+            fr: 'Comment les pharmacies, cliniques et hôpitaux obtiennent-ils les tarifs grossistes ?',
           },
           answer: {
-            en: 'Discounts are automatically calculated in your order summary based on configurable company tiers (for example, 5–9 packages, 10 packages at 30% off, and 11+ packages).',
-            rw: 'Igabanyirizwa ribarwa ako kanya ukurikije umubare w’ibicuruzwa (urugero: amakarito 5–9, amakarito 10 kuri 30%, cyangwa arenze 11).',
-            fr: 'Les remises s’appliquent automatiquement dans votre panier selon les paliers configurés par l’entreprise (ex. 5–9 unités, 10 unités à -30 %, 11+ unités).',
+            rw: 'Jya mu gice cy’Abafatanyabikorwa wuzuze urupapuro rwo kwiyandikisha nk’umuranguzi cyangwa usabe devis. Ubuyobozi bwa ISHANGI buhita bugenzura ubusabe bwawe.',
+            en: 'Visit the Partners & Wholesale section to submit your business registration and quotation request. Our Ruhango team reviews and approves custom wholesale pricing.',
+            fr: 'Rendez-vous dans la section Partenaires pour soumettre votre inscription professionnelle et demander un devis.',
           },
           sortOrder: 2,
-        },
-        {
-          id: 'faq-3',
-          question: {
-            en: 'Where is ISHANGI COMPANY LTD located and how do I request a consultation?',
-            rw: 'ISHANGI COMPANY LTD ikorera he kandi nasaba inama nte?',
-            fr: 'Où se situe ISHANGI COMPANY LTD et comment demander un conseil ?',
-          },
-          answer: {
-            en: 'Our Head Office is located in Ruhango, Rwanda. You can visit us, call +250 785 402 252, message us on WhatsApp, or submit a consultation request through our Contact form.',
-            rw: 'Icyicaro cyacu gikuru kiri i Ruhango mu Rwanda. Ushobora kudusura, guhamagara +250 785 402 252, kwandika kuri WhatsApp, cyangwa ukohereza ubutumwa hano ku rubuga.',
-            fr: 'Notre siège se trouve à Ruhango, au Rwanda. Vous pouvez nous appeler au +250 785 402 252, nous écrire sur WhatsApp ou remplir le formulaire de contact.',
-          },
-          sortOrder: 3,
-        },
-        {
-          id: 'faq-4',
-          question: {
-            en: 'Are herbal wellness products a substitute for medical diagnosis or treatment?',
-            rw: 'Ibikoresho by’ibimera bisimbura ubuvuzi bwo kwa muganga?',
-            fr: 'Les produits botaniques remplacent-ils un diagnostic ou un traitement médical ?',
-          },
-          answer: {
-            en: 'No. Herbal wellness products are not a substitute for professional medical advice, clinical diagnosis, or prescribed treatment. Always consult a qualified healthcare provider regarding medical conditions.',
-            rw: 'Oya. Ibicuruzwa by’ibimera ntibisimbura inama za muganga, isuzuma cyangwa imiti yanditswe kwa muganga.',
-            fr: 'Non. Nos produits de bien-être ne remplacent pas un avis médical professionnel, un diagnostic clinique ou un traitement prescrit.',
-          },
-          sortOrder: 4,
         },
       ],
       policies: {
         privacy: {
-          en: 'ISHANGI COMPANY LTD RWANDA collects customer contact and delivery details solely to process orders, respond to inquiries, and coordinate consultations. We do not sell customer data to third parties.',
-          rw: 'ISHANGI COMPANY LTD RWANDA ikoresha amakuru y’abakiriya gusa mu gutunganya amakomandishi, gusubiza ibibazo no gutanga ubufasha.',
-          fr: 'ISHANGI COMPANY LTD RWANDA collecte vos coordonnées uniquement pour traiter vos commandes, demandes d’information et consultations.',
+          rw: 'ISHANGI COMPANY LTD ikoresha amakuru y’abakiriya n’abarwayi mu ibanga rikomeye hagamijwe gutanga serivisi z’ubuvuzi, gahunda z’abaganga n’amakomandishi gusa.',
+          en: 'ISHANGI COMPANY LTD safeguards patient and customer details strictly for healthcare coordination, appointments, and medicine fulfillment.',
+          fr: 'ISHANGI COMPANY LTD protège les données des patients et clients exclusivement pour les soins et commandes.',
         },
         terms: {
-          en: 'Orders are confirmed upon verification by our Ruhango dispatch team. Wholesale rates apply strictly according to active company discount rules and available stock.',
-          rw: 'Amakomandishi yemezwa nyuma yo kugenzurwa n’ikipe yacu i Ruhango. Ibiciro by’abaranguzi bikurikiza amategeko y’igabanyirizwa ariho.',
-          fr: 'Les commandes sont confirmées après vérification par notre équipe de Ruhango. Les tarifs de gros s’appliquent selon les règles actives et les stocks.',
+          rw: 'Amakomandishi n’amasezerano y’abaranguzi yemezwa nyuma yo kugenzurwa n’ikipe ya ISHANGI COMPANY LTD i Ruhango.',
+          en: 'Orders and wholesale allocations are confirmed subject to stock verification and company guidelines.',
+          fr: 'Les commandes sont confirmées sous réserve de disponibilité et des conditions de l’entreprise.',
         },
         shipping: {
-          en: 'Orders can be picked up at our Ruhango Head Office or dispatched across districts in Rwanda via coordinated courier or regional transport.',
-          rw: 'Ibicuruzwa bishobora gufatirwa ku cyicaro i Ruhango cyangwa bikoherezwa mu turere twose tw’u Rwanda.',
-          fr: 'Retrait possible au siège de Ruhango ou expédition coordonnée vers les différents districts du Rwanda.',
+          rw: 'Imiti ishobora gufatirwa ku mashami cyangwa ikagezwa mu turere twose tw’u Rwanda.',
+          en: 'Medicines can be picked up at active ISHANGI branches or dispatched nationwide across Rwanda.',
+          fr: 'Retrait en agence ou livraison coordonnée dans tous les districts du Rwanda.',
         },
         returns: {
-          en: 'Unopened, sealed packages with tamper-evident seals intact may be reviewed for return or exchange within 7 days of receipt by contacting +250 785 402 252.',
-          rw: 'Ibicuruzwa bitafunguwe kandi bifite umufuniko utangiritse bishobora gusubizwa mu minsi 7 nyuma yo kuvugana natwe kuri +250 785 402 252.',
-          fr: 'Les articles non ouverts avec sceau intact peuvent faire l’objet d’un retour ou échange sous 7 jours en contactant le +250 785 402 252.',
+          rw: 'Imiti itafunguwe kandi ifite umufuniko utangiritse igenzurwa mu minsi 7 hifashishijwe +250 785 402 252.',
+          en: 'Unopened medicines with intact tamper-evident seals may be reviewed within 7 days via +250 785 402 252.',
+          fr: 'Les produits non ouverts avec sceau intact peuvent être examinés sous 7 jours au +250 785 402 252.',
         },
         medicalDisclaimer: {
-          en: 'IMPORTANT MEDICAL & REGULATORY DISCLAIMER: Information on this platform is provided for general wellness and informational purposes only and is not a substitute for professional medical advice, diagnosis, or treatment. Product descriptions, ingredients, and regulatory authorizations are managed by ISHANGI COMPANY LTD in compliance with applicable Rwandan regulations. Customer testimonials reflect personal experiences only and are not scientific evidence of disease cure.',
-          rw: 'ITANGAZO RY’UMUTEKANO W’UBUZIMA: Amakuru ari kuri uru rubuga agamije ubuzima rusange gusa kandi ntasimbura inama za muganga. Ubuhamya bw’abakiriya bugaragaza ibyababayeho ku giti cyabo, ntabwo ari ubushakashatsi bwa siyansi buvura indwara.',
-          fr: 'AVERTISSEMENT MÉDICAL ET RÉGLEMENTAIRE : Les informations présentées ont un caractère informatif et de bien-être général. Elles ne remplacent ni un avis médical ni un traitement prescrit. Les témoignages clients reflètent des expériences personnelles et ne constituent pas une preuve scientifique.',
+          rw: 'ITANGAZO RY’UMUTEKANO W’UBUZIMA: Amakuru yo ku rubuga ntasimbura isuzuma rya muganga. Buri muti utangwa hakurikijwe amabwiriza yemejwe n’ubuyobozi bw’ikigo kandi ubuhamya bw’abakiriya bugaragaza ibyababayeho ku giti cyabo gusa.',
+          en: 'MEDICAL NOTICE: Website content does not replace an in-person clinical diagnosis. Medicine information is verified by ISHANGI administrators, and customer testimonials represent individual experiences only.',
+          fr: 'AVERTISSEMENT MÉDICAL : Le contenu informatif ne remplace pas un diagnostic clinique en personne.',
         },
       },
     },
@@ -787,34 +834,171 @@ function createInitialStoreData(): StoreData {
   };
 }
 
+function hydrateStoreData(raw: Partial<StoreData>): StoreData {
+  const initial = createInitialStoreData();
+  const products = (raw.products && raw.products.length > 0 ? raw.products : initial.products).map((p: any) => ({
+    ...p,
+    name: {
+      ...(p.name || { en: '', rw: '', fr: '' }),
+      rw:
+        p.name?.rw === 'Igipfunyika cy’Imiti Rusange (Clinic/Pharmacy)'
+          ? 'Igipfunyika cy’Imiti Rusange y’Amavuriro n’Amafarumasi'
+          : (p.name?.rw ?? ''),
+    },
+    medicalUse: p.medicalUse ?? { en: '', rw: '', fr: '' },
+    productOrigin: p.productOrigin ?? 'Rwanda',
+  }));
+  const branches = (raw.branches && raw.branches.length > 0 ? raw.branches : initial.branches).map((b: any) => ({
+    ...b,
+    province: b.province ?? 'Southern Province',
+    locationType: b.locationType ?? 'branch',
+    managerName:
+      b.managerName === 'Tugirimana Victor' ? 'Dr. Twiringiyimana Victor' : (b.managerName ?? 'Dr. Twiringiyimana Victor'),
+  }));
+  const rawSlogan = raw.siteContent?.slogan ?? initial.siteContent.slogan;
+  const normalizedSlogan = {
+    rw: rawSlogan.rw || initial.siteContent.slogan.rw,
+    en:
+      rawSlogan.en === 'Ubuvuzi bufite ireme. — Quality Healthcare You Can Trust.'
+        ? 'Quality Healthcare You Can Trust.'
+        : (rawSlogan.en ?? ''),
+    fr:
+      rawSlogan.fr === 'Ubuvuzi bufite ireme. — Des soins de santé de qualité.'
+        ? 'Des soins de santé de qualité.'
+        : (rawSlogan.fr ?? ''),
+  };
+  const rawProfile = raw.siteContent?.companyProfile ?? initial.siteContent.companyProfile;
+  const normalizedProfile = {
+    rw: rawProfile.rw || initial.siteContent.companyProfile.rw,
+    en:
+      rawProfile.en?.includes('Slogan: Ubuvuzi bufite ireme.')
+        ? initial.siteContent.companyProfile.en
+        : (rawProfile.en ?? ''),
+    fr:
+      rawProfile.fr?.includes('Slogan : Ubuvuzi bufite ireme.')
+        ? initial.siteContent.companyProfile.fr
+        : (rawProfile.fr ?? ''),
+  };
+  const siteContent = {
+    ...initial.siteContent,
+    ...(raw.siteContent || {}),
+    slogan: normalizedSlogan,
+    companyProfile: normalizedProfile,
+    openingHours: raw.siteContent?.openingHours ?? initial.siteContent.openingHours,
+    directorName:
+      !raw.siteContent?.directorName || raw.siteContent.directorName === 'Tugirimana Victor'
+        ? 'Dr. Twiringiyimana Victor'
+        : raw.siteContent.directorName,
+    socialLinks: {
+      ...initial.siteContent.socialLinks,
+      ...(raw.siteContent?.socialLinks || {}),
+    },
+    policies: {
+      ...initial.siteContent.policies,
+      ...(raw.siteContent?.policies || {}),
+    },
+  };
+  const testimonials = (raw.testimonials && raw.testimonials.length > 0 ? raw.testimonials : initial.testimonials).map(
+    (t: any) => ({
+      ...t,
+      customerName: t.customerName === 'Demo — Umukiriya i Ruhango' ? 'Umukiriya i Ruhango' : t.customerName,
+    })
+  );
+
+  return {
+    categories: raw.categories && raw.categories.length > 0 ? raw.categories : initial.categories,
+    products,
+    discountRules: raw.discountRules && raw.discountRules.length > 0 ? raw.discountRules : initial.discountRules,
+    branches,
+    inventory: raw.inventory && raw.inventory.length > 0 ? raw.inventory : initial.inventory,
+    stockMovements: raw.stockMovements ?? initial.stockMovements,
+    orders: raw.orders ?? [],
+    doctors: raw.doctors && raw.doctors.length > 0 ? raw.doctors : initial.doctors,
+    appointments: raw.appointments ?? [],
+    wholesalePartners: raw.wholesalePartners ?? [],
+    videos: raw.videos && raw.videos.length > 0 ? raw.videos : initial.videos,
+    news: raw.news && raw.news.length > 0 ? raw.news : initial.news,
+    inquiries: raw.inquiries ?? [],
+    testimonials,
+    siteContent,
+    users: raw.users ?? [],
+    auditLogs: raw.auditLogs ?? [],
+    newsletter: raw.newsletter ?? [],
+  };
+}
+
 let writeQueue: Promise<void> = Promise.resolve();
 let memoryCache: StoreData | null = null;
+let supabaseActive = false;
 
 async function ensureDirectories(): Promise<void> {
   await fs.mkdir(DATA_DIR, { recursive: true });
   await fs.mkdir(UPLOADS_DIR, { recursive: true });
+  await fs.mkdir(VIDEO_UPLOADS_DIR, { recursive: true });
 }
 
-export async function readStore(): Promise<StoreData> {
-  if (memoryCache) return memoryCache;
+export async function getStorageStatus(): Promise<{
+  configured: boolean;
+  schemaReady: boolean;
+  engine: 'supabase' | 'local-file';
+}> {
+  const configured = Boolean(getSupabaseAdminClient());
+  const schemaReady = configured ? await checkSupabaseSchemaReady() : false;
+  return {
+    configured,
+    schemaReady,
+    engine: schemaReady ? 'supabase' : 'local-file',
+  };
+}
+
+async function readLocalStoreFallback(): Promise<StoreData> {
   await ensureDirectories();
   try {
     const raw = await fs.readFile(STORE_PATH, 'utf8');
-    const parsed = JSON.parse(raw) as StoreData;
-    memoryCache = parsed;
-    return parsed;
+    return hydrateStoreData(JSON.parse(raw) as Partial<StoreData>);
   } catch {
     const initial = createInitialStoreData();
-    await persistStore(initial);
+    await persistLocalStore(initial);
     return initial;
   }
 }
 
-async function persistStore(data: StoreData): Promise<void> {
+async function persistLocalStore(data: StoreData): Promise<void> {
   await ensureDirectories();
   const tmpPath = `${STORE_PATH}.${Date.now()}.tmp`;
   await fs.writeFile(tmpPath, JSON.stringify(data, null, 2), 'utf8');
   await fs.rename(tmpPath, STORE_PATH);
+}
+
+export async function readStore(): Promise<StoreData> {
+  if (memoryCache && supabaseActive) return memoryCache;
+
+  const localOrSeed = await readLocalStoreFallback();
+  try {
+    const supa = await readStoreFromSupabase(localOrSeed);
+    if (supa) {
+      const hydrated = hydrateStoreData(supa);
+      supabaseActive = true;
+      memoryCache = hydrated;
+      return hydrated;
+    }
+  } catch (err) {
+    console.error('Supabase read fallback to local store:', err);
+  }
+
+  supabaseActive = false;
+  memoryCache = localOrSeed;
+  return localOrSeed;
+}
+
+async function persistStore(data: StoreData): Promise<void> {
+  await persistLocalStore(data);
+  try {
+    const synced = await writeStoreToSupabase(data);
+    supabaseActive = synced;
+  } catch (err) {
+    console.error('Supabase write failed (kept local copy):', err);
+  }
   memoryCache = data;
 }
 
@@ -831,4 +1015,24 @@ export async function updateStore<T>(
   writeQueue = task.catch(() => {});
   await task;
   return result;
+}
+
+export async function syncToSupabaseNow(): Promise<{
+  configured: boolean;
+  schemaReady: boolean;
+  synced: boolean;
+}> {
+  const configured = Boolean(getSupabaseAdminClient());
+  if (!configured) {
+    return { configured: false, schemaReady: false, synced: false };
+  }
+  const schemaReady = await checkSupabaseSchemaReady();
+  if (!schemaReady) {
+    return { configured: true, schemaReady: false, synced: false };
+  }
+  const current = memoryCache ?? (await readLocalStoreFallback());
+  const synced = await writeStoreToSupabase(current);
+  supabaseActive = synced;
+  memoryCache = current;
+  return { configured: true, schemaReady, synced };
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
-import type { Branch } from '../types.ts';
+import type { Branch, Language } from '../types.ts';
 
 interface BranchMapProps {
   branches: Branch[];
@@ -10,6 +10,7 @@ interface BranchMapProps {
   pickedCoords?: { lat: number; lng: number } | null;
   onPickCoords?: (lat: number, lng: number) => void;
   heightClass?: string;
+  language?: Language;
 }
 
 function createPinIcon(isHq: boolean, isSelected: boolean) {
@@ -33,6 +34,7 @@ export function BranchMap({
   pickedCoords = null,
   onPickCoords,
   heightClass = 'h-[420px]',
+  language = 'rw',
 }: BranchMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -137,7 +139,11 @@ export function BranchMap({
       <div ref={containerRef} className="w-full h-full z-0" />
       {pickerMode && (
         <div className="pointer-events-none absolute top-3 left-3 z-[400] bg-white/95 border border-[#DCE6DF] px-3 py-1.5 rounded-lg text-xs font-medium text-[#112419] shadow-sm">
-          Click anywhere on the map to set branch GPS coordinates
+          {language === 'rw'
+            ? 'Kanda ahantu aho ari ho hose ku ikarita kugira ngo ushyireho ibipimo bya GPS'
+            : language === 'fr'
+              ? 'Cliquez sur la carte pour définir les coordonnées GPS de l’agence'
+              : 'Click anywhere on the map to set branch GPS coordinates'}
         </div>
       )}
     </div>

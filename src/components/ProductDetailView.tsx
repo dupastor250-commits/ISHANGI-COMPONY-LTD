@@ -13,7 +13,15 @@ import {
 } from 'lucide-react';
 import type { Branch, Category, Currency, CustomerType, DiscountRule, Language } from '../types.ts';
 import type { PublicProduct } from '../lib/api.ts';
-import { buildWhatsAppUrl, formatMoney, TRANSLATIONS } from '../i18n.ts';
+import {
+  buildWhatsAppUrl,
+  formatMoney,
+  getStrictText,
+  hasStrictText,
+  localizeCountry,
+  localizeCustomerType,
+  TRANSLATIONS,
+} from '../i18n.ts';
 import { calculateOrderPricing } from '../server/pricing.ts';
 
 interface ProductDetailViewProps {
@@ -87,7 +95,7 @@ export function ProductDetailView({
   }, [branches, inventory, product.id]);
 
   const inStock = product.available && product.totalStock > 0;
-  const name = product.name[language] || product.name.en;
+  const name = getStrictText(product.name, language, true);
 
   const handleAdd = () => {
     onAddToOrder(product, quantity);
@@ -95,10 +103,14 @@ export function ProductDetailView({
     setTimeout(() => setAddedFeedback(false), 1800);
   };
 
-  const whatsappUrl = buildWhatsAppUrl(
-    whatsappNumber,
-    `Hello ISHANGI COMPANY LTD, I would like information/order for ${name} (SKU: ${product.sku}), Quantity: ${quantity} package(s) as ${customerType}.`
-  );
+  const whatsappMessage =
+    language === 'rw'
+      ? `Muraho ISHANGI COMPANY LTD, nifuza amakuru cyangwa gutumiza ${name} (${product.sku}), Ingano: ${quantity} (${localizeCustomerType(customerType, language)}).`
+      : language === 'fr'
+        ? `Bonjour ISHANGI COMPANY LTD, je souhaite des informations ou commander ${name} (Réf : ${product.sku}), Quantité : ${quantity} (${localizeCustomerType(customerType, language)}).`
+        : `Hello ISHANGI COMPANY LTD, I would like information or to order ${name} (SKU: ${product.sku}), Quantity: ${quantity} (${localizeCustomerType(customerType, language)}).`;
+
+  const whatsappUrl = buildWhatsAppUrl(whatsappNumber, whatsappMessage);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -157,7 +169,8 @@ export function ProductDetailView({
                     {branch.name} ({branch.district})
                   </span>
                   <span className="font-mono-num font-medium text-[#112419]">
-                    {qty} units
+                    {qty}{' '}
+                    {language === 'rw' ? 'udupaki' : language === 'fr' ? 'unités' : 'units'}
                   </span>
                 </div>
               ))}
@@ -169,9 +182,9 @@ export function ProductDetailView({
         <div className="lg:col-span-6 space-y-6">
           <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 sm:p-8 space-y-5">
             <div className="flex flex-wrap items-center gap-2 text-xs text-[#4C6255]">
-              <span>{category ? category.name[language] || category.name.en : ''}</span>
+              <span>{category ? getStrictText(category.name, language, true) : ''}</span>
               <span aria-hidden="true">·</span>
-              <span className="font-mono-num">SKU: {product.sku}</span>
+              <span className="font-mono-num">{t.skuLabel}: {product.sku}</span>
               <span aria-hidden="true">·</span>
               <span className="font-mono-num">{product.packageSize}</span>
               <span aria-hidden="true">·</span>
@@ -184,12 +197,16 @@ export function ProductDetailView({
 
             {product.isDemoEntry && (
               <div className="text-xs text-[#1D4ED8] bg-[#EFF6FF] border border-[#BFDBFE] rounded-lg px-3 py-2">
-                {t.demoNotice} — All product descriptions, ingredients, and regulatory authorizations can be updated by company administrators.
+                {language === 'rw'
+                  ? `${t.demoNotice} — Ibisobanuro byose by’umuti, ibikigize n’ibyangombwa byemewe bihindurwa n’ubuyobozi bw’ikigo.`
+                  : language === 'fr'
+                    ? `${t.demoNotice} — Les descriptions, ingrédients et autorisations peuvent être mis à jour par l’administration.`
+                    : `${t.demoNotice} — All product descriptions, ingredients, and regulatory authorizations can be updated by company administrators.`}
               </div>
             )}
 
             <p className="text-base text-[#364A3E] leading-relaxed">
-              {product.description[language] || product.description.en}
+              {getStrictText(product.description, language)}
             </p>
 
             {/* Customer Profile & Live Discount Calculator */}
@@ -213,14 +230,18 @@ export function ProductDetailView({
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-[#4C6255] mb-1">
-                    Quantity (Packages)
+                    {language === 'rw'
+                      ? 'Umubare w’Udupaki'
+                      : language === 'fr'
+                        ? 'Quantité (Unités)'
+                        : 'Quantity (Packages)'}
                   </label>
                   <div className="flex items-center border border-[#CBD8CE] rounded-lg bg-white overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                       className="px-3 py-2 text-[#112419] hover:bg-[#ECF2EE]"
-                      aria-label="Decrease quantity"
+                      aria-label={language === 'rw' ? 'Gabanya' : language === 'fr' ? 'Diminuer' : 'Decrease quantity'}
                     >
                       <Minus className="w-4 h-4" />
                     </button>
@@ -235,7 +256,7 @@ export function ProductDetailView({
                       type="button"
                       onClick={() => setQuantity((q) => q + 1)}
                       className="px-3 py-2 text-[#112419] hover:bg-[#ECF2EE]"
-                      aria-label="Increase quantity"
+                      aria-label={language === 'rw' ? 'Ongeraho' : language === 'fr' ? 'Augmenter' : 'Increase quantity'}
                     >
                       <Plus className="w-4 h-4" />
                     </button>
@@ -273,7 +294,15 @@ export function ProductDetailView({
                 className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#14532D] text-white text-sm font-semibold hover:bg-[#0F3F22] disabled:opacity-40 transition-colors"
               >
                 {addedFeedback ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-                <span>{addedFeedback ? 'Added to Order Bag' : t.addToOrder}</span>
+                <span>
+                  {addedFeedback
+                    ? language === 'rw'
+                      ? 'Byongewe mu Gikapu'
+                      : language === 'fr'
+                        ? 'Ajouté au Panier'
+                        : 'Added to Order Bag'
+                    : t.addToOrder}
+                </span>
               </button>
 
               <a
@@ -298,13 +327,20 @@ export function ProductDetailView({
 
           {/* Product Specifications & Safety Disclosures */}
           <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            {hasStrictText(product.medicalUse, language) && (
+              <div className="p-4 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-sm">
+                <h4 className="font-semibold text-[#0369A1] mb-1">{t.medicalUseLabel}</h4>
+                <p className="text-[#1E3A8A]">{getStrictText(product.medicalUse, language)}</p>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
               <div>
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-[#4C6255] mb-1">
                   <Package className="w-3.5 h-3.5" />
                   <span>{t.packagingLabel}</span>
                 </div>
-                <p className="text-[#112419]">{product.packaging[language] || product.packaging.en}</p>
+                <p className="text-[#112419]">{getStrictText(product.packaging, language)}</p>
               </div>
               <div>
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-[#4C6255] mb-1">
@@ -313,38 +349,50 @@ export function ProductDetailView({
                 </div>
                 <p className="text-[#112419]">{product.manufacturerInfo}</p>
               </div>
+              <div>
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#4C6255] mb-1">
+                  <Leaf className="w-3.5 h-3.5" />
+                  <span>{t.originLabel}</span>
+                </div>
+                <p className="text-[#112419]">{localizeCountry(product.productOrigin, language)}</p>
+              </div>
             </div>
 
             <div className="border-t border-[#E6EDE8] pt-4 text-sm">
               <h4 className="font-semibold text-[#112419] mb-1">{t.ingredientsLabel}</h4>
-              <p className="text-[#4C6255]">{product.ingredients[language] || product.ingredients.en}</p>
+              <p className="text-[#4C6255]">{getStrictText(product.ingredients, language)}</p>
             </div>
 
             <div className="border-t border-[#E6EDE8] pt-4 text-sm">
               <h4 className="font-semibold text-[#112419] mb-1">{t.usageLabel}</h4>
-              <p className="text-[#4C6255]">{product.usageInfo[language] || product.usageInfo.en}</p>
+              <p className="text-[#4C6255]">{getStrictText(product.usageInfo, language)}</p>
             </div>
 
             <div className="border-t border-[#E6EDE8] pt-4 text-sm">
               <div className="flex items-center gap-1.5 font-semibold text-[#112419] mb-1">
-                <ThermometerSnowflake className="w-4 h-4 text-[#1D4ED8]" />
+                <ThermometerSnowflake className="w-4 h-4 text-[#0284C7]" />
                 <span>{t.storageLabel}</span>
               </div>
-              <p className="text-[#4C6255]">
-                {product.storageInstructions[language] || product.storageInstructions.en}
-              </p>
+              <p className="text-[#4C6255]">{getStrictText(product.storageInstructions, language)}</p>
             </div>
 
             <div className="border-t border-[#E6EDE8] pt-4 text-sm">
               <h4 className="font-semibold text-[#112419] mb-1">{t.registrationLabel}</h4>
-              <p className="text-[#4C6255]">{product.registrationInfo || 'Managed by ISHANGI COMPANY LTD'}</p>
+              <p className="text-[#4C6255]">
+                {product.registrationInfo ||
+                  (language === 'rw'
+                    ? 'Bicungwa n’ubuyobozi bwa ISHANGI COMPANY LTD'
+                    : language === 'fr'
+                      ? 'Géré par l’administration d’ISHANGI COMPANY LTD'
+                      : 'Managed by ISHANGI COMPANY LTD')}
+              </p>
             </div>
 
             <div className="rounded-lg bg-[#FEFCE8] border border-[#FDE68A] p-4 text-xs text-[#713F12] flex gap-2.5">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#B45309]" />
               <div>
                 <div className="font-semibold mb-1">{t.warningsLabel}</div>
-                <p>{product.warnings[language] || product.warnings.en}</p>
+                <p>{getStrictText(product.warnings, language)}</p>
               </div>
             </div>
           </div>
@@ -364,13 +412,13 @@ export function ProductDetailView({
               >
                 <img
                   src={rel.images[0]}
-                  alt={rel.name[language] || rel.name.en}
+                  alt={getStrictText(rel.name, language, true)}
                   referrerPolicy="no-referrer"
                   className="w-20 h-16 rounded-lg object-cover bg-[#F3F6F4] shrink-0"
                 />
                 <div>
                   <div className="font-semibold text-[#112419] text-sm line-clamp-1">
-                    {rel.name[language] || rel.name.en}
+                    {getStrictText(rel.name, language, true)}
                   </div>
                   <div className="text-xs text-[#4C6255] font-mono-num mt-1">
                     {formatMoney(rel.retailPriceRwf, currency)}

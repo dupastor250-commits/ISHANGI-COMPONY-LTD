@@ -1,4 +1,4 @@
-export type Language = 'en' | 'rw' | 'fr';
+export type Language = 'rw' | 'en' | 'fr';
 export type Currency = 'RWF' | 'USD' | 'EUR';
 export type CustomerType = 'retail' | 'wholesale' | 'distributor' | 'pharmacy' | 'individual';
 export type OrderType = 'retail' | 'wholesale' | 'distributor_inquiry' | 'consultation_request';
@@ -6,17 +6,24 @@ export type OrderStatus =
   | 'Pending'
   | 'Confirmed'
   | 'Processing'
+  | 'Ready'
+  | 'Dispatched'
+  | 'Delivered'
+  | 'Cancelled'
   | 'Ready for pickup'
   | 'Out for delivery'
-  | 'Completed'
-  | 'Cancelled';
+  | 'Completed';
 
 export type AdminRole =
   | 'Super Administrator'
   | 'Administrator'
+  | 'Staff'
+  | 'Doctor'
   | 'Branch Manager'
   | 'Sales Staff'
-  | 'Inventory Manager';
+  | 'Inventory Manager'
+  | 'Customer'
+  | 'Wholesale Customer';
 
 export interface LocalizedText {
   en: string;
@@ -40,6 +47,7 @@ export interface Product {
   categoryId: string;
   shortSummary: LocalizedText;
   description: LocalizedText;
+  medicalUse: LocalizedText;
   retailPriceRwf: number;
   wholesalePriceRwf: number | null;
   packaging: LocalizedText;
@@ -47,6 +55,7 @@ export interface Product {
   ingredients: LocalizedText;
   usageInfo: LocalizedText;
   manufacturerInfo: string;
+  productOrigin: string;
   registrationInfo: string;
   warnings: LocalizedText;
   storageInstructions: LocalizedText;
@@ -80,9 +89,11 @@ export interface Branch {
   id: string;
   name: string;
   locationName: string;
+  province: string;
   district: string;
   sector: string;
   addressDescription: string;
+  locationType: 'branch' | 'distribution' | 'partner_pharmacy';
   latitude: number;
   longitude: number;
   phone: string;
@@ -140,6 +151,7 @@ export interface Order {
   district: string;
   sector: string;
   deliveryLocation: string;
+  fulfillmentMethod?: 'delivery' | 'pickup';
   customerType: CustomerType;
   orderType: OrderType;
   preferredContact: 'phone' | 'whatsapp' | 'email';
@@ -149,10 +161,103 @@ export interface Order {
   totalDiscountRwf: number;
   totalAmountRwf: number;
   status: OrderStatus;
+  paymentStatus?: 'unpaid' | 'pending' | 'paid';
   notes: string;
   adminNotes: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface Doctor {
+  id: string;
+  fullName: string;
+  specialty: LocalizedText;
+  qualifications: string;
+  bio: LocalizedText;
+  services: string[];
+  consultationFeeRwf: number | null;
+  availability: string;
+  phone: string;
+  email: string;
+  photoUrl: string;
+  status: 'active' | 'inactive';
+  featured: boolean;
+  isDemoEntry: boolean;
+  createdAt: string;
+}
+
+export type AppointmentStatus = 'Pending' | 'Approved' | 'Confirmed' | 'Completed' | 'Cancelled';
+
+export interface Appointment {
+  id: string;
+  referenceNumber: string;
+  doctorId: string;
+  doctorName: string;
+  serviceName: string;
+  preferredDate: string;
+  preferredTime: string;
+  patientName: string;
+  phone: string;
+  email: string;
+  concern: string;
+  status: AppointmentStatus;
+  adminNotes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WholesalePartner {
+  id: string;
+  businessName: string;
+  businessType: 'pharmacy' | 'clinic' | 'hospital' | 'medical_business' | 'retailer' | 'organization' | 'other';
+  contactPerson: string;
+  phone: string;
+  email: string;
+  province: string;
+  district: string;
+  businessLocation: string;
+  requestedProducts: Array<{ productId: string; productName: string; quantity: number }>;
+  minOrderQuantity: number;
+  customDiscountPercent: number;
+  status: 'pending' | 'approved' | 'suspended';
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VideoItem {
+  id: string;
+  title: LocalizedText;
+  description: LocalizedText;
+  category:
+    | 'healthcare_education'
+    | 'medicine_info'
+    | 'doctor_interview'
+    | 'medical_advice'
+    | 'herbal_info'
+    | 'company_activity'
+    | 'testimonial'
+    | 'demonstration'
+    | 'campaign';
+  sourceType: 'youtube' | 'vimeo' | 'upload';
+  videoUrl: string;
+  thumbnailUrl: string;
+  featured: boolean;
+  status: 'published' | 'draft';
+  publishedAt: string;
+  createdAt: string;
+}
+
+export interface NewsPost {
+  id: string;
+  title: LocalizedText;
+  summary: LocalizedText;
+  content: LocalizedText;
+  category: string;
+  imageUrl: string;
+  status: 'published' | 'draft';
+  publishedAt: string;
+  createdAt: string;
 }
 
 export interface Inquiry {
@@ -160,6 +265,7 @@ export interface Inquiry {
   fullName: string;
   phone: string;
   email: string;
+  subject?: string;
   category: 'product_question' | 'health_inquiry' | 'wholesale' | 'distributor' | 'complaint' | 'general';
   preferredResponse: 'phone' | 'whatsapp' | 'email';
   productId: string | null;
@@ -194,6 +300,7 @@ export interface FaqItem {
 }
 
 export interface SiteContent {
+  slogan: LocalizedText;
   announcementEnabled: boolean;
   announcement: LocalizedText;
   heroHeadline: LocalizedText;
@@ -213,6 +320,7 @@ export interface SiteContent {
   whatsapp: string;
   email: string;
   headOfficeAddress: LocalizedText;
+  openingHours: string;
   socialLinks: {
     facebook: string;
     instagram: string;
@@ -234,6 +342,7 @@ export interface AdminUser {
   id: string;
   name: string;
   email: string;
+  phone?: string;
   role: AdminRole;
   branchId: string | null;
   active: boolean;
@@ -247,6 +356,7 @@ export interface PublicAdminUser {
   id: string;
   name: string;
   email: string;
+  phone?: string;
   role: AdminRole;
   branchId: string | null;
   active: boolean;
@@ -281,6 +391,11 @@ export interface StoreData {
   inventory: BranchInventory[];
   stockMovements: StockMovement[];
   orders: Order[];
+  doctors: Doctor[];
+  appointments: Appointment[];
+  wholesalePartners: WholesalePartner[];
+  videos: VideoItem[];
+  news: NewsPost[];
   inquiries: Inquiry[];
   testimonials: Testimonial[];
   siteContent: SiteContent;

@@ -1,7 +1,7 @@
+import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import dotenv from 'dotenv';
 import express from 'express';
 import {
   hashPassword,
@@ -9,29 +9,49 @@ import {
   requireRole,
   sanitizeAdminUser,
   signSessionToken,
-  verifyEnvPasscode,
   verifyPassword,
   type AuthenticatedRequest,
 } from './src/server/auth.ts';
 import { calculateOrderPricing } from './src/server/pricing.ts';
-import { readStore, updateStore, UPLOADS_DIR } from './src/server/store.ts';
+import {
+  getStorageStatus,
+  readStore,
+  syncToSupabaseNow,
+  updateStore,
+  UPLOADS_DIR,
+  VIDEO_UPLOADS_DIR,
+} from './src/server/store.ts';
 import type {
   AdminRole,
+  Appointment,
+  AppointmentStatus,
   AuditLog,
   Branch,
   Category,
   CustomerType,
   DiscountRule,
+  Doctor,
   Inquiry,
   Language,
+  NewsPost,
   OrderStatus,
   OrderType,
   Product,
   StoreData,
   Testimonial,
+  VideoItem,
+  WholesalePartner,
 } from './src/types.ts';
 
-dotenv.config();
+const ADMIN_PANEL_ROLES: AdminRole[] = [
+  'Super Administrator',
+  'Administrator',
+  'Staff',
+  'Doctor',
+  'Branch Manager',
+  'Sales Staff',
+  'Inventory Manager',
+];
 
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
@@ -121,7 +141,7 @@ async function startServer() {
     next();
   });
 
-  app.use(express.json({ limit: '6mb' }));
+  app.use(express.json({ limit: '32mb' }));
 
   // Serve uploaded images safely
   app.get('/uploads/:filename', async (req, res) => {
@@ -131,6 +151,24 @@ async function startServer() {
     }
     const resolved = path.resolve(UPLOADS_DIR, rawName);
     if (!resolved.startsWith(UPLOADS_DIR + path.sep)) {
+      return res.status(403).send('Forbidden');
+    }
+    try {
+      await fs.access(resolved);
+      res.sendFile(resolved);
+    } catch {
+      res.status(404).send('Not found');
+    }
+  });
+
+  // Serve uploaded videos safely
+  app.get('/uploads/videos/:filename', async (req, res) => {
+    const rawName = path.basename(req.params.filename || '');
+    if (!rawName || rawName.includes('..')) {
+      return res.status(400).send('Invalid filename');
+    }
+    const resolved = path.resolve(VIDEO_UPLOADS_DIR, rawName);
+    if (!resolved.startsWith(VIDEO_UPLOADS_DIR + path.sep)) {
       return res.status(403).send('Forbidden');
     }
     try {
@@ -189,6 +227,9 @@ async function startServer() {
       const activeBranches = store.branches.filter((b) => b.status === 'active');
       const publishedTestimonials = store.testimonials.filter((t) => t.status === 'published');
       const activeRules = store.discountRules.filter((r) => r.active);
+      const activeDoctors = store.doctors.filter((d) => d.status === 'active');
+      const publishedVideos = store.videos.filter((v) => v.status === 'published');
+      const publishedNews = store.news.filter((n) => n.status === 'published');
 
       res.json({
         categories: [...store.categories].sort((a, b) => a.sortOrder - b.sortOrder),
@@ -196,6 +237,9 @@ async function startServer() {
         discountRules: activeRules,
         branches: activeBranches,
         inventory: store.inventory,
+        doctors: activeDoctors,
+        videos: publishedVideos,
+        news: publishedNews,
         testimonials: publishedTestimonials,
         siteContent: store.siteContent,
       });
@@ -314,6 +358,8 @@ async function startServer() {
           }
         }
 
+        const fulfillmentMethod = body.fulfillmentMethod === 'pickup' ? 'pickup' : 'delivery';
+
         const newOrder = {
           id: `ord-${crypto.randomUUID()}`,
           referenceNumber,
@@ -323,6 +369,7 @@ async function startServer() {
           district,
           sector,
           deliveryLocation,
+          fulfillmentMethod: fulfillmentMethod as 'delivery' | 'pickup',
           customerType,
           orderType,
           preferredContact,
@@ -332,6 +379,7 @@ async function startServer() {
           totalDiscountRwf: pricing.totalDiscountRwf,
           totalAmountRwf: pricing.totalAmountRwf,
           status: 'Pending' as OrderStatus,
+          paymentStatus: 'pending' as const,
           notes,
           adminNotes: '',
           createdAt: now,
@@ -387,6 +435,7 @@ async function startServer() {
       const fullName = cleanString(body.fullName, 120);
       const phone = cleanString(body.phone, 40);
       const email = cleanString(body.email, 120);
+      const subject = cleanString(body.subject, 160);
       const category = (cleanString(body.category, 32) || 'general') as Inquiry['category'];
       const preferredResponse = (cleanString(body.preferredResponse, 20) || 'whatsapp') as
         | 'phone'
@@ -408,6 +457,7 @@ async function startServer() {
           fullName,
           phone,
           email,
+          subject,
           category,
           preferredResponse,
           productId,
@@ -425,6 +475,141 @@ async function startServer() {
     } catch (err) {
       console.error('Inquiry error:', err);
       res.status(500).json({ error: 'Unable to submit inquiry.' });
+    }
+  });
+
+  // Public Doctor Appointments
+  app.post('/api/appointments', rateLimit('appointments', 60_000, 12), async (req, res) => {
+    try {
+      const b = req.body ?? {};
+      if (b.website_hp) return res.status(400).json({ error: 'Invalid submission.' });
+      const doctorId = cleanString(b.doctorId, 80);
+      const serviceName = cleanString(b.serviceName, 140) || 'Medical Consultation';
+      const preferredDate = cleanString(b.preferredDate, 30);
+      const preferredTime = cleanString(b.preferredTime, 30);
+      const patientName = cleanString(b.patientName, 120);
+      const phone = cleanString(b.phone, 40);
+      const email = cleanString(b.email, 140);
+      const concern = cleanString(b.concern, 1500);
+
+      if (!doctorId || !preferredDate || !preferredTime || !patientName || !phone) {
+        return res.status(400).json({
+          error: 'Doctor, date, time, full name, and phone number are required.',
+        });
+      }
+
+      const created = await updateStore((draft) => {
+        const doc = draft.doctors.find((d) => d.id === doctorId && d.status === 'active');
+        if (!doc) throw new Error('DOCTOR_NOT_FOUND');
+        const dateStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        const code = crypto.randomBytes(2).toString('hex').toUpperCase();
+        const now = new Date().toISOString();
+        const apt: Appointment = {
+          id: `apt-${crypto.randomUUID()}`,
+          referenceNumber: `APT-${dateStamp}-${code}`,
+          doctorId: doc.id,
+          doctorName: doc.fullName,
+          serviceName,
+          preferredDate,
+          preferredTime,
+          patientName,
+          phone,
+          email,
+          concern,
+          status: 'Pending',
+          adminNotes: '',
+          createdAt: now,
+          updatedAt: now,
+        };
+        draft.appointments.unshift(apt);
+        return apt;
+      });
+      res.status(201).json({ appointment: created });
+    } catch (err: any) {
+      if (err?.message === 'DOCTOR_NOT_FOUND') {
+        return res.status(404).json({ error: 'Selected doctor is unavailable.' });
+      }
+      console.error('Appointment error:', err);
+      res.status(500).json({ error: 'Unable to submit appointment request.' });
+    }
+  });
+
+  app.get('/api/appointments/track/:reference', rateLimit('track', 60_000, 30), async (req, res) => {
+    const ref = cleanString(req.params.reference, 40).toUpperCase();
+    const store = await readStore();
+    const apt = store.appointments.find((a) => a.referenceNumber.toUpperCase() === ref);
+    if (!apt) return res.status(404).json({ error: 'Appointment reference not found.' });
+    res.json({
+      referenceNumber: apt.referenceNumber,
+      doctorName: apt.doctorName,
+      serviceName: apt.serviceName,
+      preferredDate: apt.preferredDate,
+      preferredTime: apt.preferredTime,
+      status: apt.status,
+      updatedAt: apt.updatedAt,
+    });
+  });
+
+  // Public Wholesale Partner Registration & Quotation Request
+  app.post('/api/wholesale/register', rateLimit('wholesale', 60_000, 10), async (req, res) => {
+    try {
+      const b = req.body ?? {};
+      if (b.website_hp) return res.status(400).json({ error: 'Invalid submission.' });
+      const businessName = cleanString(b.businessName, 160);
+      const businessType = (cleanString(b.businessType, 40) || 'pharmacy') as WholesalePartner['businessType'];
+      const contactPerson = cleanString(b.contactPerson, 120);
+      const phone = cleanString(b.phone, 40);
+      const email = cleanString(b.email, 140);
+      const province = cleanString(b.province, 80);
+      const district = cleanString(b.district, 80);
+      const businessLocation = cleanString(b.businessLocation, 240);
+      const notes = cleanString(b.notes, 1500);
+      const rawProducts = Array.isArray(b.requestedProducts) ? b.requestedProducts : [];
+
+      if (!businessName || !contactPerson || !phone || !district) {
+        return res.status(400).json({
+          error: 'Business name, contact person, phone, and district are required.',
+        });
+      }
+
+      const created = await updateStore((draft) => {
+        const now = new Date().toISOString();
+        const partner: WholesalePartner = {
+          id: `ws-${crypto.randomUUID()}`,
+          businessName,
+          businessType,
+          contactPerson,
+          phone,
+          email,
+          province,
+          district,
+          businessLocation,
+          requestedProducts: rawProducts
+            .map((rp: any) => {
+              const p = draft.products.find((item) => item.id === rp?.productId);
+              return p
+                ? {
+                    productId: p.id,
+                    productName: p.name.rw || p.name.en,
+                    quantity: Math.max(1, Number(rp?.quantity) || 1),
+                  }
+                : null;
+            })
+            .filter(Boolean) as WholesalePartner['requestedProducts'],
+          minOrderQuantity: 10,
+          customDiscountPercent: 0,
+          status: 'pending',
+          notes,
+          createdAt: now,
+          updatedAt: now,
+        };
+        draft.wholesalePartners.unshift(partner);
+        return partner;
+      });
+      res.status(201).json({ partner: created });
+    } catch (err) {
+      console.error('Wholesale registration error:', err);
+      res.status(500).json({ error: 'Unable to submit wholesale registration.' });
     }
   });
 
@@ -449,22 +634,22 @@ async function startServer() {
   });
 
   // =========================================================================
-  // AUTHENTICATION ENDPOINTS (First-Run Claim + Scrypt + Env Passcode)
+  // AUTHENTICATION ENDPOINTS (First-Run Claim + Scrypt)
   // =========================================================================
 
   app.get('/api/auth/status', async (_req, res) => {
     const store = await readStore();
-    const hasUsers = store.users.length > 0;
-    const hasEnvPasscode = Boolean(process.env.ADMIN_PASSCODE?.trim());
+    const hasStaffAdmin = store.users.some(
+      (u) => u.role !== 'Customer' && u.role !== 'Wholesale Customer'
+    );
     res.json({
-      needsSetup: !hasUsers && !hasEnvPasscode,
-      hasEnvPasscode,
+      needsSetup: !hasStaffAdmin,
     });
   });
 
   app.post('/api/auth/claim-admin', rateLimit('auth', 60_000, 10), async (req, res) => {
     try {
-      const name = cleanString(req.body?.name, 100) || 'Tugirimana Victor';
+      const name = cleanString(req.body?.name, 100) || 'Dr. Twiringiyimana Victor';
       const email = cleanString(req.body?.email, 140).toLowerCase();
       const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
@@ -476,7 +661,10 @@ async function startServer() {
       }
 
       const result = await updateStore((draft) => {
-        if (draft.users.length > 0 || process.env.ADMIN_PASSCODE?.trim()) {
+        const hasStaffAdmin = draft.users.some(
+          (u) => u.role !== 'Customer' && u.role !== 'Wholesale Customer'
+        );
+        if (hasStaffAdmin) {
           throw new Error('ALREADY_CLAIMED');
         }
         const { hash, salt } = hashPassword(password);
@@ -534,43 +722,6 @@ async function startServer() {
 
       const store = await readStore();
 
-      // Check ADMIN_PASSCODE env override first
-      if (verifyEnvPasscode(password)) {
-        const superAdmin =
-          store.users.find((u) => u.role === 'Super Administrator' && u.active) ??
-          store.users[0];
-        const sessionUser = superAdmin
-          ? {
-              userId: superAdmin.id,
-              email: superAdmin.email,
-              name: superAdmin.name,
-              role: superAdmin.role,
-              branchId: superAdmin.branchId,
-            }
-          : {
-              userId: 'env-super-admin',
-              email: email || store.siteContent.email,
-              name: store.siteContent.directorName,
-              role: 'Super Administrator' as AdminRole,
-              branchId: null,
-            };
-
-        const token = signSessionToken(sessionUser);
-        return res.json({
-          token,
-          user: {
-            id: sessionUser.userId,
-            name: sessionUser.name,
-            email: sessionUser.email,
-            role: sessionUser.role,
-            branchId: sessionUser.branchId,
-            active: true,
-            createdAt: new Date().toISOString(),
-            lastLoginAt: new Date().toISOString(),
-          },
-        });
-      }
-
       if (!email) {
         return res.status(400).json({ error: 'Email and password are required.' });
       }
@@ -599,6 +750,69 @@ async function startServer() {
     }
   });
 
+  app.post('/api/auth/register', rateLimit('auth', 60_000, 10), async (req, res) => {
+    try {
+      const name = cleanString(req.body?.name, 120);
+      const email = cleanString(req.body?.email, 140).toLowerCase();
+      const phone = cleanString(req.body?.phone, 40);
+      const password = typeof req.body?.password === 'string' ? req.body.password : '';
+      const accountType =
+        req.body?.role === 'Wholesale Customer' ? 'Wholesale Customer' : 'Customer';
+
+      if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8) {
+        return res.status(400).json({
+          error: 'Name, valid email, and password (min 8 chars) are required.',
+        });
+      }
+
+      const user = await updateStore((draft) => {
+        if (draft.users.some((u) => u.email.toLowerCase() === email)) {
+          throw new Error('DUPLICATE_EMAIL');
+        }
+        const { hash, salt } = hashPassword(password);
+        const now = new Date().toISOString();
+        const created = {
+          id: `usr-${crypto.randomUUID()}`,
+          name,
+          email,
+          phone,
+          role: accountType as AdminRole,
+          branchId: null,
+          active: true,
+          passwordHash: hash,
+          passwordSalt: salt,
+          createdAt: now,
+          lastLoginAt: now,
+        };
+        draft.users.push(created);
+        return created;
+      });
+
+      const token = signSessionToken({
+        userId: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        branchId: user.branchId,
+      });
+      res.status(201).json({ token, user: sanitizeAdminUser(user) });
+    } catch (err: any) {
+      if (err?.message === 'DUPLICATE_EMAIL') {
+        return res.status(409).json({ error: 'An account with this email already exists.' });
+      }
+      res.status(500).json({ error: 'Registration failed.' });
+    }
+  });
+
+  app.get('/api/customer/orders', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const store = await readStore();
+    const userEmail = req.adminUser!.email.toLowerCase();
+    const orders = store.orders.filter((o) => o.email.toLowerCase() === userEmail);
+    const wholesaleStatus =
+      store.wholesalePartners.find((w) => w.email.toLowerCase() === userEmail) ?? null;
+    res.json({ orders, wholesaleStatus });
+  });
+
   app.get('/api/auth/me', requireAuth, (req: AuthenticatedRequest, res) => {
     res.json({ user: req.adminUser });
   });
@@ -607,8 +821,8 @@ async function startServer() {
   // PROTECTED ADMIN ENDPOINTS
   // =========================================================================
 
-  app.get('/api/admin/overview', requireAuth, async (_req, res) => {
-    const store = await readStore();
+  app.get('/api/admin/overview', requireAuth, requireRole(...ADMIN_PANEL_ROLES), async (_req, res) => {
+    const [store, storageStatus] = await Promise.all([readStore(), getStorageStatus()]);
     const stockByProduct: Record<string, number> = {};
     for (const product of store.products) {
       stockByProduct[product.id] = computeProductTotalStock(store, product.id);
@@ -628,13 +842,21 @@ async function startServer() {
       .filter((o) => o.status !== 'Cancelled')
       .reduce((sum, o) => sum + o.totalAmountRwf, 0);
 
+    const uniqueCustomerPhones = new Set(store.orders.map((o) => o.phone));
+    const registeredCustomers = store.users.filter(
+      (u) => u.role === 'Customer' || u.role === 'Wholesale Customer'
+    ).length;
+
     res.json({
+      storageStatus,
       stats: {
         totalProducts: store.products.length,
         activeProducts: store.products.filter((p) => p.status === 'published' && p.available).length,
         totalOrders: store.orders.length,
         pendingOrders: store.orders.filter((o) => o.status === 'Pending').length,
-        completedOrders: store.orders.filter((o) => o.status === 'Completed').length,
+        completedOrders: store.orders.filter(
+          (o) => o.status === 'Completed' || o.status === 'Delivered'
+        ).length,
         wholesaleOrders: store.orders.filter(
           (o) =>
             o.orderType === 'wholesale' ||
@@ -642,6 +864,13 @@ async function startServer() {
             o.customerType === 'distributor' ||
             o.customerType === 'pharmacy'
         ).length,
+        totalCustomers: Math.max(uniqueCustomerPhones.size, registeredCustomers),
+        totalDoctors: store.doctors.length,
+        totalAppointments: store.appointments.length,
+        pendingAppointments: store.appointments.filter((a) => a.status === 'Pending').length,
+        totalVideos: store.videos.length,
+        totalNews: store.news.length,
+        totalWholesalePartners: store.wholesalePartners.length,
         totalInquiries: store.inquiries.length,
         openInquiries: store.inquiries.filter((i) => i.status === 'new' || i.status === 'in_review').length,
         totalBranches: store.branches.length,
@@ -656,6 +885,11 @@ async function startServer() {
       })),
       categories: [...store.categories].sort((a, b) => a.sortOrder - b.sortOrder),
       orders: store.orders,
+      doctors: store.doctors,
+      appointments: store.appointments,
+      wholesalePartners: store.wholesalePartners,
+      videos: store.videos,
+      news: store.news,
       inquiries: store.inquiries,
       branches: store.branches,
       inventory: store.inventory,
@@ -669,11 +903,53 @@ async function startServer() {
     });
   });
 
+  app.get(
+    '/api/admin/supabase/schema',
+    requireAuth,
+    requireRole('Super Administrator', 'Administrator'),
+    async (_req, res) => {
+      try {
+        const schemaPath = path.resolve(process.cwd(), 'supabase-schema.sql');
+        const sql = await fs.readFile(schemaPath, 'utf8');
+        res.json({ sql });
+      } catch {
+        res.status(404).json({ error: 'supabase-schema.sql not found.' });
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/supabase/sync',
+    requireAuth,
+    requireRole('Super Administrator', 'Administrator'),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const result = await syncToSupabaseNow();
+        if (result.synced) {
+          await updateStore((draft) => {
+            appendAudit(
+              draft,
+              req.adminUser!,
+              'SYNC_SUPABASE',
+              'database',
+              'supabase',
+              'Verified schema and synchronized store to Supabase PostgreSQL'
+            );
+          });
+        }
+        res.json(result);
+      } catch (err: any) {
+        console.error('Supabase sync error:', err);
+        res.status(500).json({ error: err?.message || 'Supabase synchronization failed.' });
+      }
+    }
+  );
+
   // Upload image safely (base64 data URL -> validated disk file in data/uploads/)
   app.post(
     '/api/admin/upload',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Branch Manager'),
+    requireRole('Super Administrator', 'Administrator', 'Staff', 'Branch Manager'),
     async (req: AuthenticatedRequest, res) => {
       try {
         const dataUrl = typeof req.body?.dataUrl === 'string' ? req.body.dataUrl : '';
@@ -710,6 +986,51 @@ async function startServer() {
       } catch (err) {
         console.error('Upload error:', err);
         res.status(500).json({ error: 'Image upload failed.' });
+      }
+    }
+  );
+
+  // Upload video file safely (base64 mp4/webm data URL -> data/videos/)
+  app.post(
+    '/api/admin/upload-video',
+    requireAuth,
+    requireRole('Super Administrator', 'Administrator', 'Staff'),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const dataUrl = typeof req.body?.dataUrl === 'string' ? req.body.dataUrl : '';
+        const match = dataUrl.match(/^data:(video\/(mp4|webm));base64,([A-Za-z0-9+/=]+)$/);
+        if (!match) {
+          return res.status(400).json({ error: 'Only MP4 and WebM video files are supported.' });
+        }
+        const ext = match[2];
+        const buffer = Buffer.from(match[3], 'base64');
+        if (buffer.byteLength > 24 * 1024 * 1024) {
+          return res.status(400).json({ error: 'Video file must be 24 MB or smaller.' });
+        }
+
+        await fs.mkdir(VIDEO_UPLOADS_DIR, { recursive: true });
+        const filename = `ishangi-vid-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
+        const target = path.resolve(VIDEO_UPLOADS_DIR, filename);
+        if (!target.startsWith(VIDEO_UPLOADS_DIR + path.sep)) {
+          return res.status(403).json({ error: 'Invalid video upload path.' });
+        }
+        await fs.writeFile(target, buffer);
+
+        await updateStore((draft) => {
+          appendAudit(
+            draft,
+            req.adminUser!,
+            'UPLOAD_VIDEO',
+            'video',
+            filename,
+            `Uploaded video ${filename} (${Math.round(buffer.byteLength / 1024)} KB)`
+          );
+        });
+
+        res.status(201).json({ url: `/uploads/videos/${filename}` });
+      } catch (err) {
+        console.error('Video upload error:', err);
+        res.status(500).json({ error: 'Video upload failed.' });
       }
     }
   );
@@ -762,6 +1083,11 @@ async function startServer() {
               rw: cleanString(b.description?.rw, 2500) || cleanString(b.description?.en, 2500),
               fr: cleanString(b.description?.fr, 2500) || cleanString(b.description?.en, 2500),
             },
+            medicalUse: {
+              en: cleanString(b.medicalUse?.en, 1000),
+              rw: cleanString(b.medicalUse?.rw, 1000) || cleanString(b.medicalUse?.en, 1000),
+              fr: cleanString(b.medicalUse?.fr, 1000) || cleanString(b.medicalUse?.en, 1000),
+            },
             retailPriceRwf,
             wholesalePriceRwf,
             packaging: {
@@ -780,7 +1106,8 @@ async function startServer() {
               rw: cleanString(b.usageInfo?.rw, 1000) || cleanString(b.usageInfo?.en, 1000),
               fr: cleanString(b.usageInfo?.fr, 1000) || cleanString(b.usageInfo?.en, 1000),
             },
-            manufacturerInfo: cleanString(b.manufacturerInfo, 200) || 'ISHANGI COMPANY LTD RWANDA',
+            manufacturerInfo: cleanString(b.manufacturerInfo, 200) || 'ISHANGI COMPANY LTD',
+            productOrigin: cleanString(b.productOrigin, 120) || 'Rwanda',
             registrationInfo: cleanString(b.registrationInfo, 200),
             warnings: {
               en: cleanString(b.warnings?.en, 1000),
@@ -879,6 +1206,13 @@ async function startServer() {
               fr: cleanString(b.description.fr, 2500),
             };
           }
+          if (b.medicalUse) {
+            existing.medicalUse = {
+              en: cleanString(b.medicalUse.en, 1000),
+              rw: cleanString(b.medicalUse.rw, 1000),
+              fr: cleanString(b.medicalUse.fr, 1000),
+            };
+          }
           if (b.retailPriceRwf !== undefined) existing.retailPriceRwf = Math.max(0, Number(b.retailPriceRwf) || 0);
           if (b.wholesalePriceRwf !== undefined) {
             existing.wholesalePriceRwf =
@@ -909,6 +1243,7 @@ async function startServer() {
             };
           }
           if (b.manufacturerInfo !== undefined) existing.manufacturerInfo = cleanString(b.manufacturerInfo, 200);
+          if (b.productOrigin !== undefined) existing.productOrigin = cleanString(b.productOrigin, 120);
           if (b.registrationInfo !== undefined) existing.registrationInfo = cleanString(b.registrationInfo, 200);
           if (b.warnings) {
             existing.warnings = {
@@ -1079,13 +1414,16 @@ async function startServer() {
   app.patch(
     '/api/admin/orders/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Branch Manager', 'Sales Staff'),
+    requireRole('Super Administrator', 'Administrator', 'Staff', 'Branch Manager', 'Sales Staff'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const validStatuses: OrderStatus[] = [
         'Pending',
         'Confirmed',
         'Processing',
+        'Ready',
+        'Dispatched',
+        'Delivered',
         'Ready for pickup',
         'Out for delivery',
         'Completed',
@@ -1096,6 +1434,9 @@ async function startServer() {
         if (!order) return null;
         if (b.status && validStatuses.includes(b.status)) {
           order.status = b.status;
+        }
+        if (b.paymentStatus && ['unpaid', 'pending', 'paid'].includes(b.paymentStatus)) {
+          order.paymentStatus = b.paymentStatus;
         }
         if (b.branchId) order.branchId = cleanString(b.branchId, 80);
         if (b.adminNotes !== undefined) order.adminNotes = cleanString(b.adminNotes, 1000);
@@ -1112,6 +1453,352 @@ async function startServer() {
       });
       if (!updated) return res.status(404).json({ error: 'Order not found.' });
       res.json({ order: updated });
+    }
+  );
+
+  // Doctors CRUD & Appointments Management
+  app.post(
+    '/api/admin/doctors',
+    requireAuth,
+    requireRole('Super Administrator', 'Administrator'),
+    async (req: AuthenticatedRequest, res) => {
+      const b = req.body ?? {};
+      const fullName = cleanString(b.fullName, 140);
+      if (!fullName) return res.status(400).json({ error: 'Doctor full name is required.' });
+      const created = await updateStore((draft) => {
+        const doc: Doctor = {
+          id: `doc-${crypto.randomUUID()}`,
+          fullName,
+          specialty: {
+            en: cleanString(b.specialty?.en, 160),
+            rw: cleanString(b.specialty?.rw, 160) || cleanString(b.specialty?.en, 160),
+            fr: cleanString(b.specialty?.fr, 160) || cleanString(b.specialty?.en, 160),
+          },
+          qualifications: cleanString(b.qualifications, 200),
+          bio: {
+            en: cleanString(b.bio?.en, 1000),
+            rw: cleanString(b.bio?.rw, 1000) || cleanString(b.bio?.en, 1000),
+            fr: cleanString(b.bio?.fr, 1000) || cleanString(b.bio?.en, 1000),
+          },
+          services: Array.isArray(b.services)
+            ? b.services.map((s: unknown) => cleanString(s, 80)).filter(Boolean)
+            : ['Medical Consultation'],
+          consultationFeeRwf:
+            b.consultationFeeRwf !== null && b.consultationFeeRwf !== '' && b.consultationFeeRwf !== undefined
+              ? Math.max(0, Number(b.consultationFeeRwf) || 0)
+              : null,
+          availability: cleanString(b.availability, 120) || 'Mon – Sat · 08:30 – 17:00',
+          phone: cleanString(b.phone, 40) || '+250 785 402 252',
+          email: cleanString(b.email, 140) || 'ishangicompony@gmail.com',
+          photoUrl:
+            typeof b.photoUrl === 'string' && isValidSafeUrl(b.photoUrl) && b.photoUrl
+              ? b.photoUrl
+              : '/assets/aistudio/WhatsApp_Image_2026-11-22_at_02.05.11_3f97b15d.jpeg',
+          status: b.status === 'inactive' ? 'inactive' : 'active',
+          featured: b.featured !== false,
+          isDemoEntry: Boolean(b.isDemoEntry),
+          createdAt: new Date().toISOString(),
+        };
+        draft.doctors.push(doc);
+        appendAudit(draft, req.adminUser!, 'CREATE_DOCTOR', 'doctor', doc.id, `Added doctor ${fullName}`);
+        return doc;
+      });
+      res.status(201).json({ doctor: created });
+    }
+  );
+
+  app.put(
+    '/api/admin/doctors/:id',
+    requireAuth,
+    requireRole('Super Administrator', 'Administrator', 'Doctor'),
+    async (req: AuthenticatedRequest, res) => {
+      const b = req.body ?? {};
+      const updated = await updateStore((draft) => {
+        const doc = draft.doctors.find((d) => d.id === req.params.id);
+        if (!doc) return null;
+        if (b.fullName) doc.fullName = cleanString(b.fullName, 140);
+        if (b.specialty) {
+          doc.specialty = {
+            en: cleanString(b.specialty.en, 160),
+            rw: cleanString(b.specialty.rw, 160),
+            fr: cleanString(b.specialty.fr, 160),
+          };
+        }
+        if (b.qualifications !== undefined) doc.qualifications = cleanString(b.qualifications, 200);
+        if (b.bio) {
+          doc.bio = {
+            en: cleanString(b.bio.en, 1000),
+            rw: cleanString(b.bio.rw, 1000),
+            fr: cleanString(b.bio.fr, 1000),
+          };
+        }
+        if (Array.isArray(b.services)) {
+          doc.services = b.services.map((s: unknown) => cleanString(s, 80)).filter(Boolean);
+        }
+        if (b.consultationFeeRwf !== undefined) {
+          doc.consultationFeeRwf =
+            b.consultationFeeRwf === null || b.consultationFeeRwf === ''
+              ? null
+              : Math.max(0, Number(b.consultationFeeRwf) || 0);
+        }
+        if (b.availability !== undefined) doc.availability = cleanString(b.availability, 120);
+        if (b.phone !== undefined) doc.phone = cleanString(b.phone, 40);
+        if (b.email !== undefined) doc.email = cleanString(b.email, 140);
+        if (typeof b.photoUrl === 'string' && isValidSafeUrl(b.photoUrl) && b.photoUrl) {
+          doc.photoUrl = b.photoUrl;
+        }
+        if (b.status === 'active' || b.status === 'inactive') doc.status = b.status;
+        if (b.featured !== undefined) doc.featured = Boolean(b.featured);
+        appendAudit(draft, req.adminUser!, 'UPDATE_DOCTOR', 'doctor', doc.id, `Updated doctor ${doc.fullName}`);
+        return doc;
+      });
+      if (!updated) return res.status(404).json({ error: 'Doctor not found.' });
+      res.json({ doctor: updated });
+    }
+  );
+
+  app.delete(
+    '/api/admin/doctors/:id',
+    requireAuth,
+    requireRole('Super Administrator', 'Administrator'),
+    async (req: AuthenticatedRequest, res) => {
+      const ok = await updateStore((draft) => {
+        const idx = draft.doctors.findIndex((d) => d.id === req.params.id);
+        if (idx === -1) return false;
+        const [removed] = draft.doctors.splice(idx, 1);
+        appendAudit(draft, req.adminUser!, 'DELETE_DOCTOR', 'doctor', removed.id, `Deleted ${removed.fullName}`);
+        return true;
+      });
+      if (!ok) return res.status(404).json({ error: 'Doctor not found.' });
+      res.json({ deleted: true });
+    }
+  );
+
+  app.patch(
+    '/api/admin/appointments/:id',
+    requireAuth,
+    requireRole('Super Administrator', 'Administrator', 'Staff', 'Doctor'),
+    async (req: AuthenticatedRequest, res) => {
+      const b = req.body ?? {};
+      const validStatuses: AppointmentStatus[] = ['Pending', 'Approved', 'Confirmed', 'Completed', 'Cancelled'];
+      const updated = await updateStore((draft) => {
+        const apt = draft.appointments.find((a) => a.id === req.params.id);
+        if (!apt) return null;
+        if (b.status && validStatuses.includes(b.status)) apt.status = b.status;
+        if (b.preferredDate) apt.preferredDate = cleanString(b.preferredDate, 30);
+        if (b.preferredTime) apt.preferredTime = cleanString(b.preferredTime, 30);
+        if (b.adminNotes !== undefined) apt.adminNotes = cleanString(b.adminNotes, 1000);
+        apt.updatedAt = new Date().toISOString();
+        appendAudit(
+          draft,
+          req.adminUser!,
+          'UPDATE_APPOINTMENT',
+          'appointment',
+          apt.id,
+          `Updated ${apt.referenceNumber} status=${apt.status}`
+        );
+        return apt;
+      });
+      if (!updated) return res.status(404).json({ error: 'Appointment not found.' });
+      res.json({ appointment: updated });
+    }
+  );
+
+  // Wholesale Partners Management
+  app.patch(
+    '/api/admin/wholesale-partners/:id',
+    requireAuth,
+    requireRole('Super Administrator', 'Administrator', 'Staff'),
+    async (req: AuthenticatedRequest, res) => {
+      const b = req.body ?? {};
+      const updated = await updateStore((draft) => {
+        const partner = draft.wholesalePartners.find((w) => w.id === req.params.id);
+        if (!partner) return null;
+        if (b.status && ['pending', 'approved', 'suspended'].includes(b.status)) {
+          partner.status = b.status;
+        }
+        if (b.customDiscountPercent !== undefined) {
+          partner.customDiscountPercent = Math.min(80, Math.max(0, Number(b.customDiscountPercent) || 0));
+        }
+        if (b.minOrderQuantity !== undefined) {
+          partner.minOrderQuantity = Math.max(1, Number(b.minOrderQuantity) || 1);
+        }
+        if (b.notes !== undefined) partner.notes = cleanString(b.notes, 1000);
+        partner.updatedAt = new Date().toISOString();
+        appendAudit(
+          draft,
+          req.adminUser!,
+          'UPDATE_WHOLESALE_PARTNER',
+          'wholesale',
+          partner.id,
+          `Updated ${partner.businessName} status=${partner.status}`
+        );
+        return partner;
+      });
+      if (!updated) return res.status(404).json({ error: 'Wholesale partner not found.' });
+      res.json({ partner: updated });
+    }
+  );
+
+  // Unlimited Videos CRUD
+  app.post(
+    '/api/admin/videos',
+    requireAuth,
+    requireRole('Super Administrator', 'Administrator', 'Staff'),
+    async (req: AuthenticatedRequest, res) => {
+      const b = req.body ?? {};
+      const titleRwOrEn = cleanString(b.title?.rw || b.title?.en, 180);
+      const videoUrl = cleanString(b.videoUrl, 500);
+      if (!titleRwOrEn || !videoUrl || !isValidSafeUrl(videoUrl)) {
+        return res.status(400).json({ error: 'Video title and valid URL or uploaded file are required.' });
+      }
+      const created = await updateStore((draft) => {
+        const video: VideoItem = {
+          id: `vid-${crypto.randomUUID()}`,
+          title: {
+            en: cleanString(b.title?.en, 180) || titleRwOrEn,
+            rw: cleanString(b.title?.rw, 180) || titleRwOrEn,
+            fr: cleanString(b.title?.fr, 180) || titleRwOrEn,
+          },
+          description: {
+            en: cleanString(b.description?.en, 1500),
+            rw: cleanString(b.description?.rw, 1500) || cleanString(b.description?.en, 1500),
+            fr: cleanString(b.description?.fr, 1500) || cleanString(b.description?.en, 1500),
+          },
+          category: (cleanString(b.category, 40) || 'healthcare_education') as VideoItem['category'],
+          sourceType:
+            b.sourceType === 'vimeo' || b.sourceType === 'upload' ? b.sourceType : 'youtube',
+          videoUrl,
+          thumbnailUrl: isValidSafeUrl(cleanString(b.thumbnailUrl, 500))
+            ? cleanString(b.thumbnailUrl, 500) || '/src/assets/images/hero_botanical_wellness_1795306366749.jpg'
+            : '/src/assets/images/hero_botanical_wellness_1795306366749.jpg',
+          featured: Boolean(b.featured),
+          status: b.status === 'draft' ? 'draft' : 'published',
+          publishedAt: cleanString(b.publishedAt, 20) || new Date().toISOString().slice(0, 10),
+          createdAt: new Date().toISOString(),
+        };
+        draft.videos.unshift(video);
+        appendAudit(draft, req.adminUser!, 'CREATE_VIDEO', 'video', video.id, `Added video ${titleRwOrEn}`);
+        return video;
+      });
+      res.status(201).json({ video: created });
+    }
+  );
+
+  app.put(
+    '/api/admin/videos/:id',
+    requireAuth,
+    requireRole('Super Administrator', 'Administrator', 'Staff'),
+    async (req: AuthenticatedRequest, res) => {
+      const b = req.body ?? {};
+      const updated = await updateStore((draft) => {
+        const v = draft.videos.find((item) => item.id === req.params.id);
+        if (!v) return null;
+        if (b.title) {
+          v.title = {
+            en: cleanString(b.title.en, 180) || v.title.en,
+            rw: cleanString(b.title.rw, 180) || v.title.rw,
+            fr: cleanString(b.title.fr, 180) || v.title.fr,
+          };
+        }
+        if (b.description) {
+          v.description = {
+            en: cleanString(b.description.en, 1500),
+            rw: cleanString(b.description.rw, 1500),
+            fr: cleanString(b.description.fr, 1500),
+          };
+        }
+        if (b.category) v.category = b.category;
+        if (b.sourceType) v.sourceType = b.sourceType;
+        if (b.videoUrl && isValidSafeUrl(b.videoUrl)) v.videoUrl = cleanString(b.videoUrl, 500);
+        if (b.thumbnailUrl !== undefined && isValidSafeUrl(b.thumbnailUrl)) {
+          v.thumbnailUrl = cleanString(b.thumbnailUrl, 500);
+        }
+        if (b.featured !== undefined) v.featured = Boolean(b.featured);
+        if (b.status === 'published' || b.status === 'draft') v.status = b.status;
+        if (b.publishedAt) v.publishedAt = cleanString(b.publishedAt, 20);
+        appendAudit(draft, req.adminUser!, 'UPDATE_VIDEO', 'video', v.id, `Updated video ${v.title.en}`);
+        return v;
+      });
+      if (!updated) return res.status(404).json({ error: 'Video not found.' });
+      res.json({ video: updated });
+    }
+  );
+
+  app.delete(
+    '/api/admin/videos/:id',
+    requireAuth,
+    requireRole('Super Administrator', 'Administrator'),
+    async (req: AuthenticatedRequest, res) => {
+      const ok = await updateStore((draft) => {
+        const idx = draft.videos.findIndex((v) => v.id === req.params.id);
+        if (idx === -1) return false;
+        const [removed] = draft.videos.splice(idx, 1);
+        appendAudit(draft, req.adminUser!, 'DELETE_VIDEO', 'video', removed.id, `Deleted video ${removed.title.en}`);
+        return true;
+      });
+      if (!ok) return res.status(404).json({ error: 'Video not found.' });
+      res.json({ deleted: true });
+    }
+  );
+
+  // News CRUD
+  app.post(
+    '/api/admin/news',
+    requireAuth,
+    requireRole('Super Administrator', 'Administrator', 'Staff'),
+    async (req: AuthenticatedRequest, res) => {
+      const b = req.body ?? {};
+      const titleText = cleanString(b.title?.rw || b.title?.en, 180);
+      if (!titleText) return res.status(400).json({ error: 'News title is required.' });
+      const created = await updateStore((draft) => {
+        const post: NewsPost = {
+          id: `news-${crypto.randomUUID()}`,
+          title: {
+            en: cleanString(b.title?.en, 180) || titleText,
+            rw: cleanString(b.title?.rw, 180) || titleText,
+            fr: cleanString(b.title?.fr, 180) || titleText,
+          },
+          summary: {
+            en: cleanString(b.summary?.en, 500),
+            rw: cleanString(b.summary?.rw, 500) || cleanString(b.summary?.en, 500),
+            fr: cleanString(b.summary?.fr, 500) || cleanString(b.summary?.en, 500),
+          },
+          content: {
+            en: cleanString(b.content?.en, 4000),
+            rw: cleanString(b.content?.rw, 4000) || cleanString(b.content?.en, 4000),
+            fr: cleanString(b.content?.fr, 4000) || cleanString(b.content?.en, 4000),
+          },
+          category: cleanString(b.category, 60) || 'Healthcare',
+          imageUrl: isValidSafeUrl(cleanString(b.imageUrl, 500))
+            ? cleanString(b.imageUrl, 500) || '/src/assets/images/about_botanical_craft_1795306366548.jpg'
+            : '/src/assets/images/about_botanical_craft_1795306366548.jpg',
+          status: b.status === 'draft' ? 'draft' : 'published',
+          publishedAt: cleanString(b.publishedAt, 20) || new Date().toISOString().slice(0, 10),
+          createdAt: new Date().toISOString(),
+        };
+        draft.news.unshift(post);
+        appendAudit(draft, req.adminUser!, 'CREATE_NEWS', 'news', post.id, `Published news ${titleText}`);
+        return post;
+      });
+      res.status(201).json({ post: created });
+    }
+  );
+
+  app.delete(
+    '/api/admin/news/:id',
+    requireAuth,
+    requireRole('Super Administrator', 'Administrator'),
+    async (req: AuthenticatedRequest, res) => {
+      const ok = await updateStore((draft) => {
+        const idx = draft.news.findIndex((n) => n.id === req.params.id);
+        if (idx === -1) return false;
+        const [removed] = draft.news.splice(idx, 1);
+        appendAudit(draft, req.adminUser!, 'DELETE_NEWS', 'news', removed.id, `Deleted news ${removed.title.en}`);
+        return true;
+      });
+      if (!ok) return res.status(404).json({ error: 'News item not found.' });
+      res.json({ deleted: true });
     }
   );
 
@@ -1133,9 +1820,14 @@ async function startServer() {
           id: `branch-${crypto.randomUUID()}`,
           name,
           locationName: cleanString(b.locationName, 120) || district,
+          province: cleanString(b.province, 80) || 'Southern Province',
           district,
           sector: cleanString(b.sector, 80),
           addressDescription: cleanString(b.addressDescription, 300),
+          locationType:
+            b.locationType === 'distribution' || b.locationType === 'partner_pharmacy'
+              ? b.locationType
+              : 'branch',
           latitude: Number(b.latitude) || -1.9441,
           longitude: Number(b.longitude) || 30.0619,
           phone: cleanString(b.phone, 40) || '+250 785 402 252',
@@ -1186,9 +1878,13 @@ async function startServer() {
         if (!br) return null;
         if (b.name) br.name = cleanString(b.name, 140);
         if (b.locationName !== undefined) br.locationName = cleanString(b.locationName, 120);
+        if (b.province !== undefined) br.province = cleanString(b.province, 80);
         if (b.district) br.district = cleanString(b.district, 80);
         if (b.sector !== undefined) br.sector = cleanString(b.sector, 80);
         if (b.addressDescription !== undefined) br.addressDescription = cleanString(b.addressDescription, 300);
+        if (b.locationType === 'branch' || b.locationType === 'distribution' || b.locationType === 'partner_pharmacy') {
+          br.locationType = b.locationType;
+        }
         if (b.latitude !== undefined) br.latitude = Number(b.latitude);
         if (b.longitude !== undefined) br.longitude = Number(b.longitude);
         if (b.phone !== undefined) br.phone = cleanString(b.phone, 40);
@@ -1655,6 +2351,8 @@ async function startServer() {
       const validRoles: AdminRole[] = [
         'Super Administrator',
         'Administrator',
+        'Staff',
+        'Doctor',
         'Branch Manager',
         'Sales Staff',
         'Inventory Manager',
@@ -1704,6 +2402,23 @@ async function startServer() {
     requireRole('Super Administrator', 'Administrator'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
+      const validRoles: AdminRole[] = [
+        'Super Administrator',
+        'Administrator',
+        'Staff',
+        'Doctor',
+        'Branch Manager',
+        'Sales Staff',
+        'Inventory Manager',
+        'Customer',
+        'Wholesale Customer',
+      ];
+      if (b.role && !validRoles.includes(b.role)) {
+        return res.status(400).json({ error: 'Invalid role.' });
+      }
+      if (b.role === 'Super Administrator' && req.adminUser!.role !== 'Super Administrator') {
+        return res.status(403).json({ error: 'Only a Super Administrator can assign Super Administrator.' });
+      }
       const updated = await updateStore((draft) => {
         const user = draft.users.find((u) => u.id === req.params.id);
         if (!user) return null;

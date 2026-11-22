@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowLeftRight,
   Building2,
+  Calendar,
   ClipboardList,
   Download,
   FileText,
@@ -18,17 +19,25 @@ import {
   Printer,
   Quote,
   Shield,
+  Stethoscope,
   Trash2,
   Upload,
+  UserCheck,
   Users,
+  Video,
 } from 'lucide-react';
 import type {
   AdminRole,
+  Appointment,
+  AppointmentStatus,
   AuditLog,
   Branch,
   Category,
   DiscountRule,
+  Doctor,
   Inquiry,
+  Language,
+  NewsPost,
   Order,
   OrderStatus,
   Product,
@@ -36,9 +45,32 @@ import type {
   SiteContent,
   StockMovement,
   Testimonial,
+  VideoItem,
+  WholesalePartner,
 } from '../types.ts';
 import { api, getAuthToken, setAuthToken } from '../lib/api.ts';
-import { formatMoney } from '../i18n.ts';
+import { ADMIN_TRANSLATIONS } from '../adminI18n.ts';
+import {
+  formatMoney,
+  getStrictText,
+  localizeAdminRole,
+  localizeAppointmentStatus,
+  localizeBusinessType,
+  localizeContactMethod,
+  localizeCustomerType,
+  localizeError,
+  localizeInquiryCategory,
+  localizeInquiryStatus,
+  localizeLocationType,
+  localizeOrderStatus,
+  localizeOrderType,
+  localizePartnerStatus,
+  localizePaymentStatus,
+  localizeProvince,
+  localizePublishStatus,
+  localizeServiceName,
+  localizeVideoCategory,
+} from '../i18n.ts';
 import { BranchMap } from './BranchMap.tsx';
 import { BrandMark } from './BrandMark.tsx';
 
@@ -47,6 +79,11 @@ type AdminTab =
   | 'products'
   | 'categories'
   | 'orders'
+  | 'doctors'
+  | 'appointments'
+  | 'wholesale'
+  | 'media'
+  | 'customers'
   | 'inventory'
   | 'branches'
   | 'discounts'
@@ -56,11 +93,18 @@ type AdminTab =
   | 'users';
 
 interface AdminDashboardProps {
+  language: Language;
+  onLanguageChange: (lang: Language) => void;
   onExitAdmin: () => void;
   onStoreUpdated: () => Promise<void>;
 }
 
 interface AdminOverviewData {
+  storageStatus?: {
+    configured: boolean;
+    schemaReady: boolean;
+    engine: 'supabase' | 'local-file';
+  };
   stats: {
     totalProducts: number;
     activeProducts: number;
@@ -68,6 +112,13 @@ interface AdminOverviewData {
     pendingOrders: number;
     completedOrders: number;
     wholesaleOrders: number;
+    totalCustomers: number;
+    totalDoctors: number;
+    totalAppointments: number;
+    pendingAppointments: number;
+    totalVideos: number;
+    totalNews: number;
+    totalWholesalePartners: number;
     totalInquiries: number;
     openInquiries: number;
     totalBranches: number;
@@ -85,6 +136,11 @@ interface AdminOverviewData {
   products: Array<Product & { totalStock: number }>;
   categories: Category[];
   orders: Order[];
+  doctors: Doctor[];
+  appointments: Appointment[];
+  wholesalePartners: WholesalePartner[];
+  videos: VideoItem[];
+  news: NewsPost[];
   inquiries: Inquiry[];
   branches: Branch[];
   inventory: Array<{ id: string; branchId: string; productId: string; quantity: number; updatedAt: string }>;
@@ -100,8 +156,19 @@ const ORDER_STATUSES: OrderStatus[] = [
   'Pending',
   'Confirmed',
   'Processing',
+  'Ready',
+  'Dispatched',
+  'Delivered',
   'Ready for pickup',
   'Out for delivery',
+  'Completed',
+  'Cancelled',
+];
+
+const APPOINTMENT_STATUSES: AppointmentStatus[] = [
+  'Pending',
+  'Approved',
+  'Confirmed',
   'Completed',
   'Cancelled',
 ];
@@ -109,19 +176,102 @@ const ORDER_STATUSES: OrderStatus[] = [
 const ROLES: AdminRole[] = [
   'Super Administrator',
   'Administrator',
+  'Staff',
+  'Doctor',
   'Branch Manager',
   'Sales Staff',
   'Inventory Manager',
 ];
 
-export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardProps) {
+function LanguageSegmented({
+  value,
+  onChange,
+  variant = 'light',
+}: {
+  value: Language;
+  onChange: (lang: Language) => void;
+  variant?: 'light' | 'dark';
+}) {
+  return (
+    <div
+      className={`inline-flex rounded-lg border p-0.5 text-[11px] font-semibold ${
+        variant === 'dark'
+          ? 'border-white/20 bg-white/10'
+          : 'border-[#CBD8CE] bg-white'
+      }`}
+    >
+      {(['rw', 'en', 'fr'] as const).map((lang) => (
+        <button
+          key={lang}
+          type="button"
+          onClick={() => onChange(lang)}
+          className={`px-2 py-1 rounded-md uppercase transition-colors ${
+            value === lang
+              ? variant === 'dark'
+                ? 'bg-emerald-500 text-white'
+                : 'bg-[#14532D] text-white'
+              : variant === 'dark'
+                ? 'text-emerald-100/80 hover:text-white'
+                : 'text-[#4C6255] hover:text-[#112419]'
+          }`}
+        >
+          {lang}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function FormLanguageSelector({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: Language;
+  onChange: (lang: Language) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#F6F9F7] border border-[#DCE6DF] px-3 py-2">
+      <span className="text-xs font-medium text-[#364A3E]">{label}</span>
+      <LanguageSegmented value={value} onChange={onChange} />
+    </div>
+  );
+}
+
+function localizeMovementType(type: StockMovement['type'], a: Record<string, string>): string {
+  switch (type) {
+    case 'addition':
+      return a.movAddition;
+    case 'reduction':
+      return a.movReduction;
+    case 'adjustment':
+      return a.movAdjustment;
+    case 'transfer_in':
+      return a.movTransferIn;
+    case 'transfer_out':
+      return a.movTransferOut;
+    case 'order_reserved':
+      return a.movOrderReserved;
+    default:
+      return type;
+  }
+}
+
+export function AdminDashboard({
+  language,
+  onLanguageChange,
+  onExitAdmin,
+  onStoreUpdated,
+}: AdminDashboardProps) {
+  const a = ADMIN_TRANSLATIONS[language];
+
   const [authLoading, setAuthLoading] = useState(true);
   const [needsSetup, setNeedsSetup] = useState(false);
-  const [hasEnvPasscode, setHasEnvPasscode] = useState(false);
   const [currentUser, setCurrentUser] = useState<PublicAdminUser | null>(null);
 
   // Auth form states
-  const [authName, setAuthName] = useState('Tugirimana Victor');
+  const [authName, setAuthName] = useState('Dr. Twiringiyimana Victor');
   const [authEmail, setAuthEmail] = useState('ishangicompony@gmail.com');
   const [authPassword, setAuthPassword] = useState('');
   const [authError, setAuthError] = useState('');
@@ -134,17 +284,23 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; msg: string } | null>(null);
 
   // Modal / Form states
-  const [editingProduct, setEditingProduct] = useState<Partial<Product> & { initialStock?: number } | null>(null);
+  const [formLang, setFormLang] = useState<Language>(language);
+  const [editingProduct, setEditingProduct] = useState<(Partial<Product> & { initialStock?: number }) | null>(null);
   const [editingCategory, setEditingCategory] = useState<Partial<Category> | null>(null);
   const [editingBranch, setEditingBranch] = useState<Partial<Branch> | null>(null);
   const [editingDiscount, setEditingDiscount] = useState<Partial<DiscountRule> | null>(null);
   const [editingTestimonial, setEditingTestimonial] = useState<Partial<Testimonial> | null>(null);
+  const [editingDoctor, setEditingDoctor] = useState<Partial<Doctor> | null>(null);
+  const [editingVideo, setEditingVideo] = useState<Partial<VideoItem> | null>(null);
+  const [editingNews, setEditingNews] = useState<Partial<NewsPost> | null>(null);
+  const [videoUploading, setVideoUploading] = useState(false);
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
 
   // Filters
   const [orderStatusFilter, setOrderStatusFilter] = useState('');
   const [orderTypeFilter, setOrderTypeFilter] = useState('');
   const [orderSearch, setOrderSearch] = useState('');
+  const [appointmentStatusFilter, setAppointmentStatusFilter] = useState('');
 
   // Inventory form
   const [invBranchId, setInvBranchId] = useState('');
@@ -160,8 +316,13 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
   const [txQty, setTxQty] = useState(5);
   const [txNote, setTxNote] = useState('');
 
-  // CMS state
+  // CMS & Operational states
   const [cmsDraft, setCmsDraft] = useState<SiteContent | null>(null);
+  const [cmsLang, setCmsLang] = useState<Language>(language);
+  const [inquiryReplies, setInquiryReplies] = useState<Record<string, string>>({});
+  const [orderNotesDraft, setOrderNotesDraft] = useState<Record<string, string>>({});
+  const [invFilterBranchId, setInvFilterBranchId] = useState('');
+  const [supabaseBusy, setSupabaseBusy] = useState(false);
 
   // New staff user state
   const [newUserName, setNewUserName] = useState('');
@@ -169,6 +330,11 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
   const [newUserRole, setNewUserRole] = useState<AdminRole>('Sales Staff');
   const [newUserBranchId, setNewUserBranchId] = useState('');
   const [newUserPassword, setNewUserPassword] = useState('');
+
+  useEffect(() => {
+    setCmsLang(language);
+    setFormLang(language);
+  }, [language]);
 
   const notify = (kind: 'ok' | 'err', msg: string) => {
     setToast({ kind, msg });
@@ -180,13 +346,17 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
     try {
       const overview = (await api.getAdminOverview()) as AdminOverviewData;
       setData(overview);
-      setCmsDraft(structuredClone(overview.siteContent));
+      const cloned = structuredClone(overview.siteContent);
+      if (!cloned.slogan) {
+        cloned.slogan = { rw: 'Ubuvuzi bufite ireme.', en: 'Quality Healthcare You Can Trust.', fr: 'Des Soins de Qualité et de Confiance.' };
+      }
+      setCmsDraft(cloned);
       if (!invBranchId && overview.branches[0]) setInvBranchId(overview.branches[0].id);
       if (!invProductId && overview.products[0]) setInvProductId(overview.products[0].id);
       if (!txFromBranch && overview.branches[0]) setTxFromBranch(overview.branches[0].id);
       if (!txProductId && overview.products[0]) setTxProductId(overview.products[0].id);
     } catch (err: any) {
-      notify('err', err.message || 'Failed to load dashboard data.');
+      notify('err', localizeError(err?.message, language));
     } finally {
       setLoadingData(false);
     }
@@ -197,7 +367,6 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
       try {
         const status = await api.getAuthStatus();
         setNeedsSetup(status.needsSetup);
-        setHasEnvPasscode(status.hasEnvPasscode);
         if (getAuthToken()) {
           const me = await api.me();
           setCurrentUser(me.user);
@@ -226,7 +395,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
       setAuthPassword('');
       await loadOverview();
     } catch (err: any) {
-      setAuthError(err.message || 'Authentication failed.');
+      setAuthError(localizeError(err?.message, language));
     } finally {
       setAuthBusy(false);
     }
@@ -250,9 +419,9 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
         const dataUrl = String(reader.result || '');
         const res = await api.uploadImage(dataUrl);
         onSuccess(res.url);
-        notify('ok', 'Image uploaded securely.');
+        notify('ok', a.toastImageUploaded);
       } catch (err: any) {
-        notify('err', err.message || 'Upload failed.');
+        notify('err', localizeError(err?.message, language));
       }
     };
     reader.readAsDataURL(file);
@@ -275,7 +444,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#FAFBF9] text-sm text-[#4C6255]">
-        Verifying administrator session...
+        {a.verifyingSession}
       </div>
     );
   }
@@ -284,21 +453,22 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
     return (
       <div className="min-h-screen bg-[#FAFBF9] flex flex-col items-center justify-center px-4 py-12">
         <div className="w-full max-w-md bg-white border border-[#DCE6DF] rounded-xl p-8 space-y-6">
-          <div className="flex items-center gap-3">
-            <BrandMark size={44} />
-            <div>
-              <h1 className="text-xl font-semibold text-[#112419]">ISHANGI Admin Portal</h1>
-              <p className="text-xs text-[#4C6255]">
-                {needsSetup
-                  ? 'First-Run Super Administrator Setup'
-                  : 'Authorized Staff & Business Management'}
-              </p>
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <BrandMark size={44} />
+              <div className="min-w-0">
+                <h1 className="text-lg font-semibold text-[#112419] truncate">{a.portalTitle}</h1>
+                <p className="text-xs text-[#4C6255]">
+                  {needsSetup ? a.portalSetupSubtitle : a.portalSubtitle}
+                </p>
+              </div>
             </div>
+            <LanguageSegmented value={language} onChange={onLanguageChange} />
           </div>
 
           {needsSetup && (
             <div className="p-3.5 rounded-lg bg-[#ECF2EE] border border-[#BFD3C5] text-xs text-[#14532D] leading-relaxed">
-              Claim the initial Super Administrator account for ISHANGI COMPANY LTD RWANDA. Once claimed, this setup locks automatically.
+              {a.setupNotice}
             </div>
           )}
 
@@ -311,7 +481,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
           <form onSubmit={handleAuthSubmit} className="space-y-4">
             {needsSetup && (
               <div>
-                <label className="block text-xs font-medium text-[#4C6255] mb-1">Full Name</label>
+                <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.fullName}</label>
                 <input
                   required
                   type="text"
@@ -322,11 +492,9 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
               </div>
             )}
             <div>
-              <label className="block text-xs font-medium text-[#4C6255] mb-1">
-                {hasEnvPasscode ? 'Admin Email (Optional with Passcode)' : 'Administrator Email'}
-              </label>
+              <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.adminEmail}</label>
               <input
-                required={!hasEnvPasscode}
+                required
                 type="email"
                 value={authEmail}
                 onChange={(e) => setAuthEmail(e.target.value)}
@@ -335,7 +503,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
             </div>
             <div>
               <label className="block text-xs font-medium text-[#4C6255] mb-1">
-                {needsSetup ? 'Create Strong Password (min 8 chars)' : 'Password / Passcode'}
+                {needsSetup ? a.createStrongPass : a.password}
               </label>
               <input
                 required
@@ -343,6 +511,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                 minLength={needsSetup ? 8 : 1}
                 value={authPassword}
                 onChange={(e) => setAuthPassword(e.target.value)}
+                placeholder={a.enterPassword}
                 className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
               />
             </div>
@@ -352,7 +521,9 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#14532D] text-white text-sm font-semibold hover:bg-[#0F3F22] disabled:opacity-50"
             >
               <Lock className="w-4 h-4" />
-              <span>{authBusy ? 'Authenticating...' : needsSetup ? 'Claim Super Admin' : 'Sign In'}</span>
+              <span>
+                {authBusy ? a.authenticating : needsSetup ? a.claimSuperAdmin : a.signIn}
+              </span>
             </button>
           </form>
 
@@ -361,7 +532,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
             onClick={onExitAdmin}
             className="w-full text-center text-xs text-[#4C6255] hover:text-[#112419] underline"
           >
-            Return to Public Website
+            {a.returnPublic}
           </button>
         </div>
       </div>
@@ -369,30 +540,44 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
   }
 
   const navItems: Array<{ id: AdminTab; label: string; icon: any }> = [
-    { id: 'overview', label: 'Overview & Analytics', icon: LayoutDashboard },
-    { id: 'products', label: 'Products Catalog', icon: Package },
-    { id: 'categories', label: 'Categories', icon: FolderTree },
-    { id: 'orders', label: 'Orders & Invoices', icon: ClipboardList },
-    { id: 'inventory', label: 'Inventory & Transfers', icon: ArrowLeftRight },
-    { id: 'branches', label: 'Branches & Map', icon: MapPin },
-    { id: 'discounts', label: 'Wholesale Discounts', icon: Percent },
-    { id: 'testimonials', label: 'Testimonials & Videos', icon: Quote },
-    { id: 'inquiries', label: 'Customer Inquiries', icon: MessageSquare },
-    { id: 'content', label: 'Website CMS & FAQs', icon: FileText },
-    { id: 'users', label: 'Users, Roles & Audit', icon: Users },
+    { id: 'overview', label: a.tabOverview, icon: LayoutDashboard },
+    { id: 'products', label: a.tabProducts, icon: Package },
+    { id: 'categories', label: a.tabCategories, icon: FolderTree },
+    { id: 'orders', label: a.tabOrders, icon: ClipboardList },
+    { id: 'doctors', label: a.tabDoctors, icon: Stethoscope },
+    { id: 'appointments', label: a.tabAppointments, icon: Calendar },
+    { id: 'wholesale', label: a.tabWholesale, icon: Building2 },
+    { id: 'media', label: a.tabMedia, icon: Video },
+    { id: 'customers', label: a.tabCustomers, icon: UserCheck },
+    { id: 'inventory', label: a.tabInventory, icon: ArrowLeftRight },
+    { id: 'branches', label: a.tabBranches, icon: MapPin },
+    { id: 'discounts', label: a.tabDiscounts, icon: Percent },
+    { id: 'testimonials', label: a.tabTestimonials, icon: Quote },
+    { id: 'inquiries', label: a.tabInquiries, icon: MessageSquare },
+    { id: 'content', label: a.tabContent, icon: FileText },
+    { id: 'users', label: a.tabUsers, icon: Users },
   ];
+
+  const langTag = formLang.toUpperCase();
 
   return (
     <div className="min-h-screen bg-[#F5F7F5] flex flex-col lg:flex-row">
       {/* Sidebar */}
-      <aside className="w-full lg:w-64 bg-[#112419] text-white flex flex-col shrink-0 no-print">
-        <div className="p-5 border-b border-white/10 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <BrandMark size={32} />
-            <div className="min-w-0">
-              <div className="text-sm font-semibold truncate">ISHANGI Admin</div>
-              <div className="text-[11px] text-emerald-200/80 truncate">{currentUser.role}</div>
+      <aside className="w-full lg:w-68 bg-[#112419] text-white flex flex-col shrink-0 no-print">
+        <div className="p-5 border-b border-white/10 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <BrandMark size={32} />
+              <div className="min-w-0">
+                <div className="text-sm font-semibold truncate">{a.portalTitle}</div>
+                <div className="text-[11px] text-emerald-200/80 truncate">
+                  {localizeAdminRole(currentUser.role, language)}
+                </div>
+              </div>
             </div>
+          </div>
+          <div className="flex items-center justify-between">
+            <LanguageSegmented value={language} onChange={onLanguageChange} variant="dark" />
           </div>
         </div>
 
@@ -424,7 +609,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
             onClick={onExitAdmin}
             className="text-emerald-100 hover:underline truncate"
           >
-            Public Site
+            {a.publicSite}
           </button>
           <button
             type="button"
@@ -432,7 +617,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-white/10 hover:bg-white/20 text-white"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span>Sign Out</span>
+            <span>{a.signOut}</span>
           </button>
         </div>
       </aside>
@@ -452,7 +637,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
         )}
 
         {loadingData && !data ? (
-          <div className="p-12 text-center text-sm text-[#4C6255]">Loading business workspace...</div>
+          <div className="p-12 text-center text-sm text-[#4C6255]">{a.loadingWorkspace}</div>
         ) : !data ? null : (
           <>
             {/* TAB 1: OVERVIEW */}
@@ -460,9 +645,9 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h1 className="text-2xl font-semibold text-[#112419]">Business Operations Overview</h1>
+                    <h1 className="text-2xl font-semibold text-[#112419]">{a.overviewTitle}</h1>
                     <p className="text-sm text-[#4C6255]">
-                      Signed in as {currentUser.name} ({currentUser.role})
+                      {a.signedInAs} {currentUser.name} ({localizeAdminRole(currentUser.role, language)})
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -472,7 +657,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                       className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD8CE] bg-white text-xs font-medium hover:bg-[#F3F6F4]"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      <span>Export Orders CSV</span>
+                      <span>{a.exportOrders}</span>
                     </button>
                     <button
                       type="button"
@@ -480,7 +665,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                       className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD8CE] bg-white text-xs font-medium hover:bg-[#F3F6F4]"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      <span>Export Inventory CSV</span>
+                      <span>{a.exportInventory}</span>
                     </button>
                     <button
                       type="button"
@@ -488,28 +673,191 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                       className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD8CE] bg-white text-xs font-medium hover:bg-[#F3F6F4]"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      <span>Export Inquiries CSV</span>
+                      <span>{a.exportInquiries}</span>
                     </button>
                   </div>
                 </div>
 
+                {data.storageStatus?.configured && !data.storageStatus?.schemaReady && (
+                  <div className="bg-[#EFF6FF] border border-[#BFDBFE] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-[#1E3A8A] leading-relaxed">
+                    <div>
+                      <span className="font-semibold">{a.supaSchemaTitle}</span> {a.supaSchemaDesc}
+                    </div>
+                    <div className="flex flex-wrap gap-2 shrink-0">
+                      <button
+                        type="button"
+                        disabled={supabaseBusy}
+                        onClick={async () => {
+                          setSupabaseBusy(true);
+                          try {
+                            const { sql } = await api.getSupabaseSchema();
+                            await navigator.clipboard.writeText(sql);
+                            notify('ok', a.toastSchemaCopied);
+                          } catch (err: any) {
+                            notify('err', localizeError(err?.message, language));
+                          } finally {
+                            setSupabaseBusy(false);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-lg border border-[#93C5FD] bg-white text-[#1E3A8A] font-semibold hover:bg-[#DBEAFE]"
+                      >
+                        {a.copySqlSchema}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={supabaseBusy}
+                        onClick={async () => {
+                          setSupabaseBusy(true);
+                          try {
+                            const res = await api.syncSupabase();
+                            if (res.synced) {
+                              notify('ok', a.toastSupaSynced);
+                              await syncAll();
+                            } else {
+                              notify('err', a.toastSupaNotReady);
+                            }
+                          } catch (err: any) {
+                            notify('err', localizeError(err?.message, language));
+                          } finally {
+                            setSupabaseBusy(false);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-[#1D4ED8] text-white font-semibold hover:bg-[#1E40AF]"
+                      >
+                        {supabaseBusy ? a.checking : a.verifySyncSupa}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {data.storageStatus?.engine === 'supabase' && (
+                  <div className="bg-[#ECF2EE] border border-[#BFD3C5] rounded-xl px-4 py-2.5 text-xs text-[#14532D] flex items-center justify-between gap-3">
+                    <span>{a.supaActiveNotice}</span>
+                    <button
+                      type="button"
+                      disabled={supabaseBusy}
+                      onClick={async () => {
+                        setSupabaseBusy(true);
+                        try {
+                          await api.syncSupabase();
+                          notify('ok', a.toastSupaSynced);
+                        } finally {
+                          setSupabaseBusy(false);
+                        }
+                      }}
+                      className="font-semibold underline"
+                    >
+                      {a.syncNow}
+                    </button>
+                  </div>
+                )}
+
                 {/* KPI Grid */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
                   {[
-                    { label: 'Total / Active Products', val: `${data.stats.totalProducts} / ${data.stats.activeProducts}` },
-                    { label: 'Total Orders', val: String(data.stats.totalOrders) },
-                    { label: 'Pending / Completed Orders', val: `${data.stats.pendingOrders} / ${data.stats.completedOrders}` },
-                    { label: 'Wholesale & B2B Orders', val: String(data.stats.wholesaleOrders) },
-                    { label: 'Sales Summary (Active)', val: formatMoney(data.stats.completedRevenueRwf, 'RWF') },
-                    { label: 'Total / Open Inquiries', val: `${data.stats.totalInquiries} / ${data.stats.openInquiries}` },
-                    { label: 'Active Branches', val: `${data.stats.activeBranches} / ${data.stats.totalBranches}` },
-                    { label: 'Newsletter Subscribers', val: String(data.stats.newsletterCount) },
+                    { label: a.kpiProducts, val: `${data.stats.totalProducts} / ${data.stats.activeProducts}` },
+                    { label: a.kpiOrders, val: String(data.stats.totalOrders) },
+                    { label: a.kpiOrderStatus, val: `${data.stats.pendingOrders} / ${data.stats.completedOrders}` },
+                    { label: a.kpiCustomers, val: String(data.stats.totalCustomers) },
+                    { label: a.kpiSales, val: formatMoney(data.stats.completedRevenueRwf, 'RWF') },
+                    { label: a.kpiDoctors, val: String(data.stats.totalDoctors) },
+                    { label: a.kpiAppointments, val: `${data.stats.totalAppointments} / ${data.stats.pendingAppointments}` },
+                    { label: a.kpiWholesale, val: String(data.stats.totalWholesalePartners) },
+                    { label: a.kpiMedia, val: `${data.stats.totalVideos} / ${data.stats.totalNews}` },
+                    {
+                      label: a.kpiLocInq,
+                      val: `${data.stats.activeBranches} ${a.locsLabel} · ${data.stats.openInquiries} ${a.openLabel}`,
+                    },
                   ].map((kpi) => (
                     <div key={kpi.label} className="bg-white border border-[#DCE6DF] rounded-xl p-4">
                       <div className="text-xs text-[#4C6255]">{kpi.label}</div>
-                      <div className="text-xl font-bold font-mono-num text-[#112419] mt-1">{kpi.val}</div>
+                      <div className="text-lg font-bold font-mono-num text-[#112419] mt-1">{kpi.val}</div>
                     </div>
                   ))}
+                </div>
+
+                {/* Sales & Distribution Analytics */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-3">
+                    <h3 className="text-sm font-semibold text-[#112419]">{a.salesBySegment}</h3>
+                    {(['retail', 'wholesale', 'distributor', 'pharmacy'] as const).map((seg) => {
+                      const segOrders = data.orders.filter(
+                        (o) => o.status !== 'Cancelled' && o.customerType === seg
+                      );
+                      const segTotal = segOrders.reduce((sum, o) => sum + o.totalAmountRwf, 0);
+                      return (
+                        <div
+                          key={seg}
+                          className="flex items-center justify-between text-xs border-b border-[#E6EDE8] pb-2 last:border-0"
+                        >
+                          <span className="text-[#364A3E]">
+                            {localizeCustomerType(seg, language)} ({segOrders.length})
+                          </span>
+                          <span className="font-mono-num font-semibold text-[#112419]">
+                            {formatMoney(segTotal, 'RWF')}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-3">
+                    <h3 className="text-sm font-semibold text-[#112419]">{a.ordersByBranch}</h3>
+                    {data.branches.map((br) => {
+                      const brOrders = data.orders.filter((o) => o.branchId === br.id && o.status !== 'Cancelled');
+                      const brTotal = brOrders.reduce((sum, o) => sum + o.totalAmountRwf, 0);
+                      return (
+                        <div
+                          key={br.id}
+                          className="flex items-center justify-between text-xs border-b border-[#E6EDE8] pb-2 last:border-0"
+                        >
+                          <span className="text-[#364A3E] truncate pr-2">
+                            {br.name} ({brOrders.length})
+                          </span>
+                          <span className="font-mono-num font-semibold text-[#112419] shrink-0">
+                            {formatMoney(brTotal, 'RWF')}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-3">
+                    <h3 className="text-sm font-semibold text-[#112419]">{a.topOrdered}</h3>
+                    {(() => {
+                      const counts = new Map<string, { name: string; qty: number; rev: number }>();
+                      for (const o of data.orders) {
+                        if (o.status === 'Cancelled') continue;
+                        for (const it of o.items) {
+                          const prod = data.products.find((p) => p.id === it.productId);
+                          const displayName = prod ? getStrictText(prod.name, language, true) : it.productName;
+                          const prev = counts.get(it.productId) || { name: displayName, qty: 0, rev: 0 };
+                          prev.qty += it.quantity;
+                          prev.rev += it.lineTotalRwf;
+                          counts.set(it.productId, prev);
+                        }
+                      }
+                      const top = Array.from(counts.values())
+                        .sort((x, y) => y.qty - x.qty)
+                        .slice(0, 4);
+                      if (top.length === 0) {
+                        return <p className="text-xs text-[#4C6255]">{a.topOrderedEmpty}</p>;
+                      }
+                      return top.map((item) => (
+                        <div
+                          key={item.name}
+                          className="flex items-center justify-between text-xs border-b border-[#E6EDE8] pb-2 last:border-0"
+                        >
+                          <span className="text-[#364A3E] truncate pr-2">
+                            {item.name} ({item.qty} {a.unitsWord})
+                          </span>
+                          <span className="font-mono-num font-semibold text-[#112419] shrink-0">
+                            {formatMoney(item.rev, 'RWF')}
+                          </span>
+                        </div>
+                      ));
+                    })()}
+                  </div>
                 </div>
 
                 {/* Low Stock Alerts */}
@@ -517,17 +865,26 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                   <div className="bg-[#FEFCE8] border border-[#FDE68A] rounded-xl p-5 space-y-2">
                     <div className="flex items-center gap-2 text-sm font-semibold text-[#92400E]">
                       <AlertTriangle className="w-4 h-4" />
-                      <span>Low-Stock Alerts ({data.lowStockAlerts.length})</span>
+                      <span>
+                        {a.lowStockTitle} ({data.lowStockAlerts.length})
+                      </span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
-                      {data.lowStockAlerts.map((alert) => (
-                        <div key={alert.productId} className="bg-white border border-[#FDE68A] rounded-lg px-3 py-2 flex justify-between">
-                          <span className="font-medium text-[#112419] truncate">{alert.name}</span>
-                          <span className="font-mono-num text-[#B45309] shrink-0">
-                            {alert.totalStock} / min {alert.threshold}
-                          </span>
-                        </div>
-                      ))}
+                      {data.lowStockAlerts.map((alert) => {
+                        const prod = data.products.find((p) => p.id === alert.productId);
+                        const label = prod ? getStrictText(prod.name, language, true) : alert.name;
+                        return (
+                          <div
+                            key={alert.productId}
+                            className="bg-white border border-[#FDE68A] rounded-lg px-3 py-2 flex justify-between"
+                          >
+                            <span className="font-medium text-[#112419] truncate">{label}</span>
+                            <span className="font-mono-num text-[#B45309] shrink-0">
+                              {alert.totalStock} / {a.minLabel} {alert.threshold}
+                            </span>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -535,9 +892,9 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                 {/* Recent Orders & Inquiries */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <div className="bg-white border border-[#DCE6DF] rounded-xl p-5">
-                    <h3 className="text-base font-semibold text-[#112419] mb-3">Recent Orders</h3>
+                    <h3 className="text-base font-semibold text-[#112419] mb-3">{a.recentOrders}</h3>
                     {data.orders.length === 0 ? (
-                      <p className="text-sm text-[#4C6255]">No customer orders submitted yet.</p>
+                      <p className="text-sm text-[#4C6255]">{a.noOrdersYet}</p>
                     ) : (
                       <div className="divide-y divide-[#E6EDE8] text-sm">
                         {data.orders.slice(0, 6).map((o) => (
@@ -550,7 +907,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                             </div>
                             <div className="text-right">
                               <div className="font-mono-num font-semibold">{formatMoney(o.totalAmountRwf, 'RWF')}</div>
-                              <div className="text-xs text-[#166534]">{o.status}</div>
+                              <div className="text-xs text-[#166534]">{localizeOrderStatus(o.status, language)}</div>
                             </div>
                           </div>
                         ))}
@@ -559,9 +916,9 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                   </div>
 
                   <div className="bg-white border border-[#DCE6DF] rounded-xl p-5">
-                    <h3 className="text-base font-semibold text-[#112419] mb-3">Recent Inquiries</h3>
+                    <h3 className="text-base font-semibold text-[#112419] mb-3">{a.recentInquiries}</h3>
                     {data.inquiries.length === 0 ? (
-                      <p className="text-sm text-[#4C6255]">No customer inquiries submitted yet.</p>
+                      <p className="text-sm text-[#4C6255]">{a.noInquiriesYet}</p>
                     ) : (
                       <div className="divide-y divide-[#E6EDE8] text-sm">
                         {data.inquiries.slice(0, 6).map((inq) => (
@@ -570,7 +927,9 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                               <div className="font-semibold text-[#112419] truncate">{inq.fullName}</div>
                               <div className="text-xs text-[#4C6255] truncate">{inq.message}</div>
                             </div>
-                            <span className="text-xs font-medium text-[#1D4ED8] shrink-0">{inq.status}</span>
+                            <span className="text-xs font-medium text-[#1D4ED8] shrink-0">
+                              {localizeInquiryStatus(inq.status, language)}
+                            </span>
                           </div>
                         ))}
                       </div>
@@ -584,7 +943,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
             {activeTab === 'products' && (
               <div className="space-y-6">
                 <div className="flex items-center justify-between gap-4">
-                  <h2 className="text-2xl font-semibold text-[#112419]">Product Catalog Manager</h2>
+                  <h2 className="text-2xl font-semibold text-[#112419]">{a.catalogManagerTitle}</h2>
                   <button
                     type="button"
                     onClick={() =>
@@ -594,20 +953,30 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         categoryId: data.categories[0]?.id || '',
                         shortSummary: { en: '', rw: '', fr: '' },
                         description: { en: '', rw: '', fr: '' },
+                        medicalUse: { en: '', rw: '', fr: '' },
                         retailPriceRwf: 5000,
                         wholesalePriceRwf: 3500,
-                        packaging: { en: 'Sealed bottle', rw: '', fr: '' },
+                        packaging: {
+                          rw: 'Icupa rifunze neza',
+                          en: 'Sealed bottle',
+                          fr: 'Flacon scellé',
+                        },
                         packageSize: '200 ml',
                         ingredients: { en: '', rw: '', fr: '' },
                         usageInfo: { en: '', rw: '', fr: '' },
-                        manufacturerInfo: 'ISHANGI COMPANY LTD RWANDA',
+                        manufacturerInfo: 'ISHANGI COMPANY LTD',
+                        productOrigin: 'Rwanda',
                         registrationInfo: '',
                         warnings: {
-                          en: 'Not intended to diagnose, treat, cure, or prevent any disease.',
-                          rw: '',
-                          fr: '',
+                          rw: 'Koresha ukurikije amabwiriza yatanzwe n’abaganga ba ISHANGI.',
+                          en: 'Use only as directed by ISHANGI healthcare specialists.',
+                          fr: 'Utiliser conformément aux conseils des spécialistes ISHANGI.',
                         },
-                        storageInstructions: { en: 'Store in a cool, dry place.', rw: '', fr: '' },
+                        storageInstructions: {
+                          rw: 'Bika ahantu humutse kandi hadashyuha.',
+                          en: 'Store in a cool, dry place.',
+                          fr: 'Conserver dans un endroit frais et sec.',
+                        },
                         images: ['/src/assets/images/product_herbal_tonic_1795306366198.jpg'],
                         status: 'published',
                         featured: false,
@@ -620,7 +989,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>Add Product</span>
+                    <span>{a.addProduct}</span>
                   </button>
                 </div>
 
@@ -628,62 +997,38 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                   <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-4">
                     <div className="flex justify-between items-center border-b border-[#E6EDE8] pb-3">
                       <h3 className="text-lg font-semibold">
-                        {editingProduct.id ? 'Edit Product' : 'New Herbal Product'}
+                        {editingProduct.id ? a.editProduct : a.newProduct}
                       </h3>
                       <button
                         type="button"
                         onClick={() => setEditingProduct(null)}
                         className="text-xs text-[#4C6255] hover:underline"
                       >
-                        Cancel
+                        {a.cancel}
                       </button>
                     </div>
 
+                    <FormLanguageSelector label={a.langTabHint} value={formLang} onChange={setFormLang} />
+
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                      <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">Name (EN) *</label>
+                      <div className="md:col-span-2">
+                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                          {a.productNameLabel} ({langTag}) *
+                        </label>
                         <input
                           type="text"
-                          value={editingProduct.name?.en || ''}
+                          value={editingProduct.name?.[formLang] || ''}
                           onChange={(e) =>
                             setEditingProduct({
                               ...editingProduct,
-                              name: { ...editingProduct.name!, en: e.target.value },
+                              name: { ...(editingProduct.name || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
                             })
                           }
                           className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">Name (RW)</label>
-                        <input
-                          type="text"
-                          value={editingProduct.name?.rw || ''}
-                          onChange={(e) =>
-                            setEditingProduct({
-                              ...editingProduct,
-                              name: { ...editingProduct.name!, rw: e.target.value },
-                            })
-                          }
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">Name (FR)</label>
-                        <input
-                          type="text"
-                          value={editingProduct.name?.fr || ''}
-                          onChange={(e) =>
-                            setEditingProduct({
-                              ...editingProduct,
-                              name: { ...editingProduct.name!, fr: e.target.value },
-                            })
-                          }
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">SKU</label>
+                        <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.sku}</label>
                         <input
                           type="text"
                           value={editingProduct.sku || ''}
@@ -692,7 +1037,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">Category</label>
+                        <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.categoryLabel}</label>
                         <select
                           value={editingProduct.categoryId || ''}
                           onChange={(e) => setEditingProduct({ ...editingProduct, categoryId: e.target.value })}
@@ -700,13 +1045,13 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         >
                           {data.categories.map((c) => (
                             <option key={c.id} value={c.id}>
-                              {c.name.en}
+                              {getStrictText(c.name, language, true)}
                             </option>
                           ))}
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">Package Size</label>
+                        <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.packageSizeLabel}</label>
                         <input
                           type="text"
                           value={editingProduct.packageSize || ''}
@@ -715,7 +1060,19 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">Retail Price (RWF)</label>
+                        <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.status}</label>
+                        <select
+                          value={editingProduct.status || 'published'}
+                          onChange={(e) => setEditingProduct({ ...editingProduct, status: e.target.value as any })}
+                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
+                        >
+                          <option value="published">{localizePublishStatus('published', language)}</option>
+                          <option value="draft">{localizePublishStatus('draft', language)}</option>
+                          <option value="archived">{localizePublishStatus('archived', language)}</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.retailPriceLabel}</label>
                         <input
                           type="number"
                           value={editingProduct.retailPriceRwf ?? 0}
@@ -726,7 +1083,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">Wholesale Price (RWF)</label>
+                        <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.wholesalePriceLabel}</label>
                         <input
                           type="number"
                           value={editingProduct.wholesalePriceRwf ?? ''}
@@ -740,92 +1097,187 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">Status</label>
-                        <select
-                          value={editingProduct.status || 'published'}
-                          onChange={(e) => setEditingProduct({ ...editingProduct, status: e.target.value as any })}
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
-                        >
-                          <option value="published">Published</option>
-                          <option value="draft">Draft</option>
-                          <option value="archived">Archived</option>
-                        </select>
+                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                          {a.lowStockThresholdLabel}
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={editingProduct.lowStockThreshold ?? 10}
+                          onChange={(e) =>
+                            setEditingProduct({ ...editingProduct, lowStockThreshold: Number(e.target.value) })
+                          }
+                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2 font-mono-num"
+                        />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">Short Summary (EN)</label>
+                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                          {a.shortSummaryLabel} ({langTag})
+                        </label>
                         <textarea
                           rows={2}
-                          value={editingProduct.shortSummary?.en || ''}
+                          value={editingProduct.shortSummary?.[formLang] || ''}
                           onChange={(e) =>
                             setEditingProduct({
                               ...editingProduct,
-                              shortSummary: { ...editingProduct.shortSummary!, en: e.target.value },
+                              shortSummary: {
+                                ...(editingProduct.shortSummary || { en: '', rw: '', fr: '' }),
+                                [formLang]: e.target.value,
+                              },
                             })
                           }
                           className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">Full Description (EN)</label>
+                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                          {a.fullDescriptionLabel} ({langTag})
+                        </label>
                         <textarea
                           rows={2}
-                          value={editingProduct.description?.en || ''}
+                          value={editingProduct.description?.[formLang] || ''}
                           onChange={(e) =>
                             setEditingProduct({
                               ...editingProduct,
-                              description: { ...editingProduct.description!, en: e.target.value },
+                              description: {
+                                ...(editingProduct.description || { en: '', rw: '', fr: '' }),
+                                [formLang]: e.target.value,
+                              },
                             })
                           }
                           className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">Ingredients / Herbs (EN)</label>
+                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                          {a.ingredientsLabel} ({langTag})
+                        </label>
                         <textarea
                           rows={2}
-                          value={editingProduct.ingredients?.en || ''}
+                          value={editingProduct.ingredients?.[formLang] || ''}
                           onChange={(e) =>
                             setEditingProduct({
                               ...editingProduct,
-                              ingredients: { ...editingProduct.ingredients!, en: e.target.value },
+                              ingredients: {
+                                ...(editingProduct.ingredients || { en: '', rw: '', fr: '' }),
+                                [formLang]: e.target.value,
+                              },
                             })
                           }
                           className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">Usage Information (EN)</label>
+                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                          {a.usageInfoLabel} ({langTag})
+                        </label>
                         <textarea
                           rows={2}
-                          value={editingProduct.usageInfo?.en || ''}
+                          value={editingProduct.usageInfo?.[formLang] || ''}
                           onChange={(e) =>
                             setEditingProduct({
                               ...editingProduct,
-                              usageInfo: { ...editingProduct.usageInfo!, en: e.target.value },
+                              usageInfo: {
+                                ...(editingProduct.usageInfo || { en: '', rw: '', fr: '' }),
+                                [formLang]: e.target.value,
+                              },
                             })
                           }
                           className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">Warnings & Precautions (EN)</label>
+                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                          {a.warningsLabel} ({langTag})
+                        </label>
                         <textarea
                           rows={2}
-                          value={editingProduct.warnings?.en || ''}
+                          value={editingProduct.warnings?.[formLang] || ''}
                           onChange={(e) =>
                             setEditingProduct({
                               ...editingProduct,
-                              warnings: { ...editingProduct.warnings!, en: e.target.value },
+                              warnings: {
+                                ...(editingProduct.warnings || { en: '', rw: '', fr: '' }),
+                                [formLang]: e.target.value,
+                              },
                             })
                           }
                           className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">Registration / Authorization Info</label>
+                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                          {a.medicalUseLabel} ({langTag})
+                        </label>
+                        <input
+                          type="text"
+                          value={editingProduct.medicalUse?.[formLang] || ''}
+                          onChange={(e) =>
+                            setEditingProduct({
+                              ...editingProduct,
+                              medicalUse: {
+                                ...(editingProduct.medicalUse || { en: '', rw: '', fr: '' }),
+                                [formLang]: e.target.value,
+                              },
+                            })
+                          }
+                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                          {a.packagingLabel} ({langTag})
+                        </label>
+                        <input
+                          type="text"
+                          value={editingProduct.packaging?.[formLang] || ''}
+                          onChange={(e) =>
+                            setEditingProduct({
+                              ...editingProduct,
+                              packaging: {
+                                ...(editingProduct.packaging || { en: '', rw: '', fr: '' }),
+                                [formLang]: e.target.value,
+                              },
+                            })
+                          }
+                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                          {a.storageLabel} ({langTag})
+                        </label>
+                        <input
+                          type="text"
+                          value={editingProduct.storageInstructions?.[formLang] || ''}
+                          onChange={(e) =>
+                            setEditingProduct({
+                              ...editingProduct,
+                              storageInstructions: {
+                                ...(editingProduct.storageInstructions || { en: '', rw: '', fr: '' }),
+                                [formLang]: e.target.value,
+                              },
+                            })
+                          }
+                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.originLabel}</label>
+                        <input
+                          type="text"
+                          value={editingProduct.productOrigin || ''}
+                          onChange={(e) =>
+                            setEditingProduct({ ...editingProduct, productOrigin: e.target.value })
+                          }
+                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.registrationLabel}</label>
                         <input
                           type="text"
                           value={editingProduct.registrationInfo || ''}
@@ -839,7 +1291,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
 
                     {/* Image Gallery Upload */}
                     <div className="space-y-2">
-                      <label className="block text-xs font-medium text-[#4C6255]">Product Images</label>
+                      <label className="block text-xs font-medium text-[#4C6255]">{a.productImagesLabel}</label>
                       <div className="flex flex-wrap items-center gap-3">
                         {(editingProduct.images || []).map((img, i) => (
                           <div key={`${img}-${i}`} className="relative w-20 h-16 rounded border border-[#CBD8CE] overflow-hidden">
@@ -860,7 +1312,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         ))}
                         <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-dashed border-[#CBD8CE] text-xs cursor-pointer hover:bg-[#F3F6F4]">
                           <Upload className="w-3.5 h-3.5" />
-                          <span>Upload Image</span>
+                          <span>{a.uploadImage}</span>
                           <input
                             type="file"
                             accept="image/png,image/jpeg,image/webp"
@@ -887,7 +1339,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                           checked={Boolean(editingProduct.featured)}
                           onChange={(e) => setEditingProduct({ ...editingProduct, featured: e.target.checked })}
                         />
-                        <span>Featured Product</span>
+                        <span>{a.featuredProductCheck}</span>
                       </label>
                       <label className="inline-flex items-center gap-2">
                         <input
@@ -895,7 +1347,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                           checked={editingProduct.available !== false}
                           onChange={(e) => setEditingProduct({ ...editingProduct, available: e.target.checked })}
                         />
-                        <span>Available for Order</span>
+                        <span>{a.availableOrderCheck}</span>
                       </label>
                       <label className="inline-flex items-center gap-2">
                         <input
@@ -903,11 +1355,11 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                           checked={Boolean(editingProduct.isDemoEntry)}
                           onChange={(e) => setEditingProduct({ ...editingProduct, isDemoEntry: e.target.checked })}
                         />
-                        <span>Mark as Sample/Demo Entry</span>
+                        <span>{a.demoEntryCheck}</span>
                       </label>
                       {!editingProduct.id && (
                         <div className="flex items-center gap-2">
-                          <span className="text-xs text-[#4C6255]">Initial HQ Stock:</span>
+                          <span className="text-xs text-[#4C6255]">{a.initialStockLabel}</span>
                           <input
                             type="number"
                             value={editingProduct.initialStock ?? 0}
@@ -927,20 +1379,20 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                           try {
                             if (editingProduct.id) {
                               await api.updateProduct(editingProduct.id, editingProduct);
-                              notify('ok', 'Product updated.');
+                              notify('ok', a.toastProductUpdated);
                             } else {
                               await api.createProduct(editingProduct);
-                              notify('ok', 'Product created.');
+                              notify('ok', a.toastProductCreated);
                             }
                             setEditingProduct(null);
                             await syncAll();
                           } catch (err: any) {
-                            notify('err', err.message);
+                            notify('err', localizeError(err?.message, language));
                           }
                         }}
                         className="px-5 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
                       >
-                        Save Product
+                        {a.saveProduct}
                       </button>
                     </div>
                   </div>
@@ -950,21 +1402,23 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                   <table className="w-full text-sm text-left">
                     <thead className="bg-[#F6F9F7] border-b border-[#DCE6DF] text-xs text-[#4C6255]">
                       <tr>
-                        <th className="py-3 px-4">Product</th>
-                        <th className="py-3 px-4">SKU</th>
-                        <th className="py-3 px-4 text-right">Retail RWF</th>
-                        <th className="py-3 px-4 text-right">Wholesale</th>
-                        <th className="py-3 px-4 text-right">Stock</th>
-                        <th className="py-3 px-4">Status</th>
-                        <th className="py-3 px-4 text-right">Actions</th>
+                        <th className="py-3 px-4">{a.thProduct}</th>
+                        <th className="py-3 px-4">{a.sku}</th>
+                        <th className="py-3 px-4 text-right">{a.thRetail}</th>
+                        <th className="py-3 px-4 text-right">{a.thWholesale}</th>
+                        <th className="py-3 px-4 text-right">{a.thStock}</th>
+                        <th className="py-3 px-4">{a.status}</th>
+                        <th className="py-3 px-4 text-right">{a.actions}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E6EDE8]">
                       {data.products.map((p) => (
                         <tr key={p.id} className="hover:bg-[#FAFBF9]">
                           <td className="py-3 px-4 font-medium text-[#112419]">
-                            {p.name.en}
-                            {p.featured && <span className="ml-2 text-xs text-[#1D4ED8]">(Featured)</span>}
+                            {getStrictText(p.name, language, true)}
+                            {p.featured && (
+                              <span className="ml-2 text-xs text-[#1D4ED8]">({a.featured})</span>
+                            )}
                           </td>
                           <td className="py-3 px-4 font-mono-num text-xs text-[#4C6255]">{p.sku}</td>
                           <td className="py-3 px-4 text-right font-mono-num">{p.retailPriceRwf.toLocaleString()}</td>
@@ -972,29 +1426,29 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                             {p.wholesalePriceRwf !== null ? p.wholesalePriceRwf.toLocaleString() : '—'}
                           </td>
                           <td className="py-3 px-4 text-right font-mono-num">{p.totalStock}</td>
-                          <td className="py-3 px-4 text-xs">{p.status}</td>
+                          <td className="py-3 px-4 text-xs">{localizePublishStatus(p.status, language)}</td>
                           <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => setEditingProduct(structuredClone(p))}
                               className="text-xs font-medium text-[#14532D] hover:underline"
                             >
-                              Edit
+                              {a.edit}
                             </button>
                             <button
                               type="button"
                               onClick={async () => {
                                 try {
                                   await api.deleteProduct(p.id);
-                                  notify('ok', 'Product deleted.');
+                                  notify('ok', a.toastProductDeleted);
                                   await syncAll();
                                 } catch (err: any) {
-                                  notify('err', err.message);
+                                  notify('err', localizeError(err?.message, language));
                                 }
                               }}
                               className="text-xs font-medium text-[#991B1B] hover:underline"
                             >
-                              Delete
+                              {a.del}
                             </button>
                           </td>
                         </tr>
@@ -1009,7 +1463,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
             {activeTab === 'categories' && (
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-2xl font-semibold text-[#112419]">Product Categories</h2>
+                  <h2 className="text-2xl font-semibold text-[#112419]">{a.categoriesTitle}</h2>
                   <button
                     type="button"
                     onClick={() =>
@@ -1022,66 +1476,56 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>Add Category</span>
+                    <span>{a.addCategory}</span>
                   </button>
                 </div>
 
                 {editingCategory && (
                   <div className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                      <input
-                        placeholder="Name (EN)"
-                        value={editingCategory.name?.en || ''}
-                        onChange={(e) =>
-                          setEditingCategory({
-                            ...editingCategory,
-                            name: { ...editingCategory.name!, en: e.target.value },
-                          })
-                        }
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2"
-                      />
-                      <input
-                        placeholder="Name (RW)"
-                        value={editingCategory.name?.rw || ''}
-                        onChange={(e) =>
-                          setEditingCategory({
-                            ...editingCategory,
-                            name: { ...editingCategory.name!, rw: e.target.value },
-                          })
-                        }
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2"
-                      />
-                      <input
-                        placeholder="Name (FR)"
-                        value={editingCategory.name?.fr || ''}
-                        onChange={(e) =>
-                          setEditingCategory({
-                            ...editingCategory,
-                            name: { ...editingCategory.name!, fr: e.target.value },
-                          })
-                        }
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2"
-                      />
+                    <FormLanguageSelector label={a.langTabHint} value={formLang} onChange={setFormLang} />
+                    <div className="space-y-3 text-sm">
+                      <div>
+                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                          {a.categoryNameLabel} ({langTag})
+                        </label>
+                        <input
+                          value={editingCategory.name?.[formLang] || ''}
+                          onChange={(e) =>
+                            setEditingCategory({
+                              ...editingCategory,
+                              name: { ...(editingCategory.name || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
+                            })
+                          }
+                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                          {a.categoryDescLabel} ({langTag})
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={editingCategory.description?.[formLang] || ''}
+                          onChange={(e) =>
+                            setEditingCategory({
+                              ...editingCategory,
+                              description: {
+                                ...(editingCategory.description || { en: '', rw: '', fr: '' }),
+                                [formLang]: e.target.value,
+                              },
+                            })
+                          }
+                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2 text-sm"
+                        />
+                      </div>
                     </div>
-                    <textarea
-                      placeholder="Description (EN)"
-                      rows={2}
-                      value={editingCategory.description?.en || ''}
-                      onChange={(e) =>
-                        setEditingCategory({
-                          ...editingCategory,
-                          description: { ...editingCategory.description!, en: e.target.value },
-                        })
-                      }
-                      className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2 text-sm"
-                    />
                     <div className="flex justify-end gap-2">
                       <button
                         type="button"
                         onClick={() => setEditingCategory(null)}
                         className="px-4 py-2 text-xs text-[#4C6255]"
                       >
-                        Cancel
+                        {a.cancel}
                       </button>
                       <button
                         type="button"
@@ -1093,15 +1537,15 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                               await api.createCategory(editingCategory);
                             }
                             setEditingCategory(null);
-                            notify('ok', 'Category saved.');
+                            notify('ok', a.toastCategorySaved);
                             await syncAll();
                           } catch (err: any) {
-                            notify('err', err.message);
+                            notify('err', localizeError(err?.message, language));
                           }
                         }}
                         className="px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
                       >
-                        Save Category
+                        {a.saveCategory}
                       </button>
                     </div>
                   </div>
@@ -1111,8 +1555,8 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                   {data.categories.map((cat) => (
                     <div key={cat.id} className="bg-white border border-[#DCE6DF] rounded-xl p-5 flex justify-between gap-4">
                       <div>
-                        <h3 className="font-semibold text-[#112419]">{cat.name.en}</h3>
-                        <p className="text-xs text-[#4C6255] mt-1">{cat.description.en}</p>
+                        <h3 className="font-semibold text-[#112419]">{getStrictText(cat.name, language, true)}</h3>
+                        <p className="text-xs text-[#4C6255] mt-1">{getStrictText(cat.description, language)}</p>
                       </div>
                       <div className="flex items-start gap-2 shrink-0">
                         <button
@@ -1120,22 +1564,22 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                           onClick={() => setEditingCategory(structuredClone(cat))}
                           className="text-xs text-[#14532D] hover:underline"
                         >
-                          Edit
+                          {a.edit}
                         </button>
                         <button
                           type="button"
                           onClick={async () => {
                             try {
                               await api.deleteCategory(cat.id);
-                              notify('ok', 'Category deleted.');
+                              notify('ok', a.toastCategoryDeleted);
                               await syncAll();
                             } catch (err: any) {
-                              notify('err', err.message);
+                              notify('err', localizeError(err?.message, language));
                             }
                           }}
                           className="text-xs text-[#991B1B] hover:underline"
                         >
-                          Delete
+                          {a.del}
                         </button>
                       </div>
                     </div>
@@ -1148,11 +1592,11 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
             {activeTab === 'orders' && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
-                  <h2 className="text-2xl font-semibold text-[#112419]">Orders Management</h2>
+                  <h2 className="text-2xl font-semibold text-[#112419]">{a.ordersTitle}</h2>
                   <div className="flex flex-wrap gap-2">
                     <input
                       type="text"
-                      placeholder="Search ref, customer, district..."
+                      placeholder={a.searchOrdersPlaceholder}
                       value={orderSearch}
                       onChange={(e) => setOrderSearch(e.target.value)}
                       className="border border-[#CBD8CE] bg-white rounded-lg px-3 py-1.5 text-xs"
@@ -1162,9 +1606,11 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                       onChange={(e) => setOrderStatusFilter(e.target.value)}
                       className="border border-[#CBD8CE] bg-white rounded-lg px-3 py-1.5 text-xs"
                     >
-                      <option value="">All Statuses</option>
+                      <option value="">{a.allStatuses}</option>
                       {ORDER_STATUSES.map((s) => (
-                        <option key={s} value={s}>{s}</option>
+                        <option key={s} value={s}>
+                          {localizeOrderStatus(s, language)}
+                        </option>
                       ))}
                     </select>
                     <select
@@ -1172,11 +1618,11 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                       onChange={(e) => setOrderTypeFilter(e.target.value)}
                       className="border border-[#CBD8CE] bg-white rounded-lg px-3 py-1.5 text-xs"
                     >
-                      <option value="">All Types</option>
-                      <option value="retail">Retail</option>
-                      <option value="wholesale">Wholesale</option>
-                      <option value="distributor_inquiry">Distributor</option>
-                      <option value="consultation_request">Consultation</option>
+                      <option value="">{a.allTypes}</option>
+                      <option value="retail">{a.retailLabel}</option>
+                      <option value="wholesale">{a.wholesaleLabel}</option>
+                      <option value="distributor_inquiry">{a.distributorLabel}</option>
+                      <option value="consultation_request">{a.consultationLabel}</option>
                     </select>
                   </div>
                 </div>
@@ -1185,69 +1631,140 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                   <table className="w-full text-sm text-left">
                     <thead className="bg-[#F6F9F7] border-b border-[#DCE6DF] text-xs text-[#4C6255]">
                       <tr>
-                        <th className="py-3 px-4">Reference</th>
-                        <th className="py-3 px-4">Customer</th>
-                        <th className="py-3 px-4">Type</th>
-                        <th className="py-3 px-4 text-right">Total RWF</th>
-                        <th className="py-3 px-4">Status</th>
-                        <th className="py-3 px-4 text-right">Invoice</th>
+                        <th className="py-3 px-4">{a.thReference}</th>
+                        <th className="py-3 px-4">{a.thCustomerDelivery}</th>
+                        <th className="py-3 px-4">{a.thType}</th>
+                        <th className="py-3 px-4">{a.thBranch}</th>
+                        <th className="py-3 px-4 text-right">{a.thTotalRwf}</th>
+                        <th className="py-3 px-4">{a.thStatusNotes}</th>
+                        <th className="py-3 px-4 text-right">{a.thInvoice}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E6EDE8]">
                       {filteredOrders.length === 0 ? (
                         <tr>
-                          <td colSpan={6} className="py-8 text-center text-[#4C6255]">
-                            No orders match current filters.
+                          <td colSpan={7} className="py-8 text-center text-[#4C6255]">
+                            {a.noOrdersFilter}
                           </td>
                         </tr>
                       ) : (
                         filteredOrders.map((order) => (
                           <tr key={order.id}>
-                            <td className="py-3 px-4 font-mono-num font-semibold text-[#112419]">
+                            <td className="py-3 px-4 font-mono-num font-semibold text-[#112419] align-top">
                               {order.referenceNumber}
                               <div className="text-[11px] font-normal text-[#5B7063]">
                                 {new Date(order.createdAt).toLocaleDateString()}
                               </div>
                             </td>
-                            <td className="py-3 px-4">
+                            <td className="py-3 px-4 align-top">
                               <div className="font-medium">{order.customerName}</div>
                               <div className="text-xs text-[#4C6255]">
                                 {order.phone} · {order.district}
                               </div>
+                              <div className="text-[11px] text-[#5B7063] mt-0.5">{order.deliveryLocation}</div>
                             </td>
-                            <td className="py-3 px-4 text-xs capitalize">
-                              {order.orderType.replace('_', ' ')} ({order.customerType})
+                            <td className="py-3 px-4 text-xs align-top">
+                              {localizeOrderType(order.orderType, language)} (
+                              {localizeCustomerType(order.customerType, language)})
                             </td>
-                            <td className="py-3 px-4 text-right font-mono-num font-semibold">
+                            <td className="py-3 px-4 align-top">
+                              <select
+                                value={order.branchId}
+                                onChange={async (e) => {
+                                  try {
+                                    await api.updateOrder(order.id, { branchId: e.target.value });
+                                    notify('ok', a.toastOrderUpdated);
+                                    await syncAll();
+                                  } catch (err: any) {
+                                    notify('err', localizeError(err?.message, language));
+                                  }
+                                }}
+                                className="border border-[#CBD8CE] rounded px-2 py-1 text-xs bg-white max-w-[170px]"
+                              >
+                                {data.branches.map((br) => (
+                                  <option key={br.id} value={br.id}>
+                                    {br.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono-num font-semibold align-top">
                               {order.totalAmountRwf.toLocaleString()}
                             </td>
-                            <td className="py-3 px-4">
+                            <td className="py-3 px-4 align-top space-y-1.5">
                               <select
                                 value={order.status}
                                 onChange={async (e) => {
                                   try {
                                     await api.updateOrder(order.id, { status: e.target.value });
-                                    notify('ok', `Order ${order.referenceNumber} updated.`);
+                                    notify('ok', a.toastOrderUpdated);
                                     await syncAll();
                                   } catch (err: any) {
-                                    notify('err', err.message);
+                                    notify('err', localizeError(err?.message, language));
                                   }
                                 }}
-                                className="border border-[#CBD8CE] rounded px-2 py-1 text-xs bg-white"
+                                className="border border-[#CBD8CE] rounded px-2 py-1 text-xs bg-white w-full"
                               >
                                 {ORDER_STATUSES.map((s) => (
-                                  <option key={s} value={s}>{s}</option>
+                                  <option key={s} value={s}>
+                                    {localizeOrderStatus(s, language)}
+                                  </option>
                                 ))}
                               </select>
+                              <select
+                                value={order.paymentStatus || 'pending'}
+                                onChange={async (e) => {
+                                  try {
+                                    await api.updateOrder(order.id, { paymentStatus: e.target.value });
+                                    notify('ok', a.toastOrderUpdated);
+                                    await syncAll();
+                                  } catch (err: any) {
+                                    notify('err', localizeError(err?.message, language));
+                                  }
+                                }}
+                                className="border border-[#CBD8CE] rounded px-2 py-1 text-[11px] bg-white w-full"
+                              >
+                                <option value="pending">{localizePaymentStatus('pending', language)}</option>
+                                <option value="paid">{localizePaymentStatus('paid', language)}</option>
+                                <option value="unpaid">{localizePaymentStatus('unpaid', language)}</option>
+                              </select>
+                              <div className="flex gap-1">
+                                <input
+                                  type="text"
+                                  placeholder={a.internalNotePlaceholder}
+                                  value={orderNotesDraft[order.id] ?? order.adminNotes ?? ''}
+                                  onChange={(e) =>
+                                    setOrderNotesDraft({ ...orderNotesDraft, [order.id]: e.target.value })
+                                  }
+                                  className="border border-[#CBD8CE] rounded px-2 py-1 text-[11px] flex-1 min-w-[110px]"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    try {
+                                      await api.updateOrder(order.id, {
+                                        adminNotes: orderNotesDraft[order.id] ?? order.adminNotes ?? '',
+                                      });
+                                      notify('ok', a.toastOrderNoteSaved);
+                                      await syncAll();
+                                    } catch (err: any) {
+                                      notify('err', localizeError(err?.message, language));
+                                    }
+                                  }}
+                                  className="px-2 py-1 rounded bg-[#ECF2EE] text-[#14532D] text-[11px] font-semibold"
+                                >
+                                  {a.save}
+                                </button>
+                              </div>
                             </td>
-                            <td className="py-3 px-4 text-right">
+                            <td className="py-3 px-4 text-right align-top">
                               <button
                                 type="button"
                                 onClick={() => setInvoiceOrder(order)}
                                 className="inline-flex items-center gap-1 text-xs font-medium text-[#14532D] hover:underline"
                               >
                                 <Printer className="w-3.5 h-3.5" />
-                                <span>Invoice</span>
+                                <span>{a.thInvoice}</span>
                               </button>
                             </td>
                           </tr>
@@ -1262,13 +1779,13 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                     <div className="bg-white rounded-xl max-w-2xl w-full p-8 space-y-5">
                       <div className="flex justify-between items-start border-b border-[#DCE6DF] pb-4">
                         <div>
-                          <h3 className="text-xl font-bold text-[#112419]">ISHANGI COMPANY LTD RWANDA</h3>
+                          <h3 className="text-xl font-bold text-[#112419]">ISHANGI COMPANY LTD</h3>
                           <p className="text-xs text-[#4C6255]">
-                            Ruhango Head Office · +250 785 402 252 · ishangicompony@gmail.com
+                            Ruhango, Rwanda · +250 785 402 252 · ishangicompony@gmail.com
                           </p>
                         </div>
                         <div className="text-right">
-                          <div className="text-xs text-[#4C6255]">INVOICE / ORDER</div>
+                          <div className="text-xs text-[#4C6255]">{a.invoiceTitle}</div>
                           <div className="font-mono-num font-bold text-[#14532D]">
                             {invoiceOrder.referenceNumber}
                           </div>
@@ -1276,12 +1793,12 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                       </div>
                       <div className="text-sm grid grid-cols-2 gap-3">
                         <div>
-                          <div className="text-xs text-[#4C6255]">Customer</div>
+                          <div className="text-xs text-[#4C6255]">{a.invoiceCustomer}</div>
                           <div className="font-semibold">{invoiceOrder.customerName}</div>
                           <div>{invoiceOrder.phone}</div>
                         </div>
                         <div>
-                          <div className="text-xs text-[#4C6255]">Delivery</div>
+                          <div className="text-xs text-[#4C6255]">{a.invoiceDelivery}</div>
                           <div>
                             {invoiceOrder.district} {invoiceOrder.sector ? `· ${invoiceOrder.sector}` : ''}
                           </div>
@@ -1291,25 +1808,29 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                       <table className="w-full text-sm border-t border-b border-[#DCE6DF]">
                         <thead>
                           <tr className="text-xs text-[#4C6255] border-b border-[#E6EDE8]">
-                            <th className="py-2 text-left">Item</th>
-                            <th className="py-2 text-right">Qty</th>
-                            <th className="py-2 text-right">Disc</th>
-                            <th className="py-2 text-right">Total RWF</th>
+                            <th className="py-2 text-left">{a.invoiceItem}</th>
+                            <th className="py-2 text-right">{a.invoiceQty}</th>
+                            <th className="py-2 text-right">{a.invoiceDisc}</th>
+                            <th className="py-2 text-right">{a.thTotalRwf}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[#E6EDE8]">
-                          {invoiceOrder.items.map((it) => (
-                            <tr key={it.productId}>
-                              <td className="py-2">{it.productName}</td>
-                              <td className="py-2 text-right font-mono-num">{it.quantity}</td>
-                              <td className="py-2 text-right font-mono-num">{it.discountPercent}%</td>
-                              <td className="py-2 text-right font-mono-num">{it.lineTotalRwf.toLocaleString()}</td>
-                            </tr>
-                          ))}
+                          {invoiceOrder.items.map((it) => {
+                            const prod = data.products.find((p) => p.id === it.productId);
+                            const label = prod ? getStrictText(prod.name, language, true) : it.productName;
+                            return (
+                              <tr key={it.productId}>
+                                <td className="py-2">{label}</td>
+                                <td className="py-2 text-right font-mono-num">{it.quantity}</td>
+                                <td className="py-2 text-right font-mono-num">{it.discountPercent}%</td>
+                                <td className="py-2 text-right font-mono-num">{it.lineTotalRwf.toLocaleString()}</td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                       <div className="flex justify-between font-bold text-base">
-                        <span>Total Payable</span>
+                        <span>{a.invoiceTotalPayable}</span>
                         <span className="font-mono-num">{formatMoney(invoiceOrder.totalAmountRwf, 'RWF')}</span>
                       </div>
                       <div className="flex justify-end gap-3 no-print">
@@ -1318,14 +1839,14 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                           onClick={() => setInvoiceOrder(null)}
                           className="px-4 py-2 rounded-lg border border-[#CBD8CE] text-xs"
                         >
-                          Close
+                          {a.close}
                         </button>
                         <button
                           type="button"
                           onClick={() => window.print()}
                           className="px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
                         >
-                          Print Invoice
+                          {a.printInvoice}
                         </button>
                       </div>
                     </div>
@@ -1337,12 +1858,78 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
             {/* TAB 5: INVENTORY & TRANSFERS */}
             {activeTab === 'inventory' && (
               <div className="space-y-6">
-                <h2 className="text-2xl font-semibold text-[#112419]">Branch Inventory & Stock Transfers</h2>
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <h2 className="text-2xl font-semibold text-[#112419]">{a.inventoryTitle}</h2>
+                  <select
+                    value={invFilterBranchId}
+                    onChange={(e) => setInvFilterBranchId(e.target.value)}
+                    className="border border-[#CBD8CE] bg-white rounded-lg px-3 py-1.5 text-xs"
+                  >
+                    <option value="">{a.allBranches}</option>
+                    {data.branches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Current Per-Branch Stock Matrix */}
+                <div className="bg-white border border-[#DCE6DF] rounded-xl overflow-x-auto">
+                  <div className="px-5 py-3 border-b border-[#E6EDE8] font-semibold text-sm text-[#112419]">
+                    {a.liveStockLevels}
+                  </div>
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-[#F6F9F7] text-[#4C6255]">
+                      <tr>
+                        <th className="py-2.5 px-4">{a.sku}</th>
+                        <th className="py-2.5 px-4">{a.thProduct}</th>
+                        <th className="py-2.5 px-4">{a.thBranch}</th>
+                        <th className="py-2.5 px-4 text-right">{a.thOnHand}</th>
+                        <th className="py-2.5 px-4 text-right">{a.thMinAlert}</th>
+                        <th className="py-2.5 px-4">{a.status}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E6EDE8]">
+                      {data.inventory
+                        .filter((inv) => !invFilterBranchId || inv.branchId === invFilterBranchId)
+                        .map((inv) => {
+                          const prod = data.products.find((p) => p.id === inv.productId);
+                          const br = data.branches.find((b) => b.id === inv.branchId);
+                          const threshold = prod?.lowStockThreshold ?? 10;
+                          const isOut = inv.quantity <= 0;
+                          const isLow = inv.quantity > 0 && inv.quantity <= threshold;
+                          return (
+                            <tr key={inv.id} className="hover:bg-[#FAFBF9]">
+                              <td className="py-2 px-4 font-mono-num text-[#5B7063]">{prod?.sku || '—'}</td>
+                              <td className="py-2 px-4 font-medium text-[#112419]">
+                                {prod ? getStrictText(prod.name, language, true) : inv.productId}
+                              </td>
+                              <td className="py-2 px-4">{br?.name || inv.branchId}</td>
+                              <td className="py-2 px-4 text-right font-mono-num font-bold text-[#112419]">
+                                {inv.quantity}
+                              </td>
+                              <td className="py-2 px-4 text-right font-mono-num text-[#5B7063]">{threshold}</td>
+                              <td className="py-2 px-4">
+                                {isOut ? (
+                                  <span className="text-[#991B1B] font-semibold">{a.stockOut}</span>
+                                ) : isLow ? (
+                                  <span className="text-[#B45309] font-semibold">{a.stockLow}</span>
+                                ) : (
+                                  <span className="text-[#166534] font-semibold">{a.stockOk}</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                    </tbody>
+                  </table>
+                </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   {/* Adjust Stock */}
                   <div className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-4">
-                    <h3 className="text-base font-semibold text-[#112419]">Adjust Branch Stock</h3>
+                    <h3 className="text-base font-semibold text-[#112419]">{a.adjustStockTitle}</h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                       <select
                         value={invBranchId}
@@ -1350,7 +1937,9 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
                       >
                         {data.branches.map((b) => (
-                          <option key={b.id} value={b.id}>{b.name}</option>
+                          <option key={b.id} value={b.id}>
+                            {b.name}
+                          </option>
                         ))}
                       </select>
                       <select
@@ -1359,7 +1948,9 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
                       >
                         {data.products.map((p) => (
-                          <option key={p.id} value={p.id}>{p.name.en}</option>
+                          <option key={p.id} value={p.id}>
+                            {getStrictText(p.name, language, true)}
+                          </option>
                         ))}
                       </select>
                       <select
@@ -1367,9 +1958,9 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         onChange={(e) => setInvMode(e.target.value as any)}
                         className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
                       >
-                        <option value="addition">Add Stock (+)</option>
-                        <option value="reduction">Reduce Stock (-)</option>
-                        <option value="adjustment">Set Exact Quantity (=)</option>
+                        <option value="addition">{a.addStockOption}</option>
+                        <option value="reduction">{a.reduceStockOption}</option>
+                        <option value="adjustment">{a.exactStockOption}</option>
                       </select>
                       <input
                         type="number"
@@ -1381,7 +1972,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                     </div>
                     <input
                       type="text"
-                      placeholder="Movement reason / batch note..."
+                      placeholder={a.movementNotePlaceholder}
                       value={invNote}
                       onChange={(e) => setInvNote(e.target.value)}
                       className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2 text-sm"
@@ -1398,21 +1989,21 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                             note: invNote,
                           });
                           setInvNote('');
-                          notify('ok', 'Inventory updated.');
+                          notify('ok', a.toastInventoryUpdated);
                           await syncAll();
                         } catch (err: any) {
-                          notify('err', err.message);
+                          notify('err', localizeError(err?.message, language));
                         }
                       }}
                       className="px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
                     >
-                      Apply Stock Update
+                      {a.applyStockUpdate}
                     </button>
                   </div>
 
                   {/* Transfer Stock */}
                   <div className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-4">
-                    <h3 className="text-base font-semibold text-[#112419]">Transfer Stock Between Branches</h3>
+                    <h3 className="text-base font-semibold text-[#112419]">{a.transferStockTitle}</h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                       <select
                         value={txFromBranch}
@@ -1420,7 +2011,9 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
                       >
                         {data.branches.map((b) => (
-                          <option key={b.id} value={b.id}>From: {b.name}</option>
+                          <option key={b.id} value={b.id}>
+                            {a.fromPrefix} {b.name}
+                          </option>
                         ))}
                       </select>
                       <select
@@ -1428,9 +2021,11 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         onChange={(e) => setTxToBranch(e.target.value)}
                         className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
                       >
-                        <option value="">Select destination branch...</option>
+                        <option value="">{a.selectDestBranch}</option>
                         {data.branches.map((b) => (
-                          <option key={b.id} value={b.id}>To: {b.name}</option>
+                          <option key={b.id} value={b.id}>
+                            {a.toPrefix} {b.name}
+                          </option>
                         ))}
                       </select>
                       <select
@@ -1439,7 +2034,9 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
                       >
                         {data.products.map((p) => (
-                          <option key={p.id} value={p.id}>{p.name.en}</option>
+                          <option key={p.id} value={p.id}>
+                            {getStrictText(p.name, language, true)}
+                          </option>
                         ))}
                       </select>
                       <input
@@ -1452,7 +2049,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                     </div>
                     <input
                       type="text"
-                      placeholder="Transfer note..."
+                      placeholder={a.transferNotePlaceholder}
                       value={txNote}
                       onChange={(e) => setTxNote(e.target.value)}
                       className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2 text-sm"
@@ -1469,15 +2066,15 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                             note: txNote,
                           });
                           setTxNote('');
-                          notify('ok', 'Stock transferred.');
+                          notify('ok', a.toastStockTransferred);
                           await syncAll();
                         } catch (err: any) {
-                          notify('err', err.message);
+                          notify('err', localizeError(err?.message, language));
                         }
                       }}
                       className="px-4 py-2 rounded-lg bg-[#1D4ED8] text-white text-xs font-semibold"
                     >
-                      Execute Branch Transfer
+                      {a.executeTransfer}
                     </button>
                   </div>
                 </div>
@@ -1485,18 +2082,18 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                 {/* Movement History */}
                 <div className="bg-white border border-[#DCE6DF] rounded-xl overflow-x-auto">
                   <div className="px-5 py-3 border-b border-[#E6EDE8] font-semibold text-sm text-[#112419]">
-                    Recent Stock Movement History
+                    {a.movementHistoryTitle}
                   </div>
                   <table className="w-full text-xs text-left">
                     <thead className="bg-[#F6F9F7] text-[#4C6255]">
                       <tr>
-                        <th className="py-2.5 px-4">Time</th>
-                        <th className="py-2.5 px-4">Product</th>
-                        <th className="py-2.5 px-4">Branch</th>
-                        <th className="py-2.5 px-4">Type</th>
-                        <th className="py-2.5 px-4 text-right">Delta</th>
-                        <th className="py-2.5 px-4 text-right">New Qty</th>
-                        <th className="py-2.5 px-4">Note</th>
+                        <th className="py-2.5 px-4">{a.thTime}</th>
+                        <th className="py-2.5 px-4">{a.thProduct}</th>
+                        <th className="py-2.5 px-4">{a.thBranch}</th>
+                        <th className="py-2.5 px-4">{a.thType}</th>
+                        <th className="py-2.5 px-4 text-right">{a.thDelta}</th>
+                        <th className="py-2.5 px-4 text-right">{a.thNewQty}</th>
+                        <th className="py-2.5 px-4">{a.thNote}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E6EDE8]">
@@ -1508,9 +2105,11 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                             <td className="py-2 px-4 font-mono-num text-[#5B7063]">
                               {new Date(m.createdAt).toLocaleString()}
                             </td>
-                            <td className="py-2 px-4 font-medium">{prod?.name.en || m.productId}</td>
+                            <td className="py-2 px-4 font-medium">
+                              {prod ? getStrictText(prod.name, language, true) : m.productId}
+                            </td>
                             <td className="py-2 px-4">{br?.name || m.branchId}</td>
-                            <td className="py-2 px-4">{m.type}</td>
+                            <td className="py-2 px-4">{localizeMovementType(m.type, a)}</td>
                             <td className="py-2 px-4 text-right font-mono-num">
                               {m.quantityDelta > 0 ? `+${m.quantityDelta}` : m.quantityDelta}
                             </td>
@@ -1529,7 +2128,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
             {activeTab === 'branches' && (
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-2xl font-semibold text-[#112419]">Branches & Regional Locations</h2>
+                  <h2 className="text-2xl font-semibold text-[#112419]">{a.branchesTitle}</h2>
                   <button
                     type="button"
                     onClick={() =>
@@ -1552,39 +2151,58 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>Add Branch Location</span>
+                    <span>{a.addBranch}</span>
                   </button>
                 </div>
 
                 {editingBranch && (
                   <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-5">
                     <h3 className="text-lg font-semibold">
-                      {editingBranch.id ? `Edit ${editingBranch.name}` : 'New Branch Location'}
+                      {editingBranch.id ? `${a.edit}: ${editingBranch.name}` : a.newBranch}
                     </h3>
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                       <div className="lg:col-span-6 space-y-3 text-sm">
                         <input
-                          placeholder="Branch Name *"
+                          placeholder={a.branchNamePlaceholder}
                           value={editingBranch.name || ''}
                           onChange={(e) => setEditingBranch({ ...editingBranch, name: e.target.value })}
                           className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
                         />
                         <div className="grid grid-cols-2 gap-3">
                           <input
-                            placeholder="District *"
+                            placeholder={a.provincePlaceholder}
+                            value={editingBranch.province || ''}
+                            onChange={(e) => setEditingBranch({ ...editingBranch, province: e.target.value })}
+                            className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                          />
+                          <select
+                            value={editingBranch.locationType || 'branch'}
+                            onChange={(e) =>
+                              setEditingBranch({ ...editingBranch, locationType: e.target.value as any })
+                            }
+                            className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
+                          >
+                            <option value="branch">{localizeLocationType('branch', language)}</option>
+                            <option value="distribution">{localizeLocationType('distribution', language)}</option>
+                            <option value="partner_pharmacy">{localizeLocationType('partner_pharmacy', language)}</option>
+                          </select>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                          <input
+                            placeholder={a.districtPlaceholder}
                             value={editingBranch.district || ''}
                             onChange={(e) => setEditingBranch({ ...editingBranch, district: e.target.value })}
                             className="border border-[#CBD8CE] rounded-lg px-3 py-2"
                           />
                           <input
-                            placeholder="Sector"
+                            placeholder={a.sectorPlaceholder}
                             value={editingBranch.sector || ''}
                             onChange={(e) => setEditingBranch({ ...editingBranch, sector: e.target.value })}
                             className="border border-[#CBD8CE] rounded-lg px-3 py-2"
                           />
                         </div>
                         <input
-                          placeholder="Street / Address Description"
+                          placeholder={a.addressPlaceholder}
                           value={editingBranch.addressDescription || ''}
                           onChange={(e) =>
                             setEditingBranch({ ...editingBranch, addressDescription: e.target.value })
@@ -1595,7 +2213,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                           <input
                             type="number"
                             step="0.000001"
-                            placeholder="Latitude"
+                            placeholder={a.latPlaceholder}
                             value={editingBranch.latitude ?? ''}
                             onChange={(e) =>
                               setEditingBranch({ ...editingBranch, latitude: Number(e.target.value) })
@@ -1605,7 +2223,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                           <input
                             type="number"
                             step="0.000001"
-                            placeholder="Longitude"
+                            placeholder={a.lngPlaceholder}
                             value={editingBranch.longitude ?? ''}
                             onChange={(e) =>
                               setEditingBranch({ ...editingBranch, longitude: Number(e.target.value) })
@@ -1615,13 +2233,13 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                           <input
-                            placeholder="Phone"
+                            placeholder={a.phonePlaceholder}
                             value={editingBranch.phone || ''}
                             onChange={(e) => setEditingBranch({ ...editingBranch, phone: e.target.value })}
                             className="border border-[#CBD8CE] rounded-lg px-3 py-2"
                           />
                           <input
-                            placeholder="Branch Manager"
+                            placeholder={a.managerPlaceholder}
                             value={editingBranch.managerName || ''}
                             onChange={(e) =>
                               setEditingBranch({ ...editingBranch, managerName: e.target.value })
@@ -1631,7 +2249,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                           <input
-                            placeholder="Opening Hours"
+                            placeholder={a.hoursPlaceholder}
                             value={editingBranch.openingHours || ''}
                             onChange={(e) =>
                               setEditingBranch({ ...editingBranch, openingHours: e.target.value })
@@ -1645,8 +2263,8 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                             }
                             className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
                           >
-                            <option value="active">Active</option>
-                            <option value="inactive">Inactive</option>
+                            <option value="active">{a.active}</option>
+                            <option value="inactive">{a.inactive}</option>
                           </select>
                         </div>
                       </div>
@@ -1665,6 +2283,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                             setEditingBranch({ ...editingBranch, latitude: lat, longitude: lng })
                           }
                           heightClass="h-[300px]"
+                          language={language}
                         />
                       </div>
                     </div>
@@ -1675,7 +2294,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         onClick={() => setEditingBranch(null)}
                         className="px-4 py-2 text-xs text-[#4C6255]"
                       >
-                        Cancel
+                        {a.cancel}
                       </button>
                       <button
                         type="button"
@@ -1687,15 +2306,15 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                               await api.createBranch(editingBranch);
                             }
                             setEditingBranch(null);
-                            notify('ok', 'Branch saved.');
+                            notify('ok', a.toastBranchSaved);
                             await syncAll();
                           } catch (err: any) {
-                            notify('err', err.message);
+                            notify('err', localizeError(err?.message, language));
                           }
                         }}
                         className="px-5 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
                       >
-                        Save Branch
+                        {a.saveBranch}
                       </button>
                     </div>
                   </div>
@@ -1711,7 +2330,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                             <span>{b.name}</span>
                           </div>
                           <div className="text-xs text-[#4C6255]">
-                            {b.district} {b.sector ? `· ${b.sector}` : ''} · {b.status}
+                            {b.district} {b.sector ? `· ${b.sector}` : ''} · {localizePublishStatus(b.status, language)}
                           </div>
                         </div>
                         <div className="flex gap-2 text-xs">
@@ -1720,7 +2339,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                             onClick={() => setEditingBranch(structuredClone(b))}
                             className="text-[#14532D] hover:underline"
                           >
-                            Edit
+                            {a.edit}
                           </button>
                           {!b.isHeadquarters && (
                             <button
@@ -1728,22 +2347,22 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                               onClick={async () => {
                                 try {
                                   await api.deleteBranch(b.id);
-                                  notify('ok', 'Branch deleted.');
+                                  notify('ok', a.toastBranchDeleted);
                                   await syncAll();
                                 } catch (err: any) {
-                                  notify('err', err.message);
+                                  notify('err', localizeError(err?.message, language));
                                 }
                               }}
                               className="text-[#991B1B] hover:underline"
                             >
-                              Delete
+                              {a.del}
                             </button>
                           )}
                         </div>
                       </div>
                       <div className="text-xs text-[#364A3E]">{b.addressDescription}</div>
                       <div className="text-xs font-mono-num text-[#5B7063]">
-                        GPS: {b.latitude}, {b.longitude} · Manager: {b.managerName}
+                        GPS: {b.latitude}, {b.longitude} · {a.managerPrefix} {b.managerName}
                       </div>
                     </div>
                   ))}
@@ -1755,7 +2374,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
             {activeTab === 'discounts' && (
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-2xl font-semibold text-[#112419]">Configurable Wholesale & Discount Rules</h2>
+                  <h2 className="text-2xl font-semibold text-[#112419]">{a.discountsTitle}</h2>
                   <button
                     type="button"
                     onClick={() =>
@@ -1777,27 +2396,28 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>Add Discount Rule</span>
+                    <span>{a.addDiscountRule}</span>
                   </button>
                 </div>
 
                 {editingDiscount && (
                   <div className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-4 text-sm">
+                    <FormLanguageSelector label={a.langTabHint} value={formLang} onChange={setFormLang} />
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <input
-                        placeholder="Rule Name (EN) *"
-                        value={editingDiscount.name?.en || ''}
+                        placeholder={`${a.ruleNamePlaceholder} (${langTag}) *`}
+                        value={editingDiscount.name?.[formLang] || ''}
                         onChange={(e) =>
                           setEditingDiscount({
                             ...editingDiscount,
-                            name: { ...editingDiscount.name!, en: e.target.value },
+                            name: { ...(editingDiscount.name || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
                           })
                         }
                         className="border border-[#CBD8CE] rounded-lg px-3 py-2"
                       />
                       <input
                         type="number"
-                        placeholder="Min Quantity"
+                        placeholder={a.minQtyPlaceholder}
                         value={editingDiscount.minQuantity ?? 1}
                         onChange={(e) =>
                           setEditingDiscount({ ...editingDiscount, minQuantity: Number(e.target.value) })
@@ -1806,7 +2426,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                       />
                       <input
                         type="number"
-                        placeholder="Max Qty (blank = unlimited)"
+                        placeholder={a.maxQtyPlaceholder}
                         value={editingDiscount.maxQuantity ?? ''}
                         onChange={(e) =>
                           setEditingDiscount({
@@ -1818,7 +2438,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                       />
                       <input
                         type="number"
-                        placeholder="Discount %"
+                        placeholder={a.discountPctPlaceholder}
                         value={editingDiscount.discountPercent ?? 0}
                         onChange={(e) =>
                           setEditingDiscount({ ...editingDiscount, discountPercent: Number(e.target.value) })
@@ -1832,11 +2452,11 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         }
                         className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
                       >
-                        <option value="all">All Customer Types</option>
-                        <option value="retail">Retail Customer</option>
-                        <option value="wholesale">Wholesale Customer</option>
-                        <option value="distributor">Distributor</option>
-                        <option value="pharmacy">Pharmacy / Business</option>
+                        <option value="all">{localizeCustomerType('all', language)}</option>
+                        <option value="retail">{localizeCustomerType('retail', language)}</option>
+                        <option value="wholesale">{localizeCustomerType('wholesale', language)}</option>
+                        <option value="distributor">{localizeCustomerType('distributor', language)}</option>
+                        <option value="pharmacy">{localizeCustomerType('pharmacy', language)}</option>
                       </select>
                       <select
                         value={editingDiscount.categoryId || ''}
@@ -1845,9 +2465,11 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         }
                         className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
                       >
-                        <option value="">All Categories</option>
+                        <option value="">{a.allCategories}</option>
                         {data.categories.map((c) => (
-                          <option key={c.id} value={c.id}>{c.name.en}</option>
+                          <option key={c.id} value={c.id}>
+                            {getStrictText(c.name, language, true)}
+                          </option>
                         ))}
                       </select>
                     </div>
@@ -1857,7 +2479,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         onClick={() => setEditingDiscount(null)}
                         className="px-4 py-2 text-xs text-[#4C6255]"
                       >
-                        Cancel
+                        {a.cancel}
                       </button>
                       <button
                         type="button"
@@ -1869,15 +2491,15 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                               await api.createDiscount(editingDiscount);
                             }
                             setEditingDiscount(null);
-                            notify('ok', 'Discount rule saved.');
+                            notify('ok', a.toastDiscountSaved);
                             await syncAll();
                           } catch (err: any) {
-                            notify('err', err.message);
+                            notify('err', localizeError(err?.message, language));
                           }
                         }}
                         className="px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
                       >
-                        Save Rule
+                        {a.saveRule}
                       </button>
                     </div>
                   </div>
@@ -1887,10 +2509,11 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                   {data.discountRules.map((rule) => (
                     <div key={rule.id} className="p-4 flex flex-wrap items-center justify-between gap-4 text-sm">
                       <div>
-                        <div className="font-semibold text-[#112419]">{rule.name.en}</div>
+                        <div className="font-semibold text-[#112419]">{getStrictText(rule.name, language, true)}</div>
                         <div className="text-xs text-[#4C6255] font-mono-num">
-                          Qty: {rule.minQuantity}–{rule.maxQuantity ?? '∞'} · {rule.discountPercent}% off · Target:{' '}
-                          {rule.customerType} · {rule.active ? 'Active' : 'Paused'}
+                          {a.qtyLabel} {rule.minQuantity}–{rule.maxQuantity ?? '∞'} · {rule.discountPercent}% {a.offLabel}{' '}
+                          · {a.targetLabel} {localizeCustomerType(rule.customerType, language)} ·{' '}
+                          {rule.active ? a.active : a.paused}
                         </div>
                       </div>
                       <div className="flex items-center gap-3 text-xs">
@@ -1902,25 +2525,25 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                           }}
                           className="text-[#1D4ED8] hover:underline"
                         >
-                          {rule.active ? 'Pause' : 'Activate'}
+                          {rule.active ? a.pause : a.activate}
                         </button>
                         <button
                           type="button"
                           onClick={() => setEditingDiscount(structuredClone(rule))}
                           className="text-[#14532D] hover:underline"
                         >
-                          Edit
+                          {a.edit}
                         </button>
                         <button
                           type="button"
                           onClick={async () => {
                             await api.deleteDiscount(rule.id);
-                            notify('ok', 'Rule removed.');
+                            notify('ok', a.toastDiscountDeleted);
                             await syncAll();
                           }}
                           className="text-[#991B1B] hover:underline"
                         >
-                          Delete
+                          {a.del}
                         </button>
                       </div>
                     </div>
@@ -1933,7 +2556,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
             {activeTab === 'testimonials' && (
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-2xl font-semibold text-[#112419]">Customer Testimonials & Video Stories</h2>
+                  <h2 className="text-2xl font-semibold text-[#112419]">{a.testimonialsTitle}</h2>
                   <button
                     type="button"
                     onClick={() =>
@@ -1954,15 +2577,16 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>Add Testimonial</span>
+                    <span>{a.addTestimonial}</span>
                   </button>
                 </div>
 
                 {editingTestimonial && (
                   <div className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-4 text-sm">
+                    <FormLanguageSelector label={a.langTabHint} value={formLang} onChange={setFormLang} />
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <input
-                        placeholder="Customer Display Name *"
+                        placeholder={a.customerDisplayName}
                         value={editingTestimonial.customerName || ''}
                         onChange={(e) =>
                           setEditingTestimonial({ ...editingTestimonial, customerName: e.target.value })
@@ -1970,12 +2594,12 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         className="border border-[#CBD8CE] rounded-lg px-3 py-2"
                       />
                       <input
-                        placeholder="Title (EN)"
-                        value={editingTestimonial.title?.en || ''}
+                        placeholder={`${a.testimonialTitleLabel} (${langTag})`}
+                        value={editingTestimonial.title?.[formLang] || ''}
                         onChange={(e) =>
                           setEditingTestimonial({
                             ...editingTestimonial,
-                            title: { ...editingTestimonial.title!, en: e.target.value },
+                            title: { ...(editingTestimonial.title || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
                           })
                         }
                         className="border border-[#CBD8CE] rounded-lg px-3 py-2"
@@ -1987,26 +2611,29 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         }
                         className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
                       >
-                        <option value="written">Written Testimonial</option>
-                        <option value="photo">Photo Story</option>
-                        <option value="video">Video Testimonial</option>
+                        <option value="written">{a.typeWritten}</option>
+                        <option value="photo">{a.typePhoto}</option>
+                        <option value="video">{a.typeVideo}</option>
                       </select>
                     </div>
                     <textarea
                       rows={3}
-                      placeholder="Customer story (EN)..."
-                      value={editingTestimonial.content?.en || ''}
+                      placeholder={`${a.testimonialContentLabel} (${langTag})`}
+                      value={editingTestimonial.content?.[formLang] || ''}
                       onChange={(e) =>
                         setEditingTestimonial({
                           ...editingTestimonial,
-                          content: { ...editingTestimonial.content!, en: e.target.value },
+                          content: {
+                            ...(editingTestimonial.content || { en: '', rw: '', fr: '' }),
+                            [formLang]: e.target.value,
+                          },
                         })
                       }
                       className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
                     />
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <input
-                        placeholder="YouTube Embed URL or Video URL"
+                        placeholder={a.videoUrlPlaceholder}
                         value={editingTestimonial.videoUrl || ''}
                         onChange={(e) =>
                           setEditingTestimonial({ ...editingTestimonial, videoUrl: e.target.value })
@@ -2014,7 +2641,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         className="border border-[#CBD8CE] rounded-lg px-3 py-2"
                       />
                       <input
-                        placeholder="Location (e.g. Ruhango, Rwanda)"
+                        placeholder={a.locationPlaceholder}
                         value={editingTestimonial.location || ''}
                         onChange={(e) =>
                           setEditingTestimonial({ ...editingTestimonial, location: e.target.value })
@@ -2030,7 +2657,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                           setEditingTestimonial({ ...editingTestimonial, consentVerified: e.target.checked })
                         }
                       />
-                      <span>Customer publication consent verified (required for photos/videos)</span>
+                      <span>{a.consentVerifiedLabel}</span>
                     </label>
                     <div className="flex justify-end gap-2">
                       <button
@@ -2038,7 +2665,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         onClick={() => setEditingTestimonial(null)}
                         className="px-4 py-2 text-xs text-[#4C6255]"
                       >
-                        Cancel
+                        {a.cancel}
                       </button>
                       <button
                         type="button"
@@ -2050,15 +2677,15 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                               await api.createTestimonial(editingTestimonial);
                             }
                             setEditingTestimonial(null);
-                            notify('ok', 'Testimonial saved.');
+                            notify('ok', a.toastTestimonialSaved);
                             await syncAll();
                           } catch (err: any) {
-                            notify('err', err.message);
+                            notify('err', localizeError(err?.message, language));
                           }
                         }}
                         className="px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
                       >
-                        Save Testimonial
+                        {a.saveTestimonial}
                       </button>
                     </div>
                   </div>
@@ -2068,31 +2695,33 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                   {data.testimonials.map((item) => (
                     <div key={item.id} className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-2">
                       <div className="flex justify-between">
-                        <div className="font-semibold text-[#112419]">{item.title.en || item.customerName}</div>
+                        <div className="font-semibold text-[#112419]">
+                          {item.title[language]?.trim() || item.customerName}
+                        </div>
                         <div className="flex gap-2 text-xs">
                           <button
                             type="button"
                             onClick={() => setEditingTestimonial(structuredClone(item))}
                             className="text-[#14532D] hover:underline"
                           >
-                            Edit
+                            {a.edit}
                           </button>
                           <button
                             type="button"
                             onClick={async () => {
                               await api.deleteTestimonial(item.id);
-                              notify('ok', 'Deleted testimonial.');
+                              notify('ok', a.toastTestimonialDeleted);
                               await syncAll();
                             }}
                             className="text-[#991B1B] hover:underline"
                           >
-                            Delete
+                            {a.del}
                           </button>
                         </div>
                       </div>
-                      <p className="text-xs text-[#4C6255]">{item.content.en}</p>
+                      <p className="text-xs text-[#4C6255]">{getStrictText(item.content, language)}</p>
                       <div className="text-[11px] text-[#5B7063]">
-                        {item.customerName} · {item.type} · {item.location} · {item.status}
+                        {item.customerName} · {item.location} · {localizePublishStatus(item.status, language)}
                       </div>
                     </div>
                   ))}
@@ -2103,43 +2732,76 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
             {/* TAB 9: INQUIRIES */}
             {activeTab === 'inquiries' && (
               <div className="space-y-6">
-                <h2 className="text-2xl font-semibold text-[#112419]">Customer Inquiries & Consultations</h2>
+                <h2 className="text-2xl font-semibold text-[#112419]">{a.inquiriesTitle}</h2>
                 {data.inquiries.length === 0 ? (
                   <div className="bg-white border border-[#DCE6DF] rounded-xl p-10 text-center text-sm text-[#4C6255]">
-                    No customer inquiries received yet.
+                    {a.noInquiriesYet}
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    {data.inquiries.map((inq) => (
-                      <div key={inq.id} className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-3">
-                        <div className="flex flex-wrap justify-between gap-2">
-                          <div>
-                            <div className="font-semibold text-[#112419]">{inq.fullName}</div>
-                            <div className="text-xs text-[#4C6255]">
-                              {inq.phone} {inq.email ? `· ${inq.email}` : ''} · {inq.category} · Prefer:{' '}
-                              {inq.preferredResponse}
+                    {data.inquiries.map((inq) => {
+                      const replyVal = inquiryReplies[inq.id] ?? inq.adminReply ?? '';
+                      return (
+                        <div key={inq.id} className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-3">
+                          <div className="flex flex-wrap justify-between gap-2">
+                            <div>
+                              <div className="font-semibold text-[#112419]">{inq.fullName}</div>
+                              <div className="text-xs text-[#4C6255]">
+                                {inq.phone} {inq.email ? `· ${inq.email}` : ''} ·{' '}
+                                {localizeInquiryCategory(inq.category, language)} · {a.preferLabel}{' '}
+                                {localizeContactMethod(inq.preferredResponse, language)}
+                              </div>
                             </div>
+                            <select
+                              value={inq.status}
+                              onChange={async (e) => {
+                                await api.updateInquiry(inq.id, { status: e.target.value });
+                                notify('ok', a.toastInquiryUpdated);
+                                await syncAll();
+                              }}
+                              className="border border-[#CBD8CE] rounded-lg px-2.5 py-1 text-xs bg-white"
+                            >
+                              <option value="new">{localizeInquiryStatus('new', language)}</option>
+                              <option value="in_review">{localizeInquiryStatus('in_review', language)}</option>
+                              <option value="responded">{localizeInquiryStatus('responded', language)}</option>
+                              <option value="closed">{localizeInquiryStatus('closed', language)}</option>
+                            </select>
                           </div>
-                          <select
-                            value={inq.status}
-                            onChange={async (e) => {
-                              await api.updateInquiry(inq.id, { status: e.target.value });
-                              notify('ok', 'Inquiry status updated.');
-                              await syncAll();
-                            }}
-                            className="border border-[#CBD8CE] rounded-lg px-2.5 py-1 text-xs bg-white"
-                          >
-                            <option value="new">New</option>
-                            <option value="in_review">In Review</option>
-                            <option value="responded">Responded</option>
-                            <option value="closed">Closed</option>
-                          </select>
+                          <p className="text-sm text-[#364A3E] bg-[#FAFBF9] p-3 rounded-lg border border-[#E6EDE8]">
+                            {inq.message}
+                          </p>
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <input
+                              type="text"
+                              placeholder={a.replyPlaceholder}
+                              value={replyVal}
+                              onChange={(e) =>
+                                setInquiryReplies({ ...inquiryReplies, [inq.id]: e.target.value })
+                              }
+                              className="flex-1 border border-[#CBD8CE] rounded-lg px-3 py-1.5 text-xs"
+                            />
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await api.updateInquiry(inq.id, {
+                                    adminReply: replyVal,
+                                    status: inq.status === 'new' ? 'responded' : inq.status,
+                                  });
+                                  notify('ok', a.toastInquiryReplySaved);
+                                  await syncAll();
+                                } catch (err: any) {
+                                  notify('err', localizeError(err?.message, language));
+                                }
+                              }}
+                              className="px-3.5 py-1.5 rounded-lg bg-[#14532D] text-white text-xs font-semibold shrink-0"
+                            >
+                              {a.saveReply}
+                            </button>
+                          </div>
                         </div>
-                        <p className="text-sm text-[#364A3E] bg-[#FAFBF9] p-3 rounded-lg border border-[#E6EDE8]">
-                          {inq.message}
-                        </p>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -2148,29 +2810,81 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
             {/* TAB 10: WEBSITE CMS */}
             {activeTab === 'content' && cmsDraft && (
               <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-2xl font-semibold text-[#112419]">Website Content & Multilingual CMS</h2>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        await api.updateSiteContent(cmsDraft);
-                        notify('ok', 'Website content published immediately.');
-                        await syncAll();
-                      } catch (err: any) {
-                        notify('err', err.message);
-                      }
-                    }}
-                    className="px-5 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
-                  >
-                    Publish CMS Changes
-                  </button>
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <h2 className="text-2xl font-semibold text-[#112419]">{a.cmsTitle}</h2>
+                  <div className="flex items-center gap-3">
+                    <LanguageSegmented value={cmsLang} onChange={setCmsLang} />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await api.updateSiteContent(cmsDraft);
+                          notify('ok', a.toastCmsPublished);
+                          await syncAll();
+                        } catch (err: any) {
+                          notify('err', localizeError(err?.message, language));
+                        }
+                      }}
+                      className="px-5 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                    >
+                      {a.publishCms}
+                    </button>
+                  </div>
                 </div>
 
+                {/* Homepage Hero Background Image Manager */}
+                <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-4 text-sm">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-base font-semibold text-[#112419]">{a.heroBgSectionTitle}</h3>
+                      <p className="text-xs text-[#4C6255] mt-0.5">{a.heroBgSectionDesc}</p>
+                    </div>
+                    <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#14532D] text-[#14532D] text-xs font-semibold cursor-pointer hover:bg-[#ECF2EE] shrink-0">
+                      <Upload className="w-4 h-4" />
+                      <span>{a.uploadHeroBg}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) {
+                            handleFileUpload(f, (url) => setCmsDraft({ ...cmsDraft, heroImage: url }));
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                    <div className="md:col-span-5 relative h-36 rounded-xl overflow-hidden border border-[#DCE6DF] bg-[#ECF2EE]">
+                      {cmsDraft.heroImage && (
+                        <img
+                          src={cmsDraft.heroImage}
+                          alt={a.heroBgSectionTitle}
+                          className="w-full h-full object-cover blur-[4px] scale-105 opacity-45"
+                        />
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-br from-white/85 via-[#ECF2EE]/75 to-[#EFF6FF]/85 flex items-center justify-center p-3 text-center">
+                        <span className="text-xs font-semibold text-[#14532D]">ISHANGI COMPANY LTD</span>
+                      </div>
+                    </div>
+                    <div className="md:col-span-7">
+                      <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.heroBgUrlLabel}</label>
+                      <input
+                        type="text"
+                        value={cmsDraft.heroImage || ''}
+                        onChange={(e) => setCmsDraft({ ...cmsDraft, heroImage: e.target.value })}
+                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2 text-xs font-mono-num"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Company Contact & Multilingual Copy */}
                 <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-5 text-sm">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">Director Name</label>
+                      <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.directorNameLabel}</label>
                       <input
                         value={cmsDraft.directorName}
                         onChange={(e) => setCmsDraft({ ...cmsDraft, directorName: e.target.value })}
@@ -2178,7 +2892,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">Phone / WhatsApp</label>
+                      <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.phoneWhatsappLabel}</label>
                       <input
                         value={cmsDraft.phone}
                         onChange={(e) =>
@@ -2188,7 +2902,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">Email</label>
+                      <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.emailLabel}</label>
                       <input
                         value={cmsDraft.email}
                         onChange={(e) => setCmsDraft({ ...cmsDraft, email: e.target.value })}
@@ -2199,58 +2913,76 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
 
                   <div>
                     <label className="block text-xs font-medium text-[#4C6255] mb-1">
-                      Top Announcement Bar (EN)
+                      {a.sloganLabel} ({cmsLang.toUpperCase()})
                     </label>
                     <input
-                      value={cmsDraft.announcement.en}
+                      value={cmsDraft.slogan?.[cmsLang] || ''}
                       onChange={(e) =>
                         setCmsDraft({
                           ...cmsDraft,
-                          announcement: { ...cmsDraft.announcement, en: e.target.value },
+                          slogan: { ...(cmsDraft.slogan || { rw: '', en: '', fr: '' }), [cmsLang]: e.target.value },
                         })
                       }
                       className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-medium text-[#4C6255]">
+                        {a.announcementBarLabel} ({cmsLang.toUpperCase()})
+                      </label>
+                      <label className="inline-flex items-center gap-2 text-xs text-[#112419]">
+                        <input
+                          type="checkbox"
+                          checked={cmsDraft.announcementEnabled}
+                          onChange={(e) =>
+                            setCmsDraft({ ...cmsDraft, announcementEnabled: e.target.checked })
+                          }
+                        />
+                        <span>{a.showAnnouncementBar}</span>
+                      </label>
+                    </div>
+                    <input
+                      value={cmsDraft.announcement[cmsLang]}
+                      onChange={(e) =>
+                        setCmsDraft({
+                          ...cmsDraft,
+                          announcement: { ...cmsDraft.announcement, [cmsLang]: e.target.value },
+                        })
+                      }
+                      className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">Hero Headline (EN)</label>
+                      <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        {a.heroHeadlineLabel} ({cmsLang.toUpperCase()})
+                      </label>
                       <textarea
                         rows={2}
-                        value={cmsDraft.heroHeadline.en}
+                        value={cmsDraft.heroHeadline[cmsLang]}
                         onChange={(e) =>
                           setCmsDraft({
                             ...cmsDraft,
-                            heroHeadline: { ...cmsDraft.heroHeadline, en: e.target.value },
+                            heroHeadline: { ...cmsDraft.heroHeadline, [cmsLang]: e.target.value },
                           })
                         }
                         className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">Hero Headline (RW)</label>
+                      <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        {a.heroSubheadlineLabel} ({cmsLang.toUpperCase()})
+                      </label>
                       <textarea
                         rows={2}
-                        value={cmsDraft.heroHeadline.rw}
+                        value={cmsDraft.heroSubheadline[cmsLang]}
                         onChange={(e) =>
                           setCmsDraft({
                             ...cmsDraft,
-                            heroHeadline: { ...cmsDraft.heroHeadline, rw: e.target.value },
-                          })
-                        }
-                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">Hero Headline (FR)</label>
-                      <textarea
-                        rows={2}
-                        value={cmsDraft.heroHeadline.fr}
-                        onChange={(e) =>
-                          setCmsDraft({
-                            ...cmsDraft,
-                            heroHeadline: { ...cmsDraft.heroHeadline, fr: e.target.value },
+                            heroSubheadline: { ...cmsDraft.heroSubheadline, [cmsLang]: e.target.value },
                           })
                         }
                         className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
@@ -2260,28 +2992,128 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">Mission (EN)</label>
+                      <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        {a.aboutHistoryLabel} ({cmsLang.toUpperCase()})
+                      </label>
                       <textarea
                         rows={3}
-                        value={cmsDraft.aboutMission.en}
+                        value={cmsDraft.aboutHistory[cmsLang]}
                         onChange={(e) =>
                           setCmsDraft({
                             ...cmsDraft,
-                            aboutMission: { ...cmsDraft.aboutMission, en: e.target.value },
+                            aboutHistory: { ...cmsDraft.aboutHistory, [cmsLang]: e.target.value },
                           })
                         }
                         className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">Vision (EN)</label>
+                      <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        {a.companyProfileLabel} ({cmsLang.toUpperCase()})
+                      </label>
                       <textarea
                         rows={3}
-                        value={cmsDraft.aboutVision.en}
+                        value={cmsDraft.companyProfile[cmsLang]}
                         onChange={(e) =>
                           setCmsDraft({
                             ...cmsDraft,
-                            aboutVision: { ...cmsDraft.aboutVision, en: e.target.value },
+                            companyProfile: { ...cmsDraft.companyProfile, [cmsLang]: e.target.value },
+                          })
+                        }
+                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        {a.missionLabel} ({cmsLang.toUpperCase()})
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={cmsDraft.aboutMission[cmsLang]}
+                        onChange={(e) =>
+                          setCmsDraft({
+                            ...cmsDraft,
+                            aboutMission: { ...cmsDraft.aboutMission, [cmsLang]: e.target.value },
+                          })
+                        }
+                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        {a.visionLabel} ({cmsLang.toUpperCase()})
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={cmsDraft.aboutVision[cmsLang]}
+                        onChange={(e) =>
+                          setCmsDraft({
+                            ...cmsDraft,
+                            aboutVision: { ...cmsDraft.aboutVision, [cmsLang]: e.target.value },
+                          })
+                        }
+                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        {a.valuesLabel} ({cmsLang.toUpperCase()})
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={cmsDraft.aboutValues[cmsLang]}
+                        onChange={(e) =>
+                          setCmsDraft({
+                            ...cmsDraft,
+                            aboutValues: { ...cmsDraft.aboutValues, [cmsLang]: e.target.value },
+                          })
+                        }
+                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        {a.qualityLabel} ({cmsLang.toUpperCase()})
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={cmsDraft.qualityCommitment[cmsLang]}
+                        onChange={(e) =>
+                          setCmsDraft({
+                            ...cmsDraft,
+                            qualityCommitment: { ...cmsDraft.qualityCommitment, [cmsLang]: e.target.value },
+                          })
+                        }
+                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        {a.herbalApproachLabel} ({cmsLang.toUpperCase()})
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={cmsDraft.herbalApproach[cmsLang]}
+                        onChange={(e) =>
+                          setCmsDraft({
+                            ...cmsDraft,
+                            herbalApproach: { ...cmsDraft.herbalApproach, [cmsLang]: e.target.value },
+                          })
+                        }
+                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        {a.distributionLabel} ({cmsLang.toUpperCase()})
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={cmsDraft.distributionNetwork[cmsLang]}
+                        onChange={(e) =>
+                          setCmsDraft({
+                            ...cmsDraft,
+                            distributionNetwork: { ...cmsDraft.distributionNetwork, [cmsLang]: e.target.value },
                           })
                         }
                         className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
@@ -2310,28 +3142,781 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                     ))}
                   </div>
                 </div>
+
+                {/* FAQ Editor */}
+                <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-4 text-sm">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-base font-semibold text-[#112419]">
+                      {a.faqHeading} ({cmsLang.toUpperCase()})
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCmsDraft({
+                          ...cmsDraft,
+                          faqs: [
+                            ...cmsDraft.faqs,
+                            {
+                              id: `faq-${Date.now()}`,
+                              question: { en: '', rw: '', fr: '' },
+                              answer: { en: '', rw: '', fr: '' },
+                              sortOrder: cmsDraft.faqs.length + 1,
+                            },
+                          ],
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#ECF2EE] text-[#14532D] text-xs font-semibold"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>{a.addFaq}</span>
+                    </button>
+                  </div>
+                  <div className="space-y-3">
+                    {cmsDraft.faqs.map((faq, idx) => (
+                      <div key={faq.id} className="p-4 rounded-lg border border-[#E6EDE8] bg-[#FAFBF9] space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <input
+                            placeholder={`${a.questionPlaceholder} (${cmsLang.toUpperCase()})`}
+                            value={faq.question[cmsLang]}
+                            onChange={(e) => {
+                              const next = [...cmsDraft.faqs];
+                              next[idx] = {
+                                ...faq,
+                                question: { ...faq.question, [cmsLang]: e.target.value },
+                              };
+                              setCmsDraft({ ...cmsDraft, faqs: next });
+                            }}
+                            className="flex-1 border border-[#CBD8CE] bg-white rounded-lg px-3 py-1.5 font-medium"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCmsDraft({
+                                ...cmsDraft,
+                                faqs: cmsDraft.faqs.filter((f) => f.id !== faq.id),
+                              })
+                            }
+                            className="text-xs text-[#991B1B] hover:underline px-2"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                        <textarea
+                          rows={2}
+                          placeholder={`${a.answerPlaceholder} (${cmsLang.toUpperCase()})`}
+                          value={faq.answer[cmsLang]}
+                          onChange={(e) => {
+                            const next = [...cmsDraft.faqs];
+                            next[idx] = {
+                              ...faq,
+                              answer: { ...faq.answer, [cmsLang]: e.target.value },
+                            };
+                            setCmsDraft({ ...cmsDraft, faqs: next });
+                          }}
+                          className="w-full border border-[#CBD8CE] bg-white rounded-lg px-3 py-1.5"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Policies & Medical Disclaimer */}
+                <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-4 text-sm">
+                  <h3 className="text-base font-semibold text-[#112419]">
+                    {a.policiesHeading} ({cmsLang.toUpperCase()})
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {(
+                      [
+                        ['privacy', a.policyPrivacy],
+                        ['terms', a.policyTerms],
+                        ['shipping', a.policyShipping],
+                        ['returns', a.policyReturns],
+                        ['medicalDisclaimer', a.policyMedical],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <div key={key} className={key === 'medicalDisclaimer' ? 'md:col-span-2' : ''}>
+                        <label className="block text-xs font-medium text-[#4C6255] mb-1">{label}</label>
+                        <textarea
+                          rows={3}
+                          value={cmsDraft.policies[key][cmsLang]}
+                          onChange={(e) =>
+                            setCmsDraft({
+                              ...cmsDraft,
+                              policies: {
+                                ...cmsDraft.policies,
+                                [key]: { ...cmsDraft.policies[key], [cmsLang]: e.target.value },
+                              },
+                            })
+                          }
+                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB: DOCTORS DIRECTORY */}
+            {activeTab === 'doctors' && (
+              <div className="space-y-6">
+                <div className="flex items-center justify-between gap-4">
+                  <h2 className="text-2xl font-semibold text-[#112419]">{a.doctorsTitle}</h2>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingDoctor({
+                        fullName: '',
+                        specialty: { en: '', rw: '', fr: '' },
+                        qualifications: '',
+                        bio: { en: '', rw: '', fr: '' },
+                        services: ['Medical Consultation', 'Herbal Guidance'],
+                        consultationFeeRwf: 0,
+                        availability: 'Mon – Sat · 08:30 – 17:00',
+                        phone: '+250 785 402 252',
+                        email: 'ishangicompony@gmail.com',
+                        photoUrl: '/assets/aistudio/WhatsApp_Image_2026-11-22_at_02.05.11_3f97b15d.jpeg',
+                        status: 'active',
+                        featured: true,
+                      })
+                    }
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>{a.addDoctor}</span>
+                  </button>
+                </div>
+
+                {editingDoctor && (
+                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-4 text-sm">
+                    <h3 className="text-lg font-semibold">
+                      {editingDoctor.id ? `${a.editDoctor}: ${editingDoctor.fullName}` : a.addDoctorProfile}
+                    </h3>
+                    <FormLanguageSelector label={a.langTabHint} value={formLang} onChange={setFormLang} />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <input
+                        placeholder={a.doctorFullName}
+                        value={editingDoctor.fullName || ''}
+                        onChange={(e) => setEditingDoctor({ ...editingDoctor, fullName: e.target.value })}
+                        className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      />
+                      <input
+                        placeholder={a.qualificationsLabel}
+                        value={editingDoctor.qualifications || ''}
+                        onChange={(e) => setEditingDoctor({ ...editingDoctor, qualifications: e.target.value })}
+                        className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      />
+                      <input
+                        placeholder={`${a.specialtyLabel} (${langTag})`}
+                        value={editingDoctor.specialty?.[formLang] || ''}
+                        onChange={(e) =>
+                          setEditingDoctor({
+                            ...editingDoctor,
+                            specialty: {
+                              ...(editingDoctor.specialty || { en: '', rw: '', fr: '' }),
+                              [formLang]: e.target.value,
+                            },
+                          })
+                        }
+                        className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      />
+                      <input
+                        placeholder={a.phonePlaceholder}
+                        value={editingDoctor.phone || ''}
+                        onChange={(e) => setEditingDoctor({ ...editingDoctor, phone: e.target.value })}
+                        className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      />
+                      <input
+                        placeholder={a.availabilityLabel}
+                        value={editingDoctor.availability || ''}
+                        onChange={(e) => setEditingDoctor({ ...editingDoctor, availability: e.target.value })}
+                        className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      />
+                      <input
+                        type="number"
+                        placeholder={a.feePlaceholder}
+                        value={editingDoctor.consultationFeeRwf ?? ''}
+                        onChange={(e) =>
+                          setEditingDoctor({
+                            ...editingDoctor,
+                            consultationFeeRwf: e.target.value === '' ? null : Number(e.target.value),
+                          })
+                        }
+                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 font-mono-num"
+                      />
+                      <label className="inline-flex items-center gap-2 border border-[#CBD8CE] rounded-lg px-3 py-2 cursor-pointer md:col-span-2">
+                        <Upload className="w-4 h-4 text-[#14532D]" />
+                        <span className="text-xs">{a.uploadDoctorPhoto}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              handleFileUpload(f, (url) => setEditingDoctor({ ...editingDoctor, photoUrl: url }));
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <textarea
+                      rows={3}
+                      placeholder={`${a.bioLabel} (${langTag})`}
+                      value={editingDoctor.bio?.[formLang] || ''}
+                      onChange={(e) =>
+                        setEditingDoctor({
+                          ...editingDoctor,
+                          bio: { ...(editingDoctor.bio || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
+                        })
+                      }
+                      className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            if (editingDoctor.id) {
+                              await api.updateDoctor(editingDoctor.id, editingDoctor);
+                            } else {
+                              await api.createDoctor(editingDoctor);
+                            }
+                            setEditingDoctor(null);
+                            notify('ok', a.toastDoctorSaved);
+                            await syncAll();
+                          } catch (err: any) {
+                            notify('err', localizeError(err?.message, language));
+                          }
+                        }}
+                        className="px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                      >
+                        {a.saveDoctor}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingDoctor(null)}
+                        className="px-4 py-2 rounded-lg border border-[#CBD8CE] text-xs"
+                      >
+                        {a.cancel}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {data.doctors.map((doc) => (
+                    <div key={doc.id} className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <img src={doc.photoUrl} alt={doc.fullName} className="w-12 h-12 rounded-lg object-cover border" />
+                          <div>
+                            <div className="font-semibold text-[#112419]">{doc.fullName}</div>
+                            <div className="text-xs text-[#0284C7]">{getStrictText(doc.specialty, language, true)}</div>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await api.deleteDoctor(doc.id);
+                            await syncAll();
+                          }}
+                          className="text-red-700 p-1"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <div className="text-xs text-[#4C6255]">
+                        {doc.availability} · {doc.phone}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setEditingDoctor(structuredClone(doc))}
+                        className="text-xs font-semibold text-[#14532D] hover:underline"
+                      >
+                        {a.editDoctor}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* TAB: APPOINTMENTS */}
+            {activeTab === 'appointments' && (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-2xl font-semibold text-[#112419]">{a.appointmentsTitle}</h2>
+                  <select
+                    value={appointmentStatusFilter}
+                    onChange={(e) => setAppointmentStatusFilter(e.target.value)}
+                    className="border border-[#CBD8CE] rounded-lg px-3 py-2 text-xs bg-white"
+                  >
+                    <option value="">{a.allStatuses}</option>
+                    {APPOINTMENT_STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {localizeAppointmentStatus(s, language)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="bg-white border border-[#DCE6DF] rounded-xl overflow-x-auto">
+                  <table className="w-full text-sm text-left">
+                    <thead className="bg-[#F6F9F7] border-b border-[#DCE6DF] text-xs text-[#4C6255]">
+                      <tr>
+                        <th className="py-3 px-4">{a.thReference}</th>
+                        <th className="py-3 px-4">{a.thPatient}</th>
+                        <th className="py-3 px-4">{a.thDoctorService}</th>
+                        <th className="py-3 px-4">{a.thDateTime}</th>
+                        <th className="py-3 px-4">{a.status}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E6EDE8]">
+                      {data.appointments
+                        .filter((apt) => !appointmentStatusFilter || apt.status === appointmentStatusFilter)
+                        .map((apt) => (
+                          <tr key={apt.id}>
+                            <td className="py-3 px-4 font-mono-num font-semibold text-[#14532D]">
+                              {apt.referenceNumber}
+                            </td>
+                            <td className="py-3 px-4">
+                              <div className="font-semibold text-[#112419]">{apt.patientName}</div>
+                              <div className="text-xs text-[#4C6255] font-mono-num">{apt.phone}</div>
+                              {apt.concern && <div className="text-xs text-[#364A3E] mt-1">{apt.concern}</div>}
+                            </td>
+                            <td className="py-3 px-4 text-xs">
+                              <div className="font-semibold">{apt.doctorName}</div>
+                              <div className="text-[#4C6255]">{localizeServiceName(apt.serviceName, language)}</div>
+                            </td>
+                            <td className="py-3 px-4 text-xs font-mono-num">
+                              {apt.preferredDate} · {apt.preferredTime}
+                            </td>
+                            <td className="py-3 px-4">
+                              <select
+                                value={apt.status}
+                                onChange={async (e) => {
+                                  await api.updateAppointment(apt.id, { status: e.target.value });
+                                  notify('ok', a.toastAppointmentUpdated);
+                                  await syncAll();
+                                }}
+                                className="border border-[#CBD8CE] rounded px-2 py-1 text-xs bg-white"
+                              >
+                                {APPOINTMENT_STATUSES.map((s) => (
+                                  <option key={s} value={s}>
+                                    {localizeAppointmentStatus(s, language)}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* TAB: WHOLESALE PARTNERS */}
+            {activeTab === 'wholesale' && (
+              <div className="space-y-6">
+                <h2 className="text-2xl font-semibold text-[#112419]">{a.wholesaleTitle}</h2>
+                <div className="bg-white border border-[#DCE6DF] rounded-xl overflow-x-auto">
+                  <table className="w-full text-sm text-left">
+                    <thead className="bg-[#F6F9F7] border-b border-[#DCE6DF] text-xs text-[#4C6255]">
+                      <tr>
+                        <th className="py-3 px-4">{a.thBusiness}</th>
+                        <th className="py-3 px-4">{a.thContact}</th>
+                        <th className="py-3 px-4">{a.thLocation}</th>
+                        <th className="py-3 px-4">{a.thDiscountPct}</th>
+                        <th className="py-3 px-4">{a.status}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E6EDE8]">
+                      {data.wholesalePartners.map((wp) => (
+                        <tr key={wp.id}>
+                          <td className="py-3 px-4">
+                            <div className="font-semibold text-[#112419]">{wp.businessName}</div>
+                            <div className="text-xs text-[#0284C7]">{localizeBusinessType(wp.businessType, language)}</div>
+                          </td>
+                          <td className="py-3 px-4 text-xs">
+                            <div>{wp.contactPerson}</div>
+                            <div className="font-mono-num text-[#4C6255]">{wp.phone}</div>
+                          </td>
+                          <td className="py-3 px-4 text-xs">
+                            {localizeProvince(wp.province, language)} · {wp.district}
+                          </td>
+                          <td className="py-3 px-4">
+                            <input
+                              type="number"
+                              min={0}
+                              max={80}
+                              defaultValue={wp.customDiscountPercent}
+                              onBlur={async (e) => {
+                                await api.updateWholesalePartner(wp.id, {
+                                  customDiscountPercent: Number(e.target.value) || 0,
+                                });
+                                notify('ok', a.toastPartnerUpdated);
+                                await syncAll();
+                              }}
+                              className="w-20 border border-[#CBD8CE] rounded px-2 py-1 text-xs font-mono-num"
+                            />
+                          </td>
+                          <td className="py-3 px-4">
+                            <select
+                              value={wp.status}
+                              onChange={async (e) => {
+                                await api.updateWholesalePartner(wp.id, { status: e.target.value });
+                                notify('ok', a.toastPartnerUpdated);
+                                await syncAll();
+                              }}
+                              className="border border-[#CBD8CE] rounded px-2 py-1 text-xs bg-white"
+                            >
+                              <option value="pending">{localizePartnerStatus('pending', language)}</option>
+                              <option value="approved">{localizePartnerStatus('approved', language)}</option>
+                              <option value="suspended">{localizePartnerStatus('suspended', language)}</option>
+                            </select>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* TAB: NEWS & UNLIMITED VIDEOS */}
+            {activeTab === 'media' && (
+              <div className="space-y-8">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-2xl font-semibold text-[#112419]">{a.mediaTitle}</h2>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingVideo({
+                          title: { rw: '', en: '', fr: '' },
+                          description: { rw: '', en: '', fr: '' },
+                          category: 'healthcare_education',
+                          sourceType: 'youtube',
+                          videoUrl: '',
+                          thumbnailUrl: '/src/assets/images/hero_botanical_wellness_1795306366749.jpg',
+                          featured: true,
+                          status: 'published',
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>{a.addVideo}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingNews({
+                          title: { rw: '', en: '', fr: '' },
+                          summary: { rw: '', en: '', fr: '' },
+                          content: { rw: '', en: '', fr: '' },
+                          category: 'Healthcare',
+                          imageUrl: '/src/assets/images/about_botanical_craft_1795306366548.jpg',
+                          status: 'published',
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0284C7] text-white text-xs font-semibold"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>{a.publishNews}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {editingVideo && (
+                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-4 text-sm">
+                    <h3 className="text-lg font-semibold">{a.addEditVideoHeading}</h3>
+                    <FormLanguageSelector label={a.langTabHint} value={formLang} onChange={setFormLang} />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <input
+                        placeholder={`${a.videoTitleLabel} (${langTag}) *`}
+                        value={editingVideo.title?.[formLang] || ''}
+                        onChange={(e) =>
+                          setEditingVideo({
+                            ...editingVideo,
+                            title: { ...(editingVideo.title || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
+                          })
+                        }
+                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 md:col-span-2"
+                      />
+                      <select
+                        value={editingVideo.category || 'healthcare_education'}
+                        onChange={(e) => setEditingVideo({ ...editingVideo, category: e.target.value as any })}
+                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
+                      >
+                        <option value="healthcare_education">{localizeVideoCategory('healthcare_education', language)}</option>
+                        <option value="medicine_info">{localizeVideoCategory('medicine_info', language)}</option>
+                        <option value="doctor_interview">{localizeVideoCategory('doctor_interview', language)}</option>
+                        <option value="medical_advice">{localizeVideoCategory('medical_advice', language)}</option>
+                        <option value="herbal_info">{localizeVideoCategory('herbal_info', language)}</option>
+                        <option value="company_activity">{localizeVideoCategory('company_activity', language)}</option>
+                      </select>
+                      <select
+                        value={editingVideo.sourceType || 'youtube'}
+                        onChange={(e) => setEditingVideo({ ...editingVideo, sourceType: e.target.value as any })}
+                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
+                      >
+                        <option value="youtube">{a.srcYoutube}</option>
+                        <option value="vimeo">{a.srcVimeo}</option>
+                        <option value="upload">{a.srcUpload}</option>
+                      </select>
+                      <input
+                        placeholder={a.videoUrlLabel}
+                        value={editingVideo.videoUrl || ''}
+                        onChange={(e) => setEditingVideo({ ...editingVideo, videoUrl: e.target.value })}
+                        className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      />
+                      <label className="inline-flex items-center gap-2 border border-[#CBD8CE] rounded-lg px-3 py-2 cursor-pointer">
+                        <Upload className="w-4 h-4 text-[#0284C7]" />
+                        <span className="text-xs">{videoUploading ? a.uploadingVideo : a.uploadVideoFile}</span>
+                        <input
+                          type="file"
+                          accept="video/mp4,video/webm"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            setVideoUploading(true);
+                            const r = new FileReader();
+                            r.onload = async () => {
+                              try {
+                                const res = await api.uploadVideo(String(r.result || ''));
+                                setEditingVideo((prev) =>
+                                  prev ? { ...prev, sourceType: 'upload', videoUrl: res.url } : prev
+                                );
+                                notify('ok', a.toastVideoUploaded);
+                              } catch (err: any) {
+                                notify('err', localizeError(err?.message, language));
+                              } finally {
+                                setVideoUploading(false);
+                              }
+                            };
+                            r.readAsDataURL(f);
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <textarea
+                      rows={2}
+                      placeholder={`${a.videoDescLabel} (${langTag})`}
+                      value={editingVideo.description?.[formLang] || ''}
+                      onChange={(e) =>
+                        setEditingVideo({
+                          ...editingVideo,
+                          description: {
+                            ...(editingVideo.description || { en: '', rw: '', fr: '' }),
+                            [formLang]: e.target.value,
+                          },
+                        })
+                      }
+                      className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await api.createVideo(editingVideo);
+                            setEditingVideo(null);
+                            notify('ok', a.toastVideoPublished);
+                            await syncAll();
+                          } catch (err: any) {
+                            notify('err', localizeError(err?.message, language));
+                          }
+                        }}
+                        className="px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                      >
+                        {a.saveVideo}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingVideo(null)}
+                        className="px-4 py-2 rounded-lg border border-[#CBD8CE] text-xs"
+                      >
+                        {a.cancel}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {editingNews && (
+                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-4 text-sm">
+                    <h3 className="text-lg font-semibold">{a.publishNewsHeading}</h3>
+                    <FormLanguageSelector label={a.langTabHint} value={formLang} onChange={setFormLang} />
+                    <input
+                      placeholder={`${a.newsTitleLabel} (${langTag}) *`}
+                      value={editingNews.title?.[formLang] || ''}
+                      onChange={(e) =>
+                        setEditingNews({
+                          ...editingNews,
+                          title: { ...(editingNews.title || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
+                        })
+                      }
+                      className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                    />
+                    <textarea
+                      rows={2}
+                      placeholder={`${a.newsSummaryLabel} (${langTag})`}
+                      value={editingNews.summary?.[formLang] || ''}
+                      onChange={(e) =>
+                        setEditingNews({
+                          ...editingNews,
+                          summary: { ...(editingNews.summary || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
+                        })
+                      }
+                      className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                    />
+                    <textarea
+                      rows={4}
+                      placeholder={`${a.newsContentLabel} (${langTag})`}
+                      value={editingNews.content?.[formLang] || ''}
+                      onChange={(e) =>
+                        setEditingNews({
+                          ...editingNews,
+                          content: { ...(editingNews.content || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
+                        })
+                      }
+                      className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await api.createNews(editingNews);
+                            setEditingNews(null);
+                            notify('ok', a.toastNewsPublished);
+                            await syncAll();
+                          } catch (err: any) {
+                            notify('err', localizeError(err?.message, language));
+                          }
+                        }}
+                        className="px-4 py-2 rounded-lg bg-[#0284C7] text-white text-xs font-semibold"
+                      >
+                        {a.publishArticle}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingNews(null)}
+                        className="px-4 py-2 rounded-lg border border-[#CBD8CE] text-xs"
+                      >
+                        {a.cancel}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {data.videos.map((v) => (
+                    <div key={v.id} className="bg-white border border-[#DCE6DF] rounded-xl p-4 space-y-2">
+                      <div className="flex justify-between items-start gap-2">
+                        <div className="font-semibold text-sm text-[#112419]">
+                          {getStrictText(v.title, language, true)}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await api.deleteVideo(v.id);
+                            await syncAll();
+                          }}
+                          className="text-red-700"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <div className="text-xs text-[#0284C7]">
+                        {v.sourceType.toUpperCase()} · {localizeVideoCategory(v.category, language)}
+                      </div>
+                    </div>
+                  ))}
+                  {data.news.map((n) => (
+                    <div key={n.id} className="bg-white border border-[#DCE6DF] rounded-xl p-4 space-y-2">
+                      <div className="flex justify-between items-start gap-2">
+                        <div className="font-semibold text-sm text-[#112419]">
+                          {getStrictText(n.title, language, true)}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await api.deleteNews(n.id);
+                            await syncAll();
+                          }}
+                          className="text-red-700"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <div className="text-xs text-[#4C6255]">
+                        {a.newsLabel} · {n.publishedAt}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* TAB: CUSTOMERS DIRECTORY */}
+            {activeTab === 'customers' && (
+              <div className="space-y-6">
+                <h2 className="text-2xl font-semibold text-[#112419]">{a.customersTitle}</h2>
+                <div className="bg-white border border-[#DCE6DF] rounded-xl overflow-x-auto">
+                  <table className="w-full text-sm text-left">
+                    <thead className="bg-[#F6F9F7] border-b border-[#DCE6DF] text-xs text-[#4C6255]">
+                      <tr>
+                        <th className="py-3 px-4">{a.thCustomer}</th>
+                        <th className="py-3 px-4">{a.thContact}</th>
+                        <th className="py-3 px-4">{a.thAccountType}</th>
+                        <th className="py-3 px-4">{a.thJoined}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E6EDE8]">
+                      {data.users
+                        .filter((u) => u.role === 'Customer' || u.role === 'Wholesale Customer')
+                        .map((u) => (
+                          <tr key={u.id}>
+                            <td className="py-3 px-4 font-semibold">{u.name}</td>
+                            <td className="py-3 px-4 text-xs text-[#4C6255]">
+                              {u.email} {u.phone ? `· ${u.phone}` : ''}
+                            </td>
+                            <td className="py-3 px-4 text-xs text-[#0284C7] font-semibold">
+                              {localizeAdminRole(u.role, language)}
+                            </td>
+                            <td className="py-3 px-4 text-xs font-mono-num">{u.createdAt.slice(0, 10)}</td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
 
             {/* TAB 11: USERS, RBAC & AUDIT LOGS */}
             {activeTab === 'users' && (
               <div className="space-y-6">
-                <h2 className="text-2xl font-semibold text-[#112419]">Staff Users, Roles & Security Audit Logs</h2>
+                <h2 className="text-2xl font-semibold text-[#112419]">{a.usersTitle}</h2>
 
                 <div className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-4">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[#112419]">
                     <Shield className="w-4 h-4 text-[#14532D]" />
-                    <span>Add Staff User (Role-Based Access Control)</span>
+                    <span>{a.addStaffTitle}</span>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-5 gap-3 text-sm">
                     <input
-                      placeholder="Full Name"
+                      placeholder={a.fullName}
                       value={newUserName}
                       onChange={(e) => setNewUserName(e.target.value)}
                       className="border border-[#CBD8CE] rounded-lg px-3 py-2"
                     />
                     <input
-                      placeholder="Email"
+                      placeholder={a.emailLabel}
                       type="email"
                       value={newUserEmail}
                       onChange={(e) => setNewUserEmail(e.target.value)}
@@ -2343,7 +3928,9 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                       className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
                     >
                       {ROLES.map((r) => (
-                        <option key={r} value={r}>{r}</option>
+                        <option key={r} value={r}>
+                          {localizeAdminRole(r, language)}
+                        </option>
                       ))}
                     </select>
                     <select
@@ -2351,13 +3938,15 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                       onChange={(e) => setNewUserBranchId(e.target.value)}
                       className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
                     >
-                      <option value="">All Branches</option>
+                      <option value="">{a.allBranches}</option>
                       {data.branches.map((b) => (
-                        <option key={b.id} value={b.id}>{b.name}</option>
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
                       ))}
                     </select>
                     <input
-                      placeholder="Password (min 8)"
+                      placeholder={a.passwordMin8}
                       type="password"
                       value={newUserPassword}
                       onChange={(e) => setNewUserPassword(e.target.value)}
@@ -2378,15 +3967,15 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                         setNewUserName('');
                         setNewUserEmail('');
                         setNewUserPassword('');
-                        notify('ok', 'Staff user created.');
+                        notify('ok', a.toastUserCreated);
                         await syncAll();
                       } catch (err: any) {
-                        notify('err', err.message);
+                        notify('err', localizeError(err?.message, language));
                       }
                     }}
                     className="px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
                   >
-                    Create Staff Account
+                    {a.createStaffAccount}
                   </button>
                 </div>
 
@@ -2394,49 +3983,94 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                   <table className="w-full text-sm text-left">
                     <thead className="bg-[#F6F9F7] border-b border-[#DCE6DF] text-xs text-[#4C6255]">
                       <tr>
-                        <th className="py-2.5 px-4">Name</th>
-                        <th className="py-2.5 px-4">Email</th>
-                        <th className="py-2.5 px-4">Role</th>
-                        <th className="py-2.5 px-4">Status</th>
-                        <th className="py-2.5 px-4 text-right">Action</th>
+                        <th className="py-2.5 px-4">{a.thName}</th>
+                        <th className="py-2.5 px-4">{a.thEmail}</th>
+                        <th className="py-2.5 px-4">{a.thRole}</th>
+                        <th className="py-2.5 px-4">{a.thAssignedBranch}</th>
+                        <th className="py-2.5 px-4">{a.status}</th>
+                        <th className="py-2.5 px-4 text-right">{a.thAction}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E6EDE8]">
-                      {data.users.map((u) => (
-                        <tr key={u.id}>
-                          <td className="py-2.5 px-4 font-medium">{u.name}</td>
-                          <td className="py-2.5 px-4 text-xs text-[#4C6255]">{u.email}</td>
-                          <td className="py-2.5 px-4 text-xs">{u.role}</td>
-                          <td className="py-2.5 px-4 text-xs">{u.active ? 'Active' : 'Suspended'}</td>
-                          <td className="py-2.5 px-4 text-right">
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                await api.updateAdminUser(u.id, { active: !u.active });
-                                await syncAll();
-                              }}
-                              className="text-xs text-[#1D4ED8] hover:underline"
-                            >
-                              {u.active ? 'Suspend' : 'Activate'}
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                      {data.users
+                        .filter((u) => u.role !== 'Customer' && u.role !== 'Wholesale Customer')
+                        .map((u) => (
+                          <tr key={u.id}>
+                            <td className="py-2.5 px-4 font-medium">{u.name}</td>
+                            <td className="py-2.5 px-4 text-xs text-[#4C6255]">{u.email}</td>
+                            <td className="py-2.5 px-4 text-xs">
+                              <select
+                                value={u.role}
+                                onChange={async (e) => {
+                                  try {
+                                    await api.updateAdminUser(u.id, { role: e.target.value });
+                                    notify('ok', a.toastUserUpdated);
+                                    await syncAll();
+                                  } catch (err: any) {
+                                    notify('err', localizeError(err?.message, language));
+                                  }
+                                }}
+                                className="border border-[#CBD8CE] rounded px-2 py-1 text-xs bg-white"
+                              >
+                                {ROLES.map((r) => (
+                                  <option key={r} value={r}>
+                                    {localizeAdminRole(r, language)}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="py-2.5 px-4 text-xs">
+                              <select
+                                value={u.branchId || ''}
+                                onChange={async (e) => {
+                                  try {
+                                    await api.updateAdminUser(u.id, { branchId: e.target.value || null });
+                                    notify('ok', a.toastUserUpdated);
+                                    await syncAll();
+                                  } catch (err: any) {
+                                    notify('err', localizeError(err?.message, language));
+                                  }
+                                }}
+                                className="border border-[#CBD8CE] rounded px-2 py-1 text-xs bg-white"
+                              >
+                                <option value="">{a.allBranches}</option>
+                                {data.branches.map((b) => (
+                                  <option key={b.id} value={b.id}>
+                                    {b.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="py-2.5 px-4 text-xs">{u.active ? a.active : a.suspended}</td>
+                            <td className="py-2.5 px-4 text-right">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await api.updateAdminUser(u.id, { active: !u.active });
+                                  await syncAll();
+                                }}
+                                className="text-xs text-[#1D4ED8] hover:underline"
+                              >
+                                {u.active ? a.suspend : a.activate}
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
                     </tbody>
                   </table>
                 </div>
 
                 <div className="bg-white border border-[#DCE6DF] rounded-xl overflow-x-auto">
                   <div className="px-5 py-3 border-b border-[#E6EDE8] font-semibold text-sm text-[#112419]">
-                    Administrative Audit Log
+                    {a.auditLogTitle}
                   </div>
                   <table className="w-full text-xs text-left">
                     <thead className="bg-[#F6F9F7] text-[#4C6255]">
                       <tr>
-                        <th className="py-2 px-4">Timestamp</th>
-                        <th className="py-2 px-4">Actor</th>
-                        <th className="py-2 px-4">Action</th>
-                        <th className="py-2 px-4">Details</th>
+                        <th className="py-2 px-4">{a.thTimestamp}</th>
+                        <th className="py-2 px-4">{a.thActor}</th>
+                        <th className="py-2 px-4">{a.thAction}</th>
+                        <th className="py-2 px-4">{a.thDetails}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E6EDE8]">
@@ -2446,7 +4080,7 @@ export function AdminDashboard({ onExitAdmin, onStoreUpdated }: AdminDashboardPr
                             {new Date(log.createdAt).toLocaleString()}
                           </td>
                           <td className="py-2 px-4 font-medium">
-                            {log.actorName} ({log.actorRole})
+                            {log.actorName} ({localizeAdminRole(log.actorRole, language)})
                           </td>
                           <td className="py-2 px-4 font-mono-num">{log.action}</td>
                           <td className="py-2 px-4 text-[#4C6255]">{log.details}</td>

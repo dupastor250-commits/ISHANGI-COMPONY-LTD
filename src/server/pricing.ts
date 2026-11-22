@@ -1,4 +1,5 @@
 import type { CustomerType, DiscountRule, Language, OrderItem, Product } from '../types.ts';
+import { getStrictText } from '../i18n.ts';
 
 export interface CartCalculationInput {
   items: Array<{ productId: string; quantity: number }>;
@@ -85,7 +86,7 @@ export function calculateOrderPricing(
 
     // Also compare against explicit wholesale price if customer is wholesale/distributor/pharmacy and qty >= 5
     let discountPercent = bestRule ? bestRule.discountPercent : 0;
-    let appliedRuleName = bestRule ? bestRule.name[lang] || bestRule.name.en : null;
+    let appliedRuleName = bestRule ? getStrictText(bestRule.name, lang, true) : null;
 
     if (
       (input.customerType === 'wholesale' ||
@@ -120,7 +121,7 @@ export function calculateOrderPricing(
 
     computedItems.push({
       productId: product.id,
-      productName: product.name[lang] || product.name.en,
+      productName: getStrictText(product.name, lang, true),
       sku: product.sku,
       quantity,
       unitPriceRwf: baseUnitPrice,

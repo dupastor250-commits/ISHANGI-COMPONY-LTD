@@ -40,15 +40,6 @@ export function verifyPassword(password: string, expectedHash: string, salt: str
   }
 }
 
-export function verifyEnvPasscode(candidate: string): boolean {
-  const envPasscode = process.env.ADMIN_PASSCODE?.trim();
-  if (!envPasscode) return false;
-  const a = Buffer.from(candidate);
-  const b = Buffer.from(envPasscode);
-  if (a.length !== b.length) return false;
-  return crypto.timingSafeEqual(a, b);
-}
-
 export function signSessionToken(payload: Omit<SessionPayload, 'exp'>): string {
   const fullPayload: SessionPayload = {
     ...payload,
