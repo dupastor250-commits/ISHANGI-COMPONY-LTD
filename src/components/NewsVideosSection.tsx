@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Calendar, Newspaper, PlayCircle, Search, Video, X } from 'lucide-react';
+import { Calendar, PlayCircle, Search, X } from 'lucide-react';
 import type { Language, NewsPost, VideoItem } from '../types.ts';
 import {
   getStrictText,
@@ -112,6 +112,7 @@ export function NewsVideosSection({
   const [videoCat, setVideoCat] = useState('all');
   const [playingVideo, setPlayingVideo] = useState<VideoItem | null>(null);
   const [readingPost, setReadingPost] = useState<NewsPost | null>(null);
+  const [failedThumbnails, setFailedThumbnails] = useState<Record<string, boolean>>({});
 
   const filteredVideos = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -138,17 +139,17 @@ export function NewsVideosSection({
   const activePlayer = playingVideo ? resolveVideoEmbed(playingVideo.videoUrl, playingVideo.sourceType) : null;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 text-[#002F56]">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl sm:text-3xl font-semibold text-[#112419]">{t.newsVideosTitle}</h2>
-          <p className="text-sm sm:text-base text-[#4C6255] mt-2 max-w-2xl">{t.newsVideosSubtitle}</p>
+          <h2 className="text-3xl sm:text-4xl font-semibold text-[#002F56]">{t.newsVideosTitle}</h2>
+          <p className="text-sm sm:text-base text-[#475569] mt-2 max-w-2xl">{t.newsVideosSubtitle}</p>
         </div>
         {embedded && onOpenFullNews && (
           <button
             type="button"
             onClick={onOpenFullNews}
-            className="text-sm font-semibold text-[#0284C7] hover:text-[#14532D] transition-colors self-start md:self-auto"
+            className="text-sm font-semibold text-[#A16207] hover:text-[#00447B] transition-colors self-start md:self-auto whitespace-nowrap"
           >
             {copy.viewAll}
           </button>
@@ -156,15 +157,15 @@ export function NewsVideosSection({
       </div>
 
       {!embedded && (
-        <div className="bg-white border border-[#DCE6DF] rounded-xl p-4 space-y-3">
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 shadow-xs">
           <div className="relative max-w-md">
-            <Search className="w-4 h-4 text-[#5B7063] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#475569] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={copy.searchPlaceholder}
-              className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#CBD8CE] text-sm"
+              className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-sm text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
             />
           </div>
           <div className="flex flex-wrap gap-2">
@@ -173,10 +174,10 @@ export function NewsVideosSection({
                 key={key}
                 type="button"
                 onClick={() => setVideoCat(key)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors whitespace-nowrap ${
                   videoCat === key
-                    ? 'bg-[#14532D] text-white border-[#14532D]'
-                    : 'bg-white text-[#364A3E] border-[#DCE6DF] hover:border-[#14532D]'
+                    ? 'bg-[#002F56] text-white border-[#002F56]'
+                    : 'bg-[#F8FAFC] text-[#475569] border-slate-200 hover:border-[#002F56] hover:text-[#002F56]'
                 }`}
               >
                 {localizeVideoCategory(key, language)}
@@ -186,64 +187,73 @@ export function NewsVideosSection({
         </div>
       )}
 
-      {/* Unlimited Videos Grid */}
-      <div className="space-y-4">
-        <div className="flex items-center gap-2 text-lg font-semibold text-[#112419]">
-          <Video className="w-5 h-5 text-[#14532D]" />
-          <span>{t.videoStoriesTitle}</span>
-        </div>
+      {(filteredVideos.length > 0 || !embedded) && (
+        <div className="space-y-4">
+          <h3 className="text-lg font-semibold text-[#002F56]">{t.videoStoriesTitle}</h3>
 
-        {filteredVideos.length === 0 ? (
-          <div className="bg-white border border-[#DCE6DF] rounded-xl p-8 text-center text-sm text-[#4C6255]">
-            {copy.emptyVideos}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredVideos.map((vid) => {
-              const title = getStrictText(vid.title, language, true);
-              const desc = getStrictText(vid.description, language);
-              return (
-                <article
-                  key={vid.id}
-                  className="bg-white border border-[#DCE6DF] rounded-xl overflow-hidden flex flex-col hover:shadow-md transition-shadow"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setPlayingVideo(vid)}
-                    className="relative aspect-video w-full bg-[#112419] overflow-hidden group text-left"
+          {filteredVideos.length === 0 ? (
+            <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-[#475569]">
+              {copy.emptyVideos}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredVideos.map((vid) => {
+                const title = getStrictText(vid.title, language, true);
+                const desc = getStrictText(vid.description, language);
+                return (
+                  <article
+                    key={vid.id}
+                    className="bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col hover:border-[#002F56]/40 hover:shadow-md transition-all"
                   >
-                    <img
-                      src={vid.thumbnailUrl || '/src/assets/images/hero_botanical_wellness_1795306366749.jpg'}
-                      alt={title}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <div className="absolute inset-0 bg-black/25 flex items-center justify-center">
-                      <PlayCircle className="w-12 h-12 text-white drop-shadow-md group-hover:scale-110 transition-transform" />
+                    {vid.thumbnailUrl && !failedThumbnails[vid.id] ? (
+                      <button
+                        type="button"
+                        onClick={() => setPlayingVideo(vid)}
+                        className="relative aspect-video w-full bg-[#F1F5F9] overflow-hidden group text-left"
+                      >
+                        <img
+                          src={vid.thumbnailUrl}
+                          alt={title}
+                          referrerPolicy="no-referrer"
+                          onError={() => setFailedThumbnails((prev) => ({ ...prev, [vid.id]: true }))}
+                          className="w-full h-full object-cover opacity-90 group-hover:scale-[1.02] transition-transform duration-200"
+                        />
+                        <div className="absolute inset-0 bg-[#001631]/40 flex items-center justify-center">
+                          <PlayCircle className="w-12 h-12 text-[#EDA100] bg-[#001631]/90 rounded-full p-1" />
+                        </div>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setPlayingVideo(vid)}
+                        className="w-full px-5 py-4 bg-[#F1F5F9] border-b border-slate-200 flex items-center justify-between gap-3 group text-left hover:bg-[#F8FAFC] transition-colors"
+                      >
+                        <span className="inline-flex items-center gap-2.5 text-sm font-semibold text-[#002F56]">
+                          <PlayCircle className="w-6 h-6 shrink-0 text-[#002F56]" />
+                          <span>{localizeVideoCategory(vid.category, language)}</span>
+                        </span>
+                        <span className="text-xs font-mono-num text-[#475569]">{vid.publishedAt}</span>
+                      </button>
+                    )}
+                    <div className="p-5 flex-1 flex flex-col">
+                      <div className="flex items-center justify-between text-xs text-[#A16207] font-medium mb-1.5">
+                        <span>{localizeVideoCategory(vid.category, language)}</span>
+                        <span className="font-mono-num text-[#475569]">{vid.publishedAt}</span>
+                      </div>
+                      <h4 className="text-base font-semibold text-[#002F56] mb-2">{title}</h4>
+                      <p className="text-sm text-[#475569] line-clamp-2 flex-1">{desc}</p>
                     </div>
-                  </button>
-                  <div className="p-5 flex-1 flex flex-col">
-                    <div className="flex items-center justify-between text-xs text-[#0284C7] font-medium mb-1.5">
-                      <span>{localizeVideoCategory(vid.category, language)}</span>
-                      <span className="font-mono-num text-[#5B7063]">{vid.publishedAt}</span>
-                    </div>
-                    <h3 className="text-base font-semibold text-[#112419] mb-2">{title}</h3>
-                    <p className="text-sm text-[#4C6255] line-clamp-2 flex-1">{desc}</p>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
-      {/* Healthcare News Grid */}
       {filteredNews.length > 0 && (
-        <div className="space-y-4 pt-4">
-          <div className="flex items-center gap-2 text-lg font-semibold text-[#112419]">
-            <Newspaper className="w-5 h-5 text-[#0284C7]" />
-            <span>{copy.newsHeading}</span>
-          </div>
+        <div className="space-y-4 pt-2">
+          <h3 className="text-lg font-semibold text-[#002F56]">{copy.newsHeading}</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredNews.map((post) => {
               const title = getStrictText(post.title, language, true);
@@ -251,19 +261,20 @@ export function NewsVideosSection({
               return (
                 <article
                   key={post.id}
-                  className="bg-white border border-[#DCE6DF] rounded-xl overflow-hidden flex flex-col"
+                  className="bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col hover:border-[#002F56]/40 hover:shadow-md transition-all"
                 >
-                  {post.imageUrl && (
+                  {post.imageUrl && !failedThumbnails[post.id] && (
                     <img
                       src={post.imageUrl}
                       alt={title}
                       referrerPolicy="no-referrer"
-                      className="w-full h-44 object-cover bg-[#F3F6F4]"
+                      onError={() => setFailedThumbnails((prev) => ({ ...prev, [post.id]: true }))}
+                      className="w-full h-44 object-cover bg-[#F1F5F9] border-b border-slate-200"
                     />
                   )}
                   <div className="p-5 flex-1 flex flex-col">
-                    <div className="flex items-center justify-between text-xs text-[#4C6255] mb-1.5">
-                      <span className="font-semibold text-[#14532D]">
+                    <div className="flex items-center justify-between text-xs text-[#475569] mb-2">
+                      <span className="font-medium text-[#A16207]">
                         {localizeNewsCategory(post.category, language)}
                       </span>
                       <span className="inline-flex items-center gap-1 font-mono-num">
@@ -271,12 +282,12 @@ export function NewsVideosSection({
                         {post.publishedAt}
                       </span>
                     </div>
-                    <h3 className="text-base font-semibold text-[#112419] mb-2">{title}</h3>
-                    <p className="text-sm text-[#4C6255] line-clamp-3 flex-1 mb-4">{summary}</p>
+                    <h4 className="text-base font-semibold text-[#002F56] mb-2">{title}</h4>
+                    <p className="text-sm text-[#475569] line-clamp-3 flex-1 mb-4">{summary}</p>
                     <button
                       type="button"
                       onClick={() => setReadingPost(post)}
-                      className="text-xs font-semibold text-[#0284C7] hover:underline self-start"
+                      className="text-xs font-semibold text-[#A16207] hover:text-[#00447B] self-start"
                     >
                       {copy.readMore}
                     </button>
@@ -288,24 +299,23 @@ export function NewsVideosSection({
         </div>
       )}
 
-      {/* Video Player Modal */}
       {playingVideo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="bg-white rounded-xl max-w-3xl w-full overflow-hidden shadow-2xl">
-            <div className="px-5 py-3 border-b border-[#DCE6DF] flex items-center justify-between">
-              <h3 className="font-semibold text-[#112419] text-sm sm:text-base">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#001631]/75 backdrop-blur-xs p-4">
+          <div className="bg-[#001631] rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl border border-white/15">
+            <div className="px-5 py-3.5 border-b border-white/15 flex items-center justify-between bg-[#002F56]">
+              <h3 className="font-semibold text-white text-sm sm:text-base">
                 {getStrictText(playingVideo.title, language, true)}
               </h3>
               <button
                 type="button"
                 onClick={() => setPlayingVideo(null)}
-                className="p-1.5 rounded-lg hover:bg-[#F3F6F4]"
+                className="p-1.5 rounded-full hover:bg-white/10 text-slate-200 hover:text-white"
                 aria-label={t.closeLabel}
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="aspect-video bg-black">
+            <div className="aspect-video bg-[#001631]">
               {activePlayer?.kind === 'video' ? (
                 <video src={activePlayer.src} controls autoPlay className="w-full h-full" />
               ) : activePlayer?.kind === 'iframe' ? (
@@ -318,12 +328,12 @@ export function NewsVideosSection({
                 />
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center text-white p-6 text-center space-y-3">
-                  <p className="text-sm">{copy.externalLabel}</p>
+                  <p className="text-sm text-slate-200">{copy.externalLabel}</p>
                   <a
                     href={playingVideo.videoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                    className="px-5 py-2.5 rounded-full bg-[#EDA100] text-[#001631] text-xs font-semibold hover:bg-[#FCD34D]"
                   >
                     {copy.openLink}
                   </a>
@@ -334,23 +344,23 @@ export function NewsVideosSection({
         </div>
       )}
 
-      {/* News Article Modal */}
       {readingPost && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
-          <div className="bg-white rounded-xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 space-y-4">
-            <div className="flex items-start justify-between border-b border-[#E6EDE8] pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#001631]/65 backdrop-blur-xs p-4">
+          <div className="bg-white text-[#002F56] rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 space-y-4 border border-slate-200 shadow-2xl">
+            <div className="flex items-start justify-between border-b border-slate-200 pb-3">
               <div>
-                <div className="text-xs font-semibold text-[#0284C7] mb-1">
-                  {localizeNewsCategory(readingPost.category, language)} · {readingPost.publishedAt}
+                <div className="text-xs font-semibold text-[#A16207] mb-1">
+                  {localizeNewsCategory(readingPost.category, language)} ·{' '}
+                  <span className="font-mono-num">{readingPost.publishedAt}</span>
                 </div>
-                <h3 className="text-xl font-semibold text-[#112419]">
+                <h3 className="text-xl font-semibold text-[#002F56]">
                   {getStrictText(readingPost.title, language, true)}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setReadingPost(null)}
-                className="p-1.5 rounded-lg hover:bg-[#F3F6F4]"
+                className="p-1.5 rounded-full hover:bg-[#F1F5F9] text-[#475569] hover:text-[#002F56]"
                 aria-label={t.closeLabel}
               >
                 <X className="w-5 h-5" />
@@ -361,10 +371,10 @@ export function NewsVideosSection({
                 src={readingPost.imageUrl}
                 alt={getStrictText(readingPost.title, language, true)}
                 referrerPolicy="no-referrer"
-                className="w-full h-56 object-cover rounded-lg bg-[#F3F6F4]"
+                className="w-full h-56 object-cover rounded-xl bg-[#F1F5F9]"
               />
             )}
-            <p className="text-sm sm:text-base text-[#364A3E] leading-relaxed whitespace-pre-line">
+            <p className="text-sm sm:text-base text-[#475569] leading-relaxed whitespace-pre-line">
               {getStrictText(readingPost.content, language)}
             </p>
           </div>

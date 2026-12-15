@@ -97,6 +97,9 @@ const COPY: Record<
   },
 };
 
+const inputCls =
+  'w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]';
+
 export function InquiryContactSection({
   siteContent,
   products,
@@ -155,45 +158,45 @@ export function InquiryContactSection({
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      <div className="lg:col-span-5 space-y-6">
-        <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-5">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start text-[#0F172A]">
+      <div className="lg:col-span-5 space-y-5">
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4 shadow-xs">
           <div>
-            <h3 className="text-xl font-semibold text-[#112419]">{siteContent.directorName}</h3>
-            <p className="text-sm text-[#0284C7] font-medium">
+            <h3 className="text-xl font-semibold text-[#002F56]">{siteContent.directorName}</h3>
+            <p className="text-sm text-[#A16207] font-medium mt-0.5">
               {getStrictText(siteContent.directorRole, language, true)}
             </p>
           </div>
 
-          <div className="space-y-3 text-sm text-[#364A3E]">
+          <div className="space-y-2.5 text-sm text-[#475569]">
             <div className="flex items-start gap-3">
-              <MapPin className="w-4 h-4 text-[#14532D] shrink-0 mt-1" />
+              <MapPin className="w-4 h-4 text-[#002F56] shrink-0 mt-1" />
               <span>{getStrictText(siteContent.headOfficeAddress, language)}</span>
             </div>
             <div className="flex items-center gap-3">
-              <Phone className="w-4 h-4 text-[#14532D] shrink-0" />
-              <a href={`tel:${siteContent.phone.replace(/\s+/g, '')}`} className="font-mono-num hover:underline">
+              <Phone className="w-4 h-4 text-[#002F56] shrink-0" />
+              <a href={`tel:${siteContent.phone.replace(/\s+/g, '')}`} className="font-mono-num hover:underline text-[#002F56] font-medium">
                 {siteContent.phone}
               </a>
             </div>
             <div className="flex items-center gap-3">
-              <Mail className="w-4 h-4 text-[#14532D] shrink-0" />
-              <a href={`mailto:${siteContent.email}`} className="hover:underline">
+              <Mail className="w-4 h-4 text-[#002F56] shrink-0" />
+              <a href={`mailto:${siteContent.email}`} className="hover:underline text-[#002F56] font-medium">
                 {siteContent.email}
               </a>
             </div>
             {siteContent.openingHours && (
-              <div className="pt-2 border-t border-[#E6EDE8] text-xs text-[#4C6255]">
-                <strong className="text-[#112419]">{copy.openingHours}:</strong>{' '}
+              <div className="pt-3 border-t border-slate-200 text-xs text-[#475569]">
+                <strong className="text-[#002F56]">{copy.openingHours}:</strong>{' '}
                 {localizeOpeningHours(siteContent.openingHours, language)}
               </div>
             )}
           </div>
 
-          <div className="flex flex-wrap gap-3 pt-2">
+          <div className="flex flex-wrap gap-2 pt-1">
             <a
               href={`tel:${siteContent.phone.replace(/\s+/g, '')}`}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#14532D] text-white text-xs font-semibold hover:bg-[#0F3F22]"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#002F56] text-white text-xs font-semibold hover:bg-[#00447B] whitespace-nowrap transition-colors"
             >
               <Phone className="w-3.5 h-3.5" />
               <span>{t.callUs}</span>
@@ -202,15 +205,15 @@ export function InquiryContactSection({
               href={buildWhatsAppUrl(siteContent.whatsapp, t.consultationGreeting)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#14532D] text-[#14532D] text-xs font-semibold hover:bg-[#ECF2EE]"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-slate-200 bg-[#F8FAFC] text-[#002F56] text-xs font-semibold hover:border-[#002F56] whitespace-nowrap transition-colors"
             >
-              <MessageCircle className="w-3.5 h-3.5" />
+              <MessageCircle className="w-3.5 h-3.5 text-[#A16207]" />
               <span>{t.whatsappUs}</span>
             </a>
             <button
               type="button"
               onClick={() => setCategory('health_inquiry')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#CBD8CE] text-[#112419] text-xs font-medium hover:bg-[#F3F6F4]"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-slate-200 bg-[#F8FAFC] text-[#002F56] text-xs font-medium hover:border-[#002F56] whitespace-nowrap transition-colors"
             >
               <span>{t.requestConsultation}</span>
             </button>
@@ -218,16 +221,16 @@ export function InquiryContactSection({
         </div>
       </div>
 
-      <div className="lg:col-span-7 bg-white border border-[#DCE6DF] rounded-xl p-6 sm:p-8">
+      <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs">
         {submitted ? (
           <div className="py-8 text-center space-y-3">
-            <CheckCircle2 className="w-10 h-10 text-[#14532D] mx-auto" />
-            <h4 className="text-lg font-semibold text-[#112419]">{copy.receivedTitle}</h4>
-            <p className="text-sm text-[#4C6255] max-w-md mx-auto">{copy.receivedDesc}</p>
+            <CheckCircle2 className="w-10 h-10 text-[#002F56] mx-auto" />
+            <h4 className="text-lg font-semibold text-[#002F56]">{copy.receivedTitle}</h4>
+            <p className="text-sm text-[#475569] max-w-md mx-auto">{copy.receivedDesc}</p>
             <button
               type="button"
               onClick={() => setSubmitted(false)}
-              className="px-4 py-2 rounded-lg border border-[#CBD8CE] text-xs font-semibold text-[#112419]"
+              className="px-5 py-2.5 rounded-full border border-slate-200 bg-[#F8FAFC] text-xs font-semibold text-[#002F56] hover:border-[#002F56]"
             >
               {copy.sendAnother}
             </button>
@@ -243,48 +246,48 @@ export function InquiryContactSection({
               autoComplete="off"
             />
             {error && (
-              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800">
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">
                 {error}
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-xs font-medium text-[#4C6255] mb-1">{t.fullName} *</label>
+                <label className="block text-xs font-medium text-[#475569] mb-1">{t.fullName} *</label>
                 <input
                   required
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                  className={inputCls}
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4C6255] mb-1">{t.phone} *</label>
+                <label className="block text-xs font-medium text-[#475569] mb-1">{t.phone} *</label>
                 <input
                   required
                   type="tel"
                   placeholder="+250 78..."
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                  className={inputCls}
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4C6255] mb-1">{t.emailOptional}</label>
+                <label className="block text-xs font-medium text-[#475569] mb-1">{t.emailOptional}</label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                  className={inputCls}
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4C6255] mb-1">{copy.categoryLabel}</label>
+                <label className="block text-xs font-medium text-[#475569] mb-1">{copy.categoryLabel}</label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as Inquiry['category'])}
-                  className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm bg-white"
+                  className={inputCls}
                 >
                   {INQUIRY_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -294,13 +297,13 @@ export function InquiryContactSection({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                <label className="block text-xs font-medium text-[#475569] mb-1">
                   {copy.relatedProductLabel}
                 </label>
                 <select
                   value={productId}
                   onChange={(e) => setProductId(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm bg-white"
+                  className={inputCls}
                 >
                   <option value="">{copy.noProductOption}</option>
                   {products.map((p) => (
@@ -311,13 +314,13 @@ export function InquiryContactSection({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                <label className="block text-xs font-medium text-[#475569] mb-1">
                   {copy.preferredRespLabel}
                 </label>
                 <select
                   value={preferredResponse}
                   onChange={(e) => setPreferredResponse(e.target.value as any)}
-                  className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm bg-white"
+                  className={inputCls}
                 >
                   <option value="whatsapp">{localizeContactMethod('whatsapp', language)}</option>
                   <option value="phone">{localizeContactMethod('phone', language)}</option>
@@ -327,32 +330,32 @@ export function InquiryContactSection({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#4C6255] mb-1">{copy.subjectLabel}</label>
+              <label className="block text-xs font-medium text-[#475569] mb-1">{copy.subjectLabel}</label>
               <input
                 type="text"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder={copy.subjectPlaceholder}
-                className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                className={inputCls}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#4C6255] mb-1">{copy.messageLabel}</label>
+              <label className="block text-xs font-medium text-[#475569] mb-1">{copy.messageLabel}</label>
               <textarea
                 required
-                rows={4}
+                rows={3}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder={copy.messagePlaceholder}
-                className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                className={inputCls}
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="px-5 py-2.5 rounded-lg bg-[#14532D] text-white text-sm font-semibold hover:bg-[#0F3F22] disabled:opacity-50"
+              className="px-6 py-2.5 rounded-full bg-[#EDA100] text-[#001631] text-sm font-semibold hover:bg-[#FCD34D] disabled:opacity-50 transition-colors"
             >
               {submitting ? copy.sending : t.sendInquiry}
             </button>

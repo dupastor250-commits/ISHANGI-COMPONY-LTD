@@ -12,7 +12,7 @@ export function BrandMark({ size = 40, className = '' }: BrandMarkProps) {
     return (
       <div
         aria-label="ISHANGI COMPANY LTD official logo"
-        className={`rounded-full bg-[#14532D] text-white font-bold flex items-center justify-center shrink-0 ${className}`}
+        className={`rounded-full bg-[#002F56] text-[#fcd34d] border border-[#eda100]/40 font-bold flex items-center justify-center shrink-0 ${className}`}
         style={{ width: size, height: size, fontSize: Math.max(12, Math.round(size * 0.36)) }}
       >
         IS
@@ -28,7 +28,7 @@ export function BrandMark({ size = 40, className = '' }: BrandMarkProps) {
       height={size}
       referrerPolicy="no-referrer"
       onError={() => setImgError(true)}
-      className={`rounded-full object-cover bg-white border border-[#DCE6DF] shrink-0 ${className}`}
+      className={`rounded-full object-cover bg-white border border-slate-200 shrink-0 ${className}`}
       style={{ width: size, height: size }}
     />
   );

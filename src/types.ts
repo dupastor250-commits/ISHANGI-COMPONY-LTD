@@ -2,6 +2,7 @@ export type Language = 'rw' | 'en' | 'fr';
 export type Currency = 'RWF' | 'USD' | 'EUR';
 export type CustomerType = 'retail' | 'wholesale' | 'distributor' | 'pharmacy' | 'individual';
 export type OrderType = 'retail' | 'wholesale' | 'distributor_inquiry' | 'consultation_request';
+export type PaymentMethod = 'mtn_momo' | 'airtel_money' | 'cash_on_delivery' | 'bank_transfer';
 export type OrderStatus =
   | 'Pending'
   | 'Confirmed'
@@ -17,8 +18,11 @@ export type OrderStatus =
 export type AdminRole =
   | 'Super Administrator'
   | 'Administrator'
-  | 'Staff'
   | 'Doctor'
+  | 'Pharmacist'
+  | 'Trainer'
+  | 'Media Manager'
+  | 'Staff'
   | 'Branch Manager'
   | 'Sales Staff'
   | 'Inventory Manager'
@@ -64,6 +68,7 @@ export interface Product {
   featured: boolean;
   available: boolean;
   lowStockThreshold: number;
+  requiresPrescription?: boolean;
   isDemoEntry: boolean;
   createdAt: string;
   updatedAt: string;
@@ -152,6 +157,7 @@ export interface Order {
   sector: string;
   deliveryLocation: string;
   fulfillmentMethod?: 'delivery' | 'pickup';
+  paymentMethod?: PaymentMethod;
   customerType: CustomerType;
   orderType: OrderType;
   preferredContact: 'phone' | 'whatsapp' | 'email';
@@ -162,6 +168,15 @@ export interface Order {
   totalAmountRwf: number;
   status: OrderStatus;
   paymentStatus?: 'unpaid' | 'pending' | 'paid';
+  prescriptionVerified?: boolean;
+  prescriptionVerifiedBy?: string;
+  prescriptionVerifiedAt?: string;
+  prescriptionInfo?: {
+    prescriberName: string;
+    clinicName: string;
+    referenceCode: string;
+    slipImageUrl?: string;
+  };
   notes: string;
   adminNotes: string;
   createdAt: string;
@@ -206,6 +221,148 @@ export interface Appointment {
   updatedAt: string;
 }
 
+export type TargetSite = 'company' | 'group' | 'both';
+
+export interface Promotion {
+  id: string;
+  title: LocalizedText;
+  description: LocalizedText;
+  discountText: string;
+  startDate: string;
+  endDate: string;
+  relatedProductId: string | null;
+  relatedService: string;
+  announcedBy: string;
+  imageUrl: string;
+  targetSite?: TargetSite;
+  status: 'active' | 'upcoming' | 'ended' | 'draft';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type TrainingTrackKey = 'soap_making' | 'mushroom_cultivation' | 'juice_making';
+
+export interface TrainingProgram {
+  id: string;
+  key: TrainingTrackKey;
+  title: LocalizedText;
+  shortSummary: LocalizedText;
+  description: LocalizedText;
+  benefits: LocalizedText;
+  trainingProcess: LocalizedText;
+  requirements: LocalizedText;
+  announcement: LocalizedText;
+  durationText: string;
+  images: string[];
+  status: 'active' | 'draft';
+  updatedAt: string;
+}
+
+export interface TrainingSchedule {
+  id: string;
+  programKey: TrainingTrackKey | 'all_programs';
+  title: LocalizedText;
+  startDate: string;
+  endDate: string;
+  location: string;
+  trainerName: string;
+  announcement: LocalizedText;
+  capacity: number | null;
+  status: 'upcoming' | 'ongoing' | 'completed' | 'cancelled';
+  createdAt: string;
+}
+
+export interface TrainingRegistration {
+  id: string;
+  registrationCode: string;
+  fullName: string;
+  phone: string;
+  email: string;
+  district: string;
+  sector: string;
+  nationalId: string;
+  feeRwf: number;
+  paymentMethod: 'mtn_momo' | 'airtel_money' | 'cash' | 'bank_transfer';
+  paymentStatus: 'pending' | 'paid' | 'waived';
+  paymentReference: string;
+  soapCompleted: boolean;
+  mushroomCompleted: boolean;
+  juiceCompleted: boolean;
+  soapCompletedAt: string | null;
+  mushroomCompletedAt: string | null;
+  juiceCompletedAt: string | null;
+  certificateId: string | null;
+  certificateNumber: string | null;
+  trainerNotes: string;
+  status: 'registered' | 'in_training' | 'completed' | 'cancelled';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CertificateRecord {
+  id: string;
+  certificateNumber: string;
+  registrationId: string;
+  participantName: string;
+  phone: string;
+  email: string;
+  district: string;
+  completedPrograms: TrainingTrackKey[];
+  issuedAt: string;
+  issuedBy: string;
+  status: 'valid' | 'revoked';
+  revokedReason: string;
+}
+
+export interface GroupMediaProgram {
+  id: string;
+  kind: 'radio' | 'tv' | 'interview' | 'recorded';
+  title: LocalizedText;
+  description: LocalizedText;
+  hostName: string;
+  scheduleDayTime: string;
+  streamOrVideoUrl: string;
+  thumbnailUrl: string;
+  isLive: boolean;
+  status: 'published' | 'draft';
+  publishedAt: string;
+  createdAt: string;
+}
+
+export interface GroupActivityItem {
+  id: string;
+  section: 'entertainment' | 'sports' | 'talent_show' | 'film' | 'outreach';
+  title: LocalizedText;
+  description: LocalizedText;
+  eventDate: string;
+  location: string;
+  statusLabel: 'upcoming' | 'past' | 'ongoing' | 'released';
+  matchTeams: string;
+  matchScore: string;
+  participantsInfo: string;
+  winnerInfo: string;
+  castInfo: string;
+  beneficiariesInfo: string;
+  impactSummary: LocalizedText;
+  imageUrl: string;
+  videoUrl: string;
+  publishedStatus: 'published' | 'draft';
+  createdAt: string;
+}
+
+export interface GalleryItem {
+  id: string;
+  category: 'entertainment' | 'football' | 'talent_shows' | 'films' | 'outreach' | 'events' | 'other';
+  mediaType: 'photo' | 'video';
+  title: LocalizedText;
+  caption: LocalizedText;
+  mediaUrl: string;
+  thumbnailUrl: string;
+  eventDate: string;
+  status: 'published' | 'draft';
+  createdAt: string;
+}
+
 export interface WholesalePartner {
   id: string;
   businessName: string;
@@ -243,6 +400,7 @@ export interface VideoItem {
   videoUrl: string;
   thumbnailUrl: string;
   featured: boolean;
+  targetSite?: TargetSite;
   status: 'published' | 'draft';
   publishedAt: string;
   createdAt: string;
@@ -255,6 +413,7 @@ export interface NewsPost {
   content: LocalizedText;
   category: string;
   imageUrl: string;
+  targetSite?: TargetSite;
   status: 'published' | 'draft';
   publishedAt: string;
   createdAt: string;
@@ -266,7 +425,15 @@ export interface Inquiry {
   phone: string;
   email: string;
   subject?: string;
-  category: 'product_question' | 'health_inquiry' | 'wholesale' | 'distributor' | 'complaint' | 'general';
+  category:
+    | 'product_question'
+    | 'health_inquiry'
+    | 'wholesale'
+    | 'distributor'
+    | 'complaint'
+    | 'general'
+    | 'training'
+    | 'ishangi_group';
   preferredResponse: 'phone' | 'whatsapp' | 'email';
   productId: string | null;
   message: string;
@@ -310,6 +477,7 @@ export interface SiteContent {
   aboutMission: LocalizedText;
   aboutVision: LocalizedText;
   aboutValues: LocalizedText;
+  aboutObjectives?: LocalizedText;
   qualityCommitment: LocalizedText;
   herbalApproach: LocalizedText;
   distributionNetwork: LocalizedText;
@@ -336,6 +504,23 @@ export interface SiteContent {
     returns: LocalizedText;
     medicalDisclaimer: LocalizedText;
   };
+  // ISHANGI GROUP subsidiary content & media settings
+  groupIntro?: LocalizedText;
+  groupHistory?: LocalizedText;
+  groupMission?: LocalizedText;
+  groupVision?: LocalizedText;
+  groupObjectives?: LocalizedText;
+  groupImpact?: LocalizedText;
+  radioStreamUrl?: string;
+  radioShowTitle?: string;
+  tvStreamUrl?: string;
+  tvShowTitle?: string;
+  trainingRegistrationFeeRwf?: number;
+  // Interconnected Two-Website Domain & Visibility Configuration
+  companyDomain?: string;
+  groupDomain?: string;
+  useExternalDomainLinks?: boolean;
+  announcementTarget?: TargetSite;
 }
 
 export interface AdminUser {
@@ -393,6 +578,14 @@ export interface StoreData {
   orders: Order[];
   doctors: Doctor[];
   appointments: Appointment[];
+  promotions: Promotion[];
+  trainingPrograms: TrainingProgram[];
+  trainingSchedules: TrainingSchedule[];
+  trainingRegistrations: TrainingRegistration[];
+  certificates: CertificateRecord[];
+  groupMediaPrograms: GroupMediaProgram[];
+  groupActivities: GroupActivityItem[];
+  galleryItems: GalleryItem[];
   wholesalePartners: WholesalePartner[];
   videos: VideoItem[];
   news: NewsPost[];

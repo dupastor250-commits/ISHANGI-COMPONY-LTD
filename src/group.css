@@ -1,0 +1,66 @@
+.ishangi-group-root {
+  --ig-navy-950: #001631;
+  --ig-navy-900: #002F56;
+  --ig-navy-800: #00447B;
+  --ig-navy-700: #0f172a;
+  --ig-g: #002F56;
+  --ig-gd: #001631;
+  --ig-gl: #00447B;
+  --ig-gold: #eda100;
+  --ig-gold-bright: #fcd34d;
+  --ig-bg: #f8fafc;
+  --ig-pa: #ffffff;
+  --ig-pa-elevated: #f1f5f9;
+  --ig-ink: #0f172a;
+  --ig-mu: #475569;
+  --ig-ln: #e2e8f0;
+  --ig-em: #eda100;
+  --ig-em-ink: #001631;
+  --ig-gr: #002F56;
+  --ig-font-display: 'Fraunces', Georgia, serif;
+  --ig-font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --ig-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  background-color: var(--ig-bg);
+  color: var(--ig-ink);
+  font-family: var(--ig-font-sans);
+}
+
+.ishangi-group-root h1,
+.ishangi-group-root h2,
+.ishangi-group-root h3,
+.ishangi-group-root h4,
+.ishangi-group-root .font-group-display {
+  font-family: var(--ig-font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.ishangi-group-root .font-mono-num {
+  font-family: var(--ig-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ishangi-group-root :focus-visible {
+  outline: 2px solid #002F56;
+  outline-offset: 2px;
+}
+
+.group-hero-gradient {
+  background: linear-gradient(135deg, #001631 0%, #002F56 60%, #00447B 100%);
+  color: #ffffff;
+}
+
+.group-surface-hover {
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.group-nav-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.group-nav-scroll::-webkit-scrollbar {
+  display: none;
+}

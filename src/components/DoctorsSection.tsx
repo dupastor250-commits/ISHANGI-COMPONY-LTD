@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
@@ -47,11 +47,13 @@ const COPY: Record<
     prefTimeLabel: string;
     concernLabel: string;
     submitApt: string;
+    searchDoctorsPlaceholder: string;
+    allSpecialties: string;
   }
 > = {
   rw: {
     viewAll: 'Reba abaganga bose →',
-    emptyList: 'Amakuru y’abaganga arimo kuvugururwa n’ubuyobozi.',
+    emptyList: 'Nta muganga uhuye n’ibyo ushakisha.',
     freeConsult: 'Ku buntu',
     refLabel: 'Nimero',
     doctorLabel: 'Muganga',
@@ -65,10 +67,12 @@ const COPY: Record<
     prefTimeLabel: 'Isaha wifuza *',
     concernLabel: 'Sobanura ikibazo cy’ubuzima ufite',
     submitApt: 'Ohereza Gahunda ya Muganga',
+    searchDoctorsPlaceholder: 'Shakisha izina rya muganga cyangwa ubumenyi bwe...',
+    allSpecialties: 'Inzobere Zose',
   },
   en: {
     viewAll: 'View all doctors →',
-    emptyList: 'Doctor profiles are being updated by administration.',
+    emptyList: 'No doctors match your current search criteria.',
     freeConsult: 'Free Consultation',
     refLabel: 'Reference',
     doctorLabel: 'Doctor',
@@ -82,10 +86,12 @@ const COPY: Record<
     prefTimeLabel: 'Preferred Time *',
     concernLabel: 'Health Concern / Notes',
     submitApt: 'Submit Appointment Request',
+    searchDoctorsPlaceholder: 'Search doctor by name or medical specialty...',
+    allSpecialties: 'All Specialties',
   },
   fr: {
     viewAll: 'Voir tous les médecins →',
-    emptyList: 'Les profils médicaux sont en cours de mise à jour par l’administration.',
+    emptyList: 'Aucun médecin ne correspond à votre recherche.',
     freeConsult: 'Consultation gratuite',
     refLabel: 'Référence',
     doctorLabel: 'Médecin',
@@ -99,6 +105,8 @@ const COPY: Record<
     prefTimeLabel: 'Heure souhaitée *',
     concernLabel: 'Motif médical / Notes',
     submitApt: 'Envoyer la Demande',
+    searchDoctorsPlaceholder: 'Rechercher un médecin par nom ou spécialité...',
+    allSpecialties: 'Toutes Spécialités',
   },
 };
 
@@ -111,6 +119,10 @@ export function DoctorsSection({
 }: DoctorsSectionProps) {
   const t = TRANSLATIONS[language];
   const copy = COPY[language];
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedSpecialty, setSelectedSpecialty] = useState('');
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+
   const [bookingDoctor, setBookingDoctor] = useState<Doctor | null>(null);
   const [serviceName, setServiceName] = useState('Medical Consultation');
   const [preferredDate, setPreferredDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -129,7 +141,29 @@ export function DoctorsSection({
   const [trackError, setTrackError] = useState('');
   const [trackBusy, setTrackBusy] = useState(false);
 
-  const visibleDoctors = embedded ? doctors.slice(0, 3) : doctors;
+  const specialtyOptions = useMemo(() => {
+    const set = new Set<string>();
+    doctors.forEach((d) => {
+      const s = getStrictText(d.specialty, language, true);
+      if (s) set.add(s);
+    });
+    return Array.from(set);
+  }, [doctors, language]);
+
+  const filteredDoctors = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return doctors.filter((doc) => {
+      const sp = getStrictText(doc.specialty, language, true);
+      if (selectedSpecialty && sp !== selectedSpecialty) return false;
+      if (q) {
+        const hay = `${doc.fullName} ${sp} ${doc.qualifications || ''} ${getStrictText(doc.bio, language)}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [doctors, searchQuery, selectedSpecialty, language]);
+
+  const visibleDoctors = embedded ? filteredDoctors.slice(0, 3) : filteredDoctors;
 
   const openBooking = (doctor: Doctor) => {
     setBookingDoctor(doctor);
@@ -183,26 +217,60 @@ export function DoctorsSection({
     }
   };
 
+  const inputCls =
+    'w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]';
+
   return (
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl sm:text-3xl font-semibold text-[#112419]">{t.doctorsTitle}</h2>
-          <p className="text-sm sm:text-base text-[#4C6255] mt-2 max-w-2xl">{t.doctorsSubtitle}</p>
+          <h2 className="text-3xl sm:text-4xl font-semibold text-[#002F56]" style={{ textWrap: 'balance' }}>
+            {t.doctorsTitle}
+          </h2>
+          <p className="text-sm sm:text-base text-[#475569] mt-2 max-w-2xl">{t.doctorsSubtitle}</p>
         </div>
         {embedded && onOpenFullDoctors && (
           <button
             type="button"
             onClick={onOpenFullDoctors}
-            className="text-sm font-semibold text-[#0284C7] hover:text-[#14532D] transition-colors self-start md:self-auto"
+            className="text-sm font-semibold text-[#A16207] hover:text-[#00447B] transition-colors self-start md:self-auto"
           >
             {copy.viewAll}
           </button>
         )}
       </div>
 
+      {!embedded && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-3 shadow-md">
+          <div className="md:col-span-7 relative">
+            <Search className="w-4 h-4 text-[#475569] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={copy.searchDoctorsPlaceholder}
+              className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-sm text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+            />
+          </div>
+          <div className="md:col-span-5">
+            <select
+              value={selectedSpecialty}
+              onChange={(e) => setSelectedSpecialty(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-sm text-[#002F56] focus:outline-none focus:border-[#002F56]"
+            >
+              <option value="">{copy.allSpecialties}</option>
+              {specialtyOptions.map((sp) => (
+                <option key={sp} value={sp}>
+                  {sp}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      )}
+
       {visibleDoctors.length === 0 ? (
-        <div className="bg-white border border-[#DCE6DF] rounded-xl p-10 text-center text-sm text-[#4C6255]">
+        <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-sm text-[#475569]">
           {copy.emptyList}
         </div>
       ) : (
@@ -213,44 +281,47 @@ export function DoctorsSection({
             return (
               <article
                 key={doc.id}
-                className="bg-white border border-[#DCE6DF] rounded-xl overflow-hidden flex flex-col shadow-xs hover:shadow-md transition-shadow"
+                className="bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#002F56]/40 hover:shadow-xl"
               >
-                <div className="p-6 flex items-start gap-4 border-b border-[#E6EDE8] bg-[#FAFBF9]">
-                  <img
-                    src={doc.photoUrl}
-                    alt={doc.fullName}
-                    referrerPolicy="no-referrer"
-                    className="w-16 h-16 rounded-xl object-cover border border-[#DCE6DF] bg-white shrink-0"
-                  />
+                <div className="p-5 flex items-start gap-4 border-b border-slate-200 bg-[#F1F5F9]">
+                  {doc.photoUrl && !failedImages[doc.id] && (
+                    <img
+                      src={doc.photoUrl}
+                      alt={doc.fullName}
+                      referrerPolicy="no-referrer"
+                      onError={() => setFailedImages((prev) => ({ ...prev, [doc.id]: true }))}
+                      className="w-16 h-16 rounded-2xl object-cover border border-slate-200 bg-[#F8FAFC] shrink-0"
+                    />
+                  )}
                   <div className="min-w-0">
-                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0284C7] mb-1">
-                      <Stethoscope className="w-3.5 h-3.5" />
+                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#A16207] mb-1">
+                      <Stethoscope className="w-3.5 h-3.5 text-[#002F56]" />
                       <span>{specialty}</span>
                     </div>
-                    <h3 className="text-lg font-semibold text-[#112419] leading-snug">{doc.fullName}</h3>
+                    <h3 className="text-lg font-semibold text-[#002F56] leading-snug">{doc.fullName}</h3>
                     {doc.qualifications && (
-                      <p className="text-xs text-[#4C6255] mt-0.5">{doc.qualifications}</p>
+                      <p className="text-xs text-[#475569] mt-0.5">{doc.qualifications}</p>
                     )}
                   </div>
                 </div>
 
-                <div className="p-6 flex-1 flex flex-col space-y-4">
-                  <p className="text-sm text-[#364A3E] leading-relaxed flex-1">{bio}</p>
+                <div className="p-5 flex-1 flex flex-col space-y-3">
+                  <p className="text-sm text-[#475569] leading-relaxed line-clamp-2 flex-1">{bio}</p>
 
                   {doc.services.length > 0 && (
-                    <div className="text-xs text-[#14532D] font-medium">
+                    <div className="text-xs text-[#A16207] font-medium">
                       {doc.services.map((srv) => localizeServiceName(srv, language)).join(' · ')}
                     </div>
                   )}
 
-                  <div className="pt-3 border-t border-[#E6EDE8] space-y-2 text-xs text-[#4C6255]">
+                  <div className="pt-3 border-t border-slate-200 space-y-2 text-xs text-[#475569]">
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-[#14532D]" />
+                        <Clock className="w-3.5 h-3.5 text-[#002F56]" />
                         <span>{localizeOpeningHours(doc.availability, language)}</span>
                       </span>
                       {doc.consultationFeeRwf !== null && (
-                        <span className="font-mono-num font-semibold text-[#112419]">
+                        <span className="font-mono-num font-semibold text-[#002F56]">
                           {doc.consultationFeeRwf === 0
                             ? copy.freeConsult
                             : formatMoney(doc.consultationFeeRwf, currency)}
@@ -258,8 +329,8 @@ export function DoctorsSection({
                       )}
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Phone className="w-3.5 h-3.5 text-[#0284C7]" />
-                      <a href={`tel:${doc.phone.replace(/\s+/g, '')}`} className="font-mono-num hover:underline">
+                      <Phone className="w-3.5 h-3.5 text-[#002F56]" />
+                      <a href={`tel:${doc.phone.replace(/\s+/g, '')}`} className="font-mono-num text-[#002F56] hover:text-[#00447B] hover:underline">
                         {doc.phone}
                       </a>
                     </div>
@@ -268,7 +339,7 @@ export function DoctorsSection({
                   <button
                     type="button"
                     onClick={() => openBooking(doc)}
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#14532D] text-white text-sm font-semibold hover:bg-[#0F3F22] transition-colors"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#EDA100] text-[#001631] text-sm font-semibold hover:bg-[#FCD34D] transition-colors"
                   >
                     <Calendar className="w-4 h-4" />
                     <span>{t.bookAppointment}</span>
@@ -280,58 +351,57 @@ export function DoctorsSection({
         </div>
       )}
 
-      {/* Track Appointment Status Box */}
       {!embedded && (
-        <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-4">
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-md">
           <div className="flex items-center gap-2">
-            <UserCheck className="w-5 h-5 text-[#0284C7]" />
-            <h3 className="text-lg font-semibold text-[#112419]">{t.trackAppointmentTitle}</h3>
+            <UserCheck className="w-5 h-5 text-[#002F56]" />
+            <h3 className="text-lg font-semibold text-[#002F56]">{t.trackAppointmentTitle}</h3>
           </div>
           <form onSubmit={handleTrackAppointment} className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#5B7063] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#475569] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={trackRef}
                 onChange={(e) => setTrackRef(e.target.value)}
                 placeholder={t.trackAppointmentPlaceholder}
-                className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-[#CBD8CE] text-sm"
+                className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-sm text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
               />
             </div>
             <button
               type="submit"
               disabled={trackBusy}
-              className="px-5 py-2.5 rounded-lg bg-[#0284C7] text-white text-sm font-semibold hover:bg-[#0369A1] disabled:opacity-50"
+              className="px-6 py-2.5 rounded-full bg-[#EDA100] text-[#001631] text-sm font-semibold hover:bg-[#FCD34D] disabled:opacity-50 transition-colors"
             >
               {trackBusy ? '...' : t.trackBtn}
             </button>
           </form>
 
           {trackError && (
-            <p className="text-sm text-[#991B1B] bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5">
               {trackError}
             </p>
           )}
 
           {trackResult && (
-            <div className="p-4 rounded-lg bg-[#F6F9F7] border border-[#DCE6DF] grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
+            <div className="p-4 rounded-xl bg-[#F1F5F9] border border-slate-200 grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
               <div>
-                <div className="text-xs text-[#4C6255]">{copy.refLabel}</div>
-                <div className="font-mono-num font-bold text-[#14532D]">{trackResult.referenceNumber}</div>
+                <div className="text-xs text-[#475569]">{copy.refLabel}</div>
+                <div className="font-mono-num font-bold text-[#002F56]">{trackResult.referenceNumber}</div>
               </div>
               <div>
-                <div className="text-xs text-[#4C6255]">{copy.doctorLabel}</div>
-                <div className="font-semibold text-[#112419]">{trackResult.doctorName}</div>
+                <div className="text-xs text-[#475569]">{copy.doctorLabel}</div>
+                <div className="font-semibold text-[#002F56]">{trackResult.doctorName}</div>
               </div>
               <div>
-                <div className="text-xs text-[#4C6255]">{copy.dateTimeLabel}</div>
-                <div className="font-mono-num text-[#112419]">
+                <div className="text-xs text-[#475569]">{copy.dateTimeLabel}</div>
+                <div className="font-mono-num text-[#002F56]">
                   {trackResult.preferredDate} · {trackResult.preferredTime}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-[#4C6255]">{copy.statusLabel}</div>
-                <div className="font-semibold text-[#0284C7]">
+                <div className="text-xs text-[#475569]">{copy.statusLabel}</div>
+                <div className="font-semibold text-[#002F56]">
                   {localizeAppointmentStatus(trackResult.status, language)}
                 </div>
               </div>
@@ -340,19 +410,18 @@ export function DoctorsSection({
         </div>
       )}
 
-      {/* Appointment Booking Modal */}
       {bookingDoctor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl border border-[#DCE6DF] max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl">
-            <div className="flex items-start justify-between border-b border-[#E6EDE8] pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#001631]/65 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl">
+            <div className="flex items-start justify-between border-b border-slate-200 pb-3">
               <div>
-                <h3 className="text-xl font-semibold text-[#112419]">{t.bookAppointment}</h3>
-                <p className="text-xs text-[#4C6255] mt-0.5">{bookingDoctor.fullName}</p>
+                <h3 className="text-xl font-semibold text-[#002F56]">{t.bookAppointment}</h3>
+                <p className="text-xs text-[#A16207] font-semibold mt-0.5">{bookingDoctor.fullName}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setBookingDoctor(null)}
-                className="p-1.5 rounded-lg hover:bg-[#F3F6F4]"
+                className="p-1.5 rounded-full hover:bg-[#F1F5F9] text-[#475569] hover:text-[#002F56]"
                 aria-label={t.closeLabel}
               >
                 <X className="w-5 h-5" />
@@ -361,20 +430,20 @@ export function DoctorsSection({
 
             {confirmedAppointment ? (
               <div className="space-y-4 py-2">
-                <div className="p-4 rounded-xl bg-[#ECF2EE] border border-[#BFD3C5] flex items-start gap-3">
-                  <CheckCircle2 className="w-6 h-6 text-[#14532D] shrink-0 mt-0.5" />
+                <div className="p-4 rounded-2xl bg-[#F1F5F9] border border-slate-200 flex items-start gap-3">
+                  <CheckCircle2 className="w-6 h-6 text-[#002F56] shrink-0 mt-0.5" />
                   <div>
-                    <div className="text-xs font-medium text-[#4C6255]">{copy.aptRefLabel}</div>
-                    <div className="text-xl font-bold font-mono-num text-[#14532D]">
+                    <div className="text-xs font-medium text-[#475569]">{copy.aptRefLabel}</div>
+                    <div className="text-xl font-bold font-mono-num text-[#002F56]">
                       {confirmedAppointment.referenceNumber}
                     </div>
-                    <p className="text-xs text-[#364A3E] mt-1">{copy.aptConfirmNote}</p>
+                    <p className="text-xs text-[#475569] mt-1">{copy.aptConfirmNote}</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setBookingDoctor(null)}
-                  className="w-full py-2.5 rounded-lg bg-[#14532D] text-white text-sm font-semibold"
+                  className="w-full py-2.5 rounded-full bg-[#EDA100] text-[#001631] text-sm font-semibold hover:bg-[#FCD34D]"
                 >
                   {copy.doneLabel}
                 </button>
@@ -390,18 +459,18 @@ export function DoctorsSection({
                   autoComplete="off"
                 />
                 {bookingError && (
-                  <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
+                  <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
                     {bookingError}
                   </div>
                 )}
                 <div>
-                  <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                  <label className="block text-xs font-medium text-[#475569] mb-1">
                     {copy.reqServiceLabel}
                   </label>
                   <select
                     value={serviceName}
                     onChange={(e) => setServiceName(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm bg-white"
+                    className={inputCls}
                   >
                     {(bookingDoctor.services.length > 0
                       ? bookingDoctor.services
@@ -416,7 +485,7 @@ export function DoctorsSection({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                    <label className="block text-xs font-medium text-[#475569] mb-1">
                       {copy.prefDateLabel}
                     </label>
                     <input
@@ -424,11 +493,11 @@ export function DoctorsSection({
                       type="date"
                       value={preferredDate}
                       onChange={(e) => setPreferredDate(e.target.value)}
-                      className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                      className={inputCls}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                    <label className="block text-xs font-medium text-[#475569] mb-1">
                       {copy.prefTimeLabel}
                     </label>
                     <input
@@ -436,59 +505,59 @@ export function DoctorsSection({
                       type="time"
                       value={preferredTime}
                       onChange={(e) => setPreferredTime(e.target.value)}
-                      className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                      className={inputCls}
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-[#4C6255] mb-1">{t.fullName} *</label>
+                    <label className="block text-xs font-medium text-[#475569] mb-1">{t.fullName} *</label>
                     <input
                       required
                       type="text"
                       value={patientName}
                       onChange={(e) => setPatientName(e.target.value)}
-                      className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                      className={inputCls}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#4C6255] mb-1">{t.phone} *</label>
+                    <label className="block text-xs font-medium text-[#475569] mb-1">{t.phone} *</label>
                     <input
                       required
                       type="tel"
                       placeholder="+250 78..."
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                      className={inputCls}
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#4C6255] mb-1">{t.emailOptional}</label>
+                  <label className="block text-xs font-medium text-[#475569] mb-1">{t.emailOptional}</label>
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                    className={inputCls}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#4C6255] mb-1">{copy.concernLabel}</label>
+                  <label className="block text-xs font-medium text-[#475569] mb-1">{copy.concernLabel}</label>
                   <textarea
                     rows={3}
                     value={concern}
                     onChange={(e) => setConcern(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                    className={inputCls}
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-2.5 rounded-lg bg-[#14532D] text-white text-sm font-semibold hover:bg-[#0F3F22] disabled:opacity-50"
+                  className="w-full py-2.5 rounded-full bg-[#EDA100] text-[#001631] text-sm font-semibold hover:bg-[#FCD34D] disabled:opacity-50 transition-colors"
                 >
                   {submitting ? '...' : copy.submitApt}
                 </button>

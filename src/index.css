@@ -6,25 +6,126 @@
     --font-display: 'Fraunces', Georgia, serif;
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+    /* Official #002F56 Institutional Navy & Gold Palette */
+    --ishangi-charcoal: #f8fafc;
+    --ishangi-nav: #ffffff;
+    --ishangi-forest: #002F56;
+    --ishangi-border: #e2e8f0;
+    --ishangi-gold: #eda100;
+    --ishangi-champagne: #fcd34d;
+    --ishangi-white: #0f172a;
+    --ishangi-grey: #475569;
+
+    --navy-950: #001631;
+    --navy-900: #002F56;
+    --navy-800: #00447B;
+    --navy-700: #0f172a;
+    --gold-300: #fcd34d;
+    --gold-400: #eda100;
+    --gold-500: #eda100;
+    --gold-700: #a16207;
+    --ivory: #f8fafc;
+    --sand: #f1f5f9;
+    --ink: #0f172a;
+    --subtle: #475569;
+    --line: #e2e8f0;
+
+    --g: var(--navy-900);
+    --gd: var(--navy-950);
+    --gl: var(--navy-800);
+    --gold: var(--gold-400);
+    --bg: var(--ivory);
+    --card: #ffffff;
+    --tx: var(--ink);
+    --mu: var(--subtle);
+    --ln: var(--line);
+    --r: 16px;
   }
 
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 88px;
     font-family: var(--font-sans);
+    background-color: #f8fafc;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    background-color: #f8fafc;
+    color: #0f172a;
+    font: 16px/1.6 var(--font-sans);
   }
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
   }
 
   .font-mono-num {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
+
+  :focus-visible {
+    outline: 2px solid #002F56;
+    outline-offset: 2px;
+  }
+}
+
+.eyebrow {
+  font-family: var(--font-sans);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.proto-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: var(--r);
+  box-shadow: 0 10px 32px -16px rgba(0, 47, 86, 0.14);
+}
+
+/* Subtle slim scrollbar for horizontal shelves */
+.shelf-scroll::-webkit-scrollbar {
+  height: 5px;
+}
+.shelf-scroll::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 9999px;
+}
+.shelf-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+.shelf-scroll::-webkit-scrollbar-thumb:hover {
+  background: #002F56;
+}
+
+@keyframes fadeUpSoft {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUpSoft 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @media print {

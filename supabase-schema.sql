@@ -282,6 +282,149 @@ create table if not exists public.ishangi_newsletter (
   created_at timestamptz not null default now()
 );
 
+-- Safe additive columns on existing shared media/news tables
+alter table public.ishangi_videos add column if not exists target_site text not null default 'company';
+alter table public.ishangi_news add column if not exists target_site text not null default 'company';
+
+-- Shared Promotions, Practical Training, Certificates & ISHANGI GROUP tables
+create table if not exists public.ishangi_promotions (
+  id text primary key,
+  title jsonb not null,
+  description jsonb not null,
+  discount_text text not null default '',
+  start_date text not null default '',
+  end_date text not null default '',
+  related_product_id text,
+  related_service text not null default '',
+  announced_by text not null default '',
+  image_url text not null default '',
+  target_site text not null default 'company',
+  status text not null default 'active',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.ishangi_training_programs (
+  id text primary key,
+  key text not null,
+  title jsonb not null,
+  short_summary jsonb not null,
+  description jsonb not null,
+  benefits jsonb not null,
+  training_process jsonb not null,
+  requirements jsonb not null,
+  announcement jsonb not null,
+  duration_text text not null default '',
+  images jsonb not null default '[]'::jsonb,
+  status text not null default 'active',
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.ishangi_training_schedules (
+  id text primary key,
+  program_key text not null,
+  title jsonb not null,
+  start_date text not null,
+  end_date text not null default '',
+  location text not null,
+  trainer_name text not null default '',
+  announcement jsonb not null,
+  capacity integer,
+  status text not null default 'upcoming',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.ishangi_training_registrations (
+  id text primary key,
+  registration_code text not null unique,
+  full_name text not null,
+  phone text not null,
+  email text not null default '',
+  district text not null,
+  sector text not null default '',
+  national_id text not null default '',
+  fee_rwf integer not null default 30000,
+  payment_method text not null default 'mtn_momo',
+  payment_status text not null default 'pending',
+  payment_reference text not null default '',
+  soap_completed boolean not null default false,
+  mushroom_completed boolean not null default false,
+  juice_completed boolean not null default false,
+  soap_completed_at text,
+  mushroom_completed_at text,
+  juice_completed_at text,
+  certificate_id text,
+  certificate_number text,
+  trainer_notes text not null default '',
+  status text not null default 'registered',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.ishangi_certificates (
+  id text primary key,
+  certificate_number text not null unique,
+  registration_id text not null,
+  participant_name text not null,
+  phone text not null default '',
+  email text not null default '',
+  district text not null default '',
+  completed_programs jsonb not null default '[]'::jsonb,
+  issued_at text not null,
+  issued_by text not null,
+  status text not null default 'valid',
+  revoked_reason text not null default ''
+);
+
+create table if not exists public.ishangi_group_media_programs (
+  id text primary key,
+  kind text not null,
+  title jsonb not null,
+  description jsonb not null,
+  host_name text not null default '',
+  schedule_day_time text not null default '',
+  stream_or_video_url text not null default '',
+  thumbnail_url text not null default '',
+  is_live boolean not null default false,
+  status text not null default 'published',
+  published_at text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.ishangi_group_activities (
+  id text primary key,
+  section text not null,
+  title jsonb not null,
+  description jsonb not null,
+  event_date text not null default '',
+  location text not null default '',
+  status_label text not null default 'upcoming',
+  image_url text not null default '',
+  video_url text not null default '',
+  match_teams text not null default '',
+  match_score text not null default '',
+  participants_info text not null default '',
+  winner_info text not null default '',
+  cast_info text not null default '',
+  beneficiaries_info text not null default '',
+  impact_summary jsonb not null default '{"en":"","rw":"","fr":""}'::jsonb,
+  published_status text not null default 'published',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.ishangi_gallery_items (
+  id text primary key,
+  title jsonb not null,
+  caption jsonb not null,
+  category text not null default 'events',
+  media_type text not null default 'photo',
+  media_url text not null,
+  thumbnail_url text not null default '',
+  event_date text not null default '',
+  status text not null default 'published',
+  created_at timestamptz not null default now()
+);
+
 -- Enable Row Level Security across all tables (server uses service secret key)
 alter table public.ishangi_categories enable row level security;
 alter table public.ishangi_products enable row level security;
@@ -301,3 +444,12 @@ alter table public.ishangi_site_content enable row level security;
 alter table public.ishangi_admin_users enable row level security;
 alter table public.ishangi_audit_logs enable row level security;
 alter table public.ishangi_newsletter enable row level security;
+alter table public.ishangi_promotions enable row level security;
+alter table public.ishangi_training_programs enable row level security;
+alter table public.ishangi_training_schedules enable row level security;
+alter table public.ishangi_training_registrations enable row level security;
+alter table public.ishangi_certificates enable row level security;
+alter table public.ishangi_group_media_programs enable row level security;
+alter table public.ishangi_group_activities enable row level security;
+alter table public.ishangi_gallery_items enable row level security;
+

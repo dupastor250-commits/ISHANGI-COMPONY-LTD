@@ -2,17 +2,25 @@ import type {
   Appointment,
   Branch,
   Category,
+  CertificateRecord,
   CustomerType,
   DiscountRule,
   Doctor,
+  GalleryItem,
+  GroupActivityItem,
+  GroupMediaProgram,
   Inquiry,
   Language,
   NewsPost,
   Order,
   Product,
+  Promotion,
   PublicAdminUser,
   SiteContent,
   Testimonial,
+  TrainingProgram,
+  TrainingRegistration,
+  TrainingSchedule,
   VideoItem,
   WholesalePartner,
 } from '../types.ts';
@@ -31,6 +39,12 @@ export interface BootstrapPayload {
   videos: VideoItem[];
   news: NewsPost[];
   testimonials: Testimonial[];
+  promotions: Promotion[];
+  trainingPrograms: TrainingProgram[];
+  trainingSchedules: TrainingSchedule[];
+  groupMediaPrograms: GroupMediaProgram[];
+  groupActivities: GroupActivityItem[];
+  galleryItems: GalleryItem[];
   siteContent: SiteContent;
 }
 
@@ -62,7 +76,8 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
-  getBootstrap: () => request<BootstrapPayload>('/api/bootstrap'),
+  getBootstrap: (site?: 'company' | 'group' | 'all') =>
+    request<BootstrapPayload>(site ? `/api/bootstrap?site=${encodeURIComponent(site)}` : '/api/bootstrap'),
   calculatePricing: (payload: {
     items: Array<{ productId: string; quantity: number }>;
     customerType: CustomerType;
@@ -70,6 +85,11 @@ export const api = {
   }) => request<any>('/api/pricing/calculate', { method: 'POST', body: JSON.stringify(payload) }),
   submitOrder: (payload: any) =>
     request<{ order: Order }>('/api/orders', { method: 'POST', body: JSON.stringify(payload) }),
+  uploadPrescriptionSlip: (dataUrl: string) =>
+    request<{ url: string }>('/api/orders/upload-prescription', {
+      method: 'POST',
+      body: JSON.stringify({ dataUrl }),
+    }),
   trackOrder: (reference: string) =>
     request<any>(`/api/orders/track/${encodeURIComponent(reference)}`),
   submitInquiry: (payload: any) =>
@@ -91,6 +111,21 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email, language }),
     }),
+
+  // Training & Certificates (Public)
+  registerTraining: (payload: any) =>
+    request<{ registration: TrainingRegistration }>('/api/training/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  lookupTrainingParticipant: (query: string) =>
+    request<{
+      registration: TrainingRegistration;
+      certificate: CertificateRecord | null;
+      schedules: TrainingSchedule[];
+    }>(`/api/training/lookup/${encodeURIComponent(query)}`),
+  verifyCertificate: (certNumber: string) =>
+    request<{ certificate: CertificateRecord }>(`/api/certificates/verify/${encodeURIComponent(certNumber)}`),
 
   // Auth & Accounts
   getAuthStatus: () => request<{ needsSetup: boolean }>('/api/auth/status'),
@@ -155,6 +190,80 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  // Promotions Admin
+  createPromotion: (payload: any) =>
+    request<{ promotion: Promotion }>('/api/admin/promotions', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updatePromotion: (id: string, payload: any) =>
+    request<{ promotion: Promotion }>(`/api/admin/promotions/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  deletePromotion: (id: string) =>
+    request<{ deleted: boolean }>(`/api/admin/promotions/${id}`, { method: 'DELETE' }),
+
+  // Training & Certificates Admin
+  updateTrainingProgram: (id: string, payload: any) =>
+    request<{ program: TrainingProgram }>(`/api/admin/training/programs/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  createTrainingSchedule: (payload: any) =>
+    request<{ schedule: TrainingSchedule }>('/api/admin/training/schedules', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateTrainingSchedule: (id: string, payload: any) =>
+    request<{ schedule: TrainingSchedule }>(`/api/admin/training/schedules/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  deleteTrainingSchedule: (id: string) =>
+    request<{ deleted: boolean }>(`/api/admin/training/schedules/${id}`, { method: 'DELETE' }),
+  updateTrainingRegistration: (id: string, payload: any) =>
+    request<{ registration: TrainingRegistration }>(`/api/admin/training/registrations/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  issueCertificate: (registrationId: string) =>
+    request<{ certificate: CertificateRecord; registration: TrainingRegistration }>(
+      '/api/admin/certificates/issue',
+      {
+        method: 'POST',
+        body: JSON.stringify({ registrationId }),
+      }
+    ),
+  updateCertificateStatus: (id: string, payload: { status: 'valid' | 'revoked'; revokedReason?: string }) =>
+    request<{ certificate: CertificateRecord }>(`/api/admin/certificates/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  // ISHANGI GROUP Admin
+  createGroupMedia: (payload: any) =>
+    request<{ program: GroupMediaProgram }>('/api/admin/group/media', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  deleteGroupMedia: (id: string) =>
+    request<{ deleted: boolean }>(`/api/admin/group/media/${id}`, { method: 'DELETE' }),
+  createGroupActivity: (payload: any) =>
+    request<{ activity: GroupActivityItem }>('/api/admin/group/activities', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  deleteGroupActivity: (id: string) =>
+    request<{ deleted: boolean }>(`/api/admin/group/activities/${id}`, { method: 'DELETE' }),
+  createGalleryItem: (payload: any) =>
+    request<{ item: GalleryItem }>('/api/admin/group/gallery', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  deleteGalleryItem: (id: string) =>
+    request<{ deleted: boolean }>(`/api/admin/group/gallery/${id}`, { method: 'DELETE' }),
+
   // Doctors & Appointments Admin
   createDoctor: (payload: any) =>
     request<{ doctor: Doctor }>('/api/admin/doctors', { method: 'POST', body: JSON.stringify(payload) }),
@@ -190,6 +299,11 @@ export const api = {
     request<{ deleted: boolean }>(`/api/admin/videos/${id}`, { method: 'DELETE' }),
   createNews: (payload: any) =>
     request<{ post: NewsPost }>('/api/admin/news', { method: 'POST', body: JSON.stringify(payload) }),
+  updateNews: (id: string, payload: any) =>
+    request<{ post: NewsPost }>(`/api/admin/news/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
   deleteNews: (id: string) =>
     request<{ deleted: boolean }>(`/api/admin/news/${id}`, { method: 'DELETE' }),
 
@@ -240,6 +354,11 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(payload),
     }),
+  updateGroupSiteContent: (payload: Partial<SiteContent>) =>
+    request<{ siteContent: SiteContent }>('/api/admin/content/group', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
   createAdminUser: (payload: any) =>
     request<{ user: PublicAdminUser }>('/api/admin/users', {
       method: 'POST',
@@ -250,7 +369,9 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
-  downloadCsv: async (type: 'orders' | 'inventory' | 'inquiries') => {
+  downloadCsv: async (
+    type: 'orders' | 'inventory' | 'inquiries' | 'registrations' | 'certificates'
+  ) => {
     const headers: Record<string, string> = {};
     if (inMemoryToken) headers.Authorization = `Bearer ${inMemoryToken}`;
     const res = await fetch(`/api/admin/export/${type}`, { headers });

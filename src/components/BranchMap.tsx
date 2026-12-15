@@ -14,11 +14,13 @@ interface BranchMapProps {
 }
 
 function createPinIcon(isHq: boolean, isSelected: boolean) {
-  const fill = isSelected ? '#1D4ED8' : isHq ? '#14532D' : '#166534';
+  const fill = isSelected ? '#EDA100' : isHq ? '#002F56' : '#00447B';
+  const textCol = isSelected ? '#001631' : '#FFFFFF';
+  const borderCol = isSelected ? '#001631' : isHq ? '#FCD34D' : '#FFFFFF';
   const size = isSelected ? 36 : 30;
   return L.divIcon({
     className: 'ishangi-map-pin',
-    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${fill};border:3px solid #ffffff;box-shadow:0 4px 12px rgba(17,36,25,0.28);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;">${
+    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${fill};border:3px solid ${borderCol};box-shadow:0 4px 12px rgba(0,22,49,0.35);display:flex;align-items:center;justify-content:center;color:${textCol};font-weight:700;font-size:12px;">${
       isHq ? 'HQ' : 'B'
     }</div>`,
     iconSize: [size, size],
@@ -99,9 +101,9 @@ export function BranchMap({
 
       const popupHtml = `
         <div style="min-width:190px;font-family:Plus Jakarta Sans,sans-serif;">
-          <div style="font-weight:700;color:#112419;font-size:13px;margin-bottom:4px;">${branch.name}</div>
+          <div style="font-weight:700;color:#002F56;font-size:13px;margin-bottom:4px;">${branch.name}</div>
           <div style="color:#475569;font-size:12px;margin-bottom:4px;">${branch.district}${branch.sector ? ` · ${branch.sector}` : ''}</div>
-          <div style="color:#14532D;font-size:12px;font-weight:600;">${branch.phone}</div>
+          <div style="color:#A16207;font-size:12px;font-weight:700;">${branch.phone}</div>
         </div>
       `;
       marker.bindPopup(popupHtml);
@@ -115,7 +117,7 @@ export function BranchMap({
       const pickMarker = L.marker([pickedCoords.lat, pickedCoords.lng], {
         icon: L.divIcon({
           className: 'ishangi-pick-pin',
-          html: `<div style="width:26px;height:26px;border-radius:9999px;background:#1D4ED8;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.3);"></div>`,
+          html: `<div style="width:26px;height:26px;border-radius:9999px;background:#EDA100;border:3px solid #001631;box-shadow:0 3px 10px rgba(0,22,49,0.35);"></div>`,
           iconSize: [26, 26],
           iconAnchor: [13, 13],
         }),
@@ -135,10 +137,10 @@ export function BranchMap({
   }, [branches, selectedBranchId, pickerMode, pickedCoords, onSelectBranch]);
 
   return (
-    <div className={`relative w-full ${heightClass} rounded-xl overflow-hidden border border-[#DCE6DF] bg-[#ECF2EE]`}>
+    <div className={`relative w-full ${heightClass} rounded-2xl overflow-hidden border border-slate-200 bg-[#F1F5F9]`}>
       <div ref={containerRef} className="w-full h-full z-0" />
       {pickerMode && (
-        <div className="pointer-events-none absolute top-3 left-3 z-[400] bg-white/95 border border-[#DCE6DF] px-3 py-1.5 rounded-lg text-xs font-medium text-[#112419] shadow-sm">
+        <div className="pointer-events-none absolute top-3 left-3 z-[400] bg-white/95 border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-medium text-[#002F56] shadow-md">
           {language === 'rw'
             ? 'Kanda ahantu aho ari ho hose ku ikarita kugira ngo ushyireho ibipimo bya GPS'
             : language === 'fr'

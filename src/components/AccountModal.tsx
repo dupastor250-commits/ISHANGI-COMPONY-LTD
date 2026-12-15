@@ -13,6 +13,7 @@ import {
 
 interface AccountModalProps {
   open: boolean;
+  initialMode?: 'login' | 'register';
   onClose: () => void;
   language: Language;
   currency: Currency;
@@ -70,19 +71,19 @@ const COPY: Record<
   },
   en: {
     signInHeading: 'Sign In to Your Account',
-    registerHeading: 'Create Customer Account',
+    registerHeading: 'Create Patient Account',
     signOut: 'Sign Out',
     statusWord: 'Status',
     discountWord: 'Discount',
     openAdmin: 'Open Admin Portal',
     orderHistory: 'Your Order History',
     noOrders: 'No orders linked to this email yet.',
-    signInTab: 'Sign In',
-    registerTab: 'Create Account',
+    signInTab: 'Login',
+    registerTab: 'Register',
     fullNameLabel: 'Full Name *',
     phoneLabel: 'Phone',
     accountTypeLabel: 'Account Type',
-    customerOpt: 'Retail Customer',
+    customerOpt: 'Patient / Retail Customer',
     wholesaleOpt: 'Wholesale / Pharmacy Partner',
     emailLabel: 'Email *',
     passwordLabel: 'Password (min 8 chars) *',
@@ -92,7 +93,7 @@ const COPY: Record<
   },
   fr: {
     signInHeading: 'Connexion à Votre Compte',
-    registerHeading: 'Créer un Compte Client',
+    registerHeading: 'Créer un Compte Patient',
     signOut: 'Déconnexion',
     statusWord: 'Statut',
     discountWord: 'Remise',
@@ -100,11 +101,11 @@ const COPY: Record<
     orderHistory: 'Historique de Vos Commandes',
     noOrders: 'Aucune commande associée à ce courriel.',
     signInTab: 'Connexion',
-    registerTab: 'Créer un Compte',
+    registerTab: 'Inscription',
     fullNameLabel: 'Nom Complet *',
     phoneLabel: 'Téléphone',
     accountTypeLabel: 'Type de Compte',
-    customerOpt: 'Client Particulier',
+    customerOpt: 'Patient / Client Particulier',
     wholesaleOpt: 'Partenaire Grossiste / Pharmacie',
     emailLabel: 'Courriel *',
     passwordLabel: 'Mot de Passe (min. 8 car.) *',
@@ -116,6 +117,7 @@ const COPY: Record<
 
 export function AccountModal({
   open,
+  initialMode = 'login',
   onClose,
   language,
   currency,
@@ -125,7 +127,7 @@ export function AccountModal({
 }: AccountModalProps) {
   const t = TRANSLATIONS[language];
   const copy = COPY[language];
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -136,6 +138,13 @@ export function AccountModal({
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [wholesaleStatus, setWholesaleStatus] = useState<WholesalePartner | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setMode(initialMode);
+      setError('');
+    }
+  }, [open, initialMode]);
 
   useEffect(() => {
     if (!open || !currentUser || !getAuthToken()) return;
@@ -179,24 +188,34 @@ export function AccountModal({
     setWholesaleStatus(null);
   };
 
+  const inputCls =
+    'w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]';
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-white rounded-xl border border-[#DCE6DF] max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#E6EDE8] pb-3">
-          <div className="flex items-center gap-2">
-            <User className="w-5 h-5 text-[#14532D]" />
-            <h3 className="text-lg font-semibold text-[#112419]">
-              {currentUser
-                ? currentUser.name
-                : mode === 'login'
-                ? copy.signInHeading
-                : copy.registerHeading}
-            </h3>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#001631]/65 backdrop-blur-xs p-4">
+      <div className="bg-white text-[#002F56] rounded-2xl border border-slate-200 max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-[#F1F5F9] border border-slate-200 flex items-center justify-center text-[#A16207]">
+              <User className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-lg font-semibold text-[#002F56]">
+                {currentUser
+                  ? currentUser.name
+                  : mode === 'login'
+                    ? copy.signInHeading
+                    : copy.registerHeading}
+              </h3>
+              {currentUser && (
+                <p className="text-[11px] text-[#A16207] font-medium">{t.patientPortalTitle}</p>
+              )}
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-[#F3F6F4]"
+            className="p-1.5 rounded-full hover:bg-[#F1F5F9] text-[#475569] hover:text-[#002F56]"
             aria-label={t.closeLabel}
           >
             <X className="w-5 h-5" />
@@ -205,17 +224,17 @@ export function AccountModal({
 
         {currentUser ? (
           <div className="space-y-5">
-            <div className="p-4 rounded-xl bg-[#F6F9F7] border border-[#DCE6DF] flex items-center justify-between gap-3">
+            <div className="p-4 rounded-2xl bg-[#F1F5F9] border border-slate-200 flex items-center justify-between gap-3">
               <div>
-                <div className="font-semibold text-[#112419]">{currentUser.email}</div>
-                <div className="text-xs text-[#0284C7] font-medium mt-0.5">
+                <div className="font-semibold text-[#002F56]">{currentUser.email}</div>
+                <div className="text-xs text-[#A16207] font-medium mt-0.5">
                   {localizeAdminRole(currentUser.role, language)}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD8CE] bg-white text-xs font-semibold text-[#991B1B]"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-red-200 bg-red-50 text-xs font-semibold text-red-700 hover:bg-red-100"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>{copy.signOut}</span>
@@ -223,14 +242,14 @@ export function AccountModal({
             </div>
 
             {wholesaleStatus && (
-              <div className="p-4 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-xs space-y-1">
-                <div className="flex items-center gap-1.5 font-semibold text-[#1D4ED8]">
-                  <Building2 className="w-4 h-4" />
+              <div className="p-4 rounded-2xl bg-[#F1F5F9] border border-[#002F56]/25 text-xs space-y-1">
+                <div className="flex items-center gap-1.5 font-semibold text-[#002F56]">
+                  <Building2 className="w-4 h-4 text-[#A16207]" />
                   <span>{wholesaleStatus.businessName}</span>
                 </div>
-                <div className="text-[#1E3A8A]">
+                <div className="text-[#475569]">
                   {copy.statusWord}:{' '}
-                  <strong>{localizePartnerStatus(wholesaleStatus.status, language)}</strong>
+                  <strong className="text-[#002F56]">{localizePartnerStatus(wholesaleStatus.status, language)}</strong>
                   {wholesaleStatus.customDiscountPercent > 0 &&
                     ` · ${copy.discountWord}: ${wholesaleStatus.customDiscountPercent}%`}
                 </div>
@@ -244,7 +263,7 @@ export function AccountModal({
                   onClose();
                   onOpenAdminPortal();
                 }}
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#14532D] text-white text-sm font-semibold hover:bg-[#0F3F22]"
+                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-full bg-[#EDA100] text-[#001631] text-sm font-semibold hover:bg-[#FCD34D] transition-colors"
               >
                 <ShieldCheck className="w-4 h-4" />
                 <span>{copy.openAdmin}</span>
@@ -252,24 +271,26 @@ export function AccountModal({
             )}
 
             <div>
-              <h4 className="text-sm font-semibold text-[#112419] mb-2 flex items-center gap-1.5">
-                <ShoppingBag className="w-4 h-4 text-[#14532D]" />
+              <h4 className="text-sm font-semibold text-[#002F56] mb-2 flex items-center gap-1.5">
+                <ShoppingBag className="w-4 h-4 text-[#A16207]" />
                 <span>{copy.orderHistory}</span>
               </h4>
               {orders.length === 0 ? (
-                <p className="text-xs text-[#4C6255] py-3">{copy.noOrders}</p>
+                <p className="text-xs text-[#475569] py-3">{copy.noOrders}</p>
               ) : (
-                <div className="divide-y divide-[#E6EDE8] border border-[#DCE6DF] rounded-lg">
+                <div className="divide-y divide-slate-200 border border-slate-200 bg-[#F8FAFC] rounded-2xl">
                   {orders.map((ord) => (
-                    <div key={ord.id} className="p-3 flex items-center justify-between text-xs">
+                    <div key={ord.id} className="p-3.5 flex items-center justify-between text-xs">
                       <div>
-                        <div className="font-mono-num font-bold text-[#14532D]">{ord.referenceNumber}</div>
-                        <div className="text-[#4C6255]">
+                        <div className="font-mono-num font-bold text-[#002F56]">{ord.referenceNumber}</div>
+                        <div className="text-[#475569]">
                           {ord.createdAt.slice(0, 10)} · {localizeOrderStatus(ord.status, language)}
                         </div>
                       </div>
-                      <div className="font-mono-num font-semibold text-[#112419]">
-                        {formatMoney(ord.totalAmountRwf, currency)}
+                      <div className="font-mono-num font-semibold text-[#A16207]">
+                        {ord.totalAmountRwf > 0
+                          ? formatMoney(ord.totalAmountRwf, currency)
+                          : TRANSLATIONS[language].quoteOrderNote}
                       </div>
                     </div>
                   ))}
@@ -279,15 +300,24 @@ export function AccountModal({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="flex rounded-lg bg-[#F3F6F4] p-1 text-xs font-semibold">
+            <div className="rounded-xl overflow-hidden border border-slate-200 bg-[#F1F5F9] p-1.5">
+              <img
+                src="/assets/aistudio/Ishangi_Company_Rwanda_Corporate_Banner_21aa1439.png"
+                alt="Dr. Tugirimana Victor — CEO of ISHANGI COMPANY LTD RWANDA"
+                referrerPolicy="no-referrer"
+                className="w-full aspect-[16/10] object-contain rounded-lg bg-white"
+              />
+            </div>
+
+            <div className="flex rounded-xl bg-[#F1F5F9] border border-slate-200 p-1 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => {
                   setMode('login');
                   setError('');
                 }}
-                className={`flex-1 py-2 rounded-md transition-colors ${
-                  mode === 'login' ? 'bg-white text-[#14532D] shadow-xs' : 'text-[#4C6255]'
+                className={`flex-1 py-2 rounded-lg transition-colors ${
+                  mode === 'login' ? 'bg-[#002F56] text-white' : 'text-[#475569] hover:text-[#002F56]'
                 }`}
               >
                 {copy.signInTab}
@@ -298,8 +328,8 @@ export function AccountModal({
                   setMode('register');
                   setError('');
                 }}
-                className={`flex-1 py-2 rounded-md transition-colors ${
-                  mode === 'register' ? 'bg-white text-[#14532D] shadow-xs' : 'text-[#4C6255]'
+                className={`flex-1 py-2 rounded-lg transition-colors ${
+                  mode === 'register' ? 'bg-[#002F56] text-white' : 'text-[#475569] hover:text-[#002F56]'
                 }`}
               >
                 {copy.registerTab}
@@ -307,13 +337,13 @@ export function AccountModal({
             </div>
 
             {error && (
-              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">{error}</div>
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">{error}</div>
             )}
 
             {mode === 'register' && (
               <>
                 <div>
-                  <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                  <label className="block text-xs font-medium text-[#475569] mb-1">
                     {copy.fullNameLabel}
                   </label>
                   <input
@@ -321,12 +351,12 @@ export function AccountModal({
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                    className={inputCls}
                   />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                    <label className="block text-xs font-medium text-[#475569] mb-1">
                       {copy.phoneLabel}
                     </label>
                     <input
@@ -334,17 +364,17 @@ export function AccountModal({
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+250 78..."
-                      className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                      className={inputCls}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                    <label className="block text-xs font-medium text-[#475569] mb-1">
                       {copy.accountTypeLabel}
                     </label>
                     <select
                       value={accountType}
                       onChange={(e) => setAccountType(e.target.value as any)}
-                      className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm bg-white"
+                      className={inputCls}
                     >
                       <option value="Customer">{copy.customerOpt}</option>
                       <option value="Wholesale Customer">{copy.wholesaleOpt}</option>
@@ -355,44 +385,44 @@ export function AccountModal({
             )}
 
             <div>
-              <label className="block text-xs font-medium text-[#4C6255] mb-1">{copy.emailLabel}</label>
+              <label className="block text-xs font-medium text-[#475569] mb-1">{copy.emailLabel}</label>
               <input
                 required
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                className={inputCls}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#4C6255] mb-1">{copy.passwordLabel}</label>
+              <label className="block text-xs font-medium text-[#475569] mb-1">{copy.passwordLabel}</label>
               <input
                 required
                 type="password"
                 minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                className={inputCls}
               />
             </div>
 
             <button
               type="submit"
               disabled={busy}
-              className="w-full py-2.5 rounded-lg bg-[#14532D] text-white text-sm font-semibold hover:bg-[#0F3F22] disabled:opacity-50"
+              className="w-full py-2.5 rounded-full bg-[#EDA100] text-[#001631] text-sm font-semibold hover:bg-[#FCD34D] disabled:opacity-50 transition-colors"
             >
               {busy ? '...' : mode === 'login' ? copy.signInBtn : copy.registerBtn}
             </button>
 
-            <div className="pt-3 border-t border-[#E6EDE8] text-center">
+            <div className="pt-3 border-t border-slate-200 text-center">
               <button
                 type="button"
                 onClick={() => {
                   onClose();
                   onOpenAdminPortal();
                 }}
-                className="text-xs font-semibold text-[#0284C7] hover:underline"
+                className="text-xs font-semibold text-[#A16207] hover:text-[#00447B] hover:underline"
               >
                 {copy.staffLink}
               </button>

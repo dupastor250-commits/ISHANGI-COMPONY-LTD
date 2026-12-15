@@ -1,477 +1,59 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { StoreData } from '../types.ts';
+import type { Branch, BranchInventory, Product, StoreData, TrainingProgram } from '../types.ts';
 import {
   checkSupabaseSchemaReady,
   getSupabaseAdminClient,
   readStoreFromSupabase,
   writeStoreToSupabase,
 } from './supabase.ts';
+import { ISHANGI_CATEGORIES_SEED, buildIshangiCatalogSeed } from './ishangiCatalogSeed.ts';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const STORE_PATH = path.join(DATA_DIR, 'ishangi-store.json');
 export const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 export const VIDEO_UPLOADS_DIR = path.join(DATA_DIR, 'videos');
 
+export function isAuthorizedImagePath(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('/uploads/videos/')) return false;
+  return (
+    trimmed.startsWith('/uploads/') ||
+    trimmed.startsWith('/assets/pdf-products/') ||
+    trimmed.startsWith('/assets/aistudio/')
+  );
+}
+
+export const OFFICIAL_COMPANY_LOGO = '/assets/aistudio/WhatsApp_Image_2026-11-22_at_02.05.11_3f97b15d.jpeg';
+export const UPLOADED_CEO_HERO_IMAGE = OFFICIAL_COMPANY_LOGO;
+const LEGACY_CEO_BANNER_IMAGE = '/assets/aistudio/Ishangi_Company_Rwanda_Corporate_Banner_21aa1439.png';
+const PREVIOUS_CEO_SCREENSHOT = '/assets/aistudio/Screenshot_2026-11-25_171935_cc522dc8.png';
+
+export function sanitizeAuthorizedImage(value: unknown): string {
+  return isAuthorizedImagePath(value) ? value.trim() : '';
+}
+
+function fixLegacyDirectorString(value: string): string {
+  return value.replace(/Twiringiyimana\s+Victor/gi, 'Tugirimana Victor');
+}
+
+function normalizeDirectorName(value?: string | null): string {
+  const trimmed = (value ?? '').trim();
+  if (!trimmed) return 'Dr. Tugirimana Victor';
+  if (/^Tugirimana\s+Victor$/i.test(trimmed)) return 'Dr. Tugirimana Victor';
+  return fixLegacyDirectorString(trimmed);
+}
+
 function createInitialStoreData(): StoreData {
   const now = new Date().toISOString();
   const ruhangoBranchId = 'branch-ruhango-hq';
+  const seededCatalog = buildIshangiCatalogSeed(now, ruhangoBranchId);
 
   return {
-    categories: [
-      {
-        id: 'cat-herbal-medicines',
-        slug: 'herbal-medicines',
-        name: {
-          rw: 'Imiti y’Ibimera',
-          en: 'Herbal Medicines',
-          fr: 'Médecines à Base de Plantes',
-        },
-        description: {
-          rw: 'Imiti y’ibimera n’ibinyobwa by’ubuzima biteguwe mu isuku n’ubugenzuzi bw’ikigo.',
-          en: 'Botanical tonics and herbal medicine preparations crafted under company quality oversight.',
-          fr: 'Toniques botaniques et préparations à base de plantes médicinales.',
-        },
-        sortOrder: 1,
-      },
-      {
-        id: 'cat-general-medicines',
-        slug: 'general-medicines',
-        name: {
-          rw: 'Imiti Rusange',
-          en: 'General Medicines',
-          fr: 'Médicaments Généraux',
-        },
-        description: {
-          rw: 'Imiti rusange yemewe ikenewe mu mavuriro, amafarumasi no mu ngo.',
-          en: 'Standard medicines distributed to pharmacies, clinics, hospitals, and households.',
-          fr: 'Médicaments généraux distribués aux pharmacies, cliniques et patients.',
-        },
-        sortOrder: 2,
-      },
-      {
-        id: 'cat-supplements',
-        slug: 'supplements',
-        name: {
-          rw: 'Inyongeramirire',
-          en: 'Supplements',
-          fr: 'Compléments Nutritionnels',
-        },
-        description: {
-          rw: 'Inyongeramirire z’ibimera n’intungamubiri zifasha imibereho myiza ya buri munsi.',
-          en: 'Botanical nutrition powders and wellness supplements for balanced daily intake.',
-          fr: 'Poudres végétales et compléments nutritionnels pour l’équilibre quotidien.',
-        },
-        sortOrder: 3,
-      },
-      {
-        id: 'cat-healthcare-products',
-        slug: 'healthcare-products',
-        name: {
-          rw: 'Ibikoresho by’Ubuvuzi',
-          en: 'Healthcare Products',
-          fr: 'Produits de Santé',
-        },
-        description: {
-          rw: 'Amavuta y’ibimera, ibikoresho by’isuku n’ibindi bikoresho by’ubuzima.',
-          en: 'Topical botanical oils, care kits, and healthcare essentials for retail and wholesale.',
-          fr: 'Huiles botaniques externes et essentiels de santé pour particuliers et professionnels.',
-        },
-        sortOrder: 4,
-      },
-    ],
-    products: [
-      {
-        id: 'prod-botanical-tonic',
-        slug: 'ishangi-botanical-daily-tonic',
-        sku: 'ISH-HM-001',
-        name: {
-          rw: 'Ishangi Ikinyobwa cy’Ibimera',
-          en: 'Ishangi Botanical Daily Tonic',
-          fr: 'Tonique Botanique Quotidien Ishangi',
-        },
-        categoryId: 'cat-herbal-medicines',
-        shortSummary: {
-          rw: 'Urugero rw’umuti mu bubiko: ikinyobwa cy’ibimera mu icupa ririnda urumuri gifasha imbaraga n’ubuzima rusange.',
-          en: 'Sample catalog entry: amber-bottled botanical infusion formulated for daily vitality and general wellness.',
-          fr: 'Article de démonstration : infusion botanique en flacon ambré pour le tonus quotidien.',
-        },
-        description: {
-          rw: 'Iki ni icyitegererezo mu bubiko. Umuyobozi w’ikigo cyangwa umuganga wemewe ashyiramo ibisobanuro n’ibyangombwa byemejwe na ISHANGI COMPANY LTD.',
-          en: 'Demonstration product entry for ISHANGI COMPANY LTD. Administrators can update this description with company-approved formulation details and batch guidance.',
-          fr: 'Fiche produit de démonstration pour ISHANGI COMPANY LTD, modifiable par l’administrateur.',
-        },
-        medicalUse: {
-          rw: 'Ubuzima rusange — amakuru arambuye y’ubuvuzi yemezwa n’ubuyobozi bw’ikigo.',
-          en: 'General daily wellness support — specific clinical use entered by company administrators.',
-          fr: 'Soutien du bien-être général — indications validées par l’administration.',
-        },
-        retailPriceRwf: 8500,
-        wholesalePriceRwf: 6200,
-        packaging: {
-          rw: 'Icupa ry’ikirahuri ririnda izuba rifite umufuniko wizewe',
-          en: 'UV-protected amber glass bottle with tamper-evident seal',
-          fr: 'Flacon en verre ambré anti-UV avec bague d’inviolabilité',
-        },
-        packageSize: '200 ml',
-        ingredients: {
-          rw: 'Ibikigize bizashyirwaho byemejwe n’ubuyobozi bw’ikigo (Bihindurwa mu buyobozi).',
-          en: 'Pending company-approved botanical specification (Editable in Admin Dashboard).',
-          fr: 'Composition botanique à valider par l’entreprise (modifiable dans l’administration).',
-        },
-        usageInfo: {
-          rw: 'Kurikiza amabwiriza ari ku gicuruzwa cyangwa inama uhabwa na muganga w’ikigo.',
-          en: 'Follow official package label instructions or guidance from an ISHANGI healthcare professional.',
-          fr: 'Suivez les instructions de l’étiquette officielle ou les conseils de nos médecins.',
-        },
-        manufacturerInfo: 'ISHANGI COMPANY LTD — Ruhango Head Office',
-        productOrigin: 'Rwanda',
-        registrationInfo: 'Administrator-managed company authorization field',
-        warnings: {
-          rw: 'Baza muganga mbere yo gukoresha niba utwite, wonsa cyangwa ufata indi miti.',
-          en: 'Consult a qualified healthcare professional before use if pregnant, nursing, or taking prescription medication.',
-          fr: 'Consultez un professionnel de santé en cas de grossesse, allaitement ou traitement en cours.',
-        },
-        storageInstructions: {
-          rw: 'Bika ahantu hafutse kandi humutse, kure y’izuba n’abana.',
-          en: 'Store in a cool, dry place away from direct sunlight. Keep out of reach of children.',
-          fr: 'Conserver dans un endroit frais et sec, hors de portée des enfants.',
-        },
-        images: ['/src/assets/images/product_herbal_tonic_1795306366198.jpg'],
-        status: 'published',
-        featured: true,
-        available: true,
-        lowStockThreshold: 15,
-        isDemoEntry: true,
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        id: 'prod-highland-tea',
-        slug: 'ruhango-highland-herbal-infusion',
-        sku: 'ISH-HM-002',
-        name: {
-          rw: 'Icyayi cy’Ibimera cya Ruhango',
-          en: 'Ruhango Highland Herbal Infusion',
-          fr: 'Infusion Botanique des Hauts Plateaux',
-        },
-        categoryId: 'cat-herbal-medicines',
-        shortSummary: {
-          rw: 'Urugero rw’igicuruzwa: icyayi cy’amababi y’ibimera gifunze neza mu kigega kidapfumura umwuka.',
-          en: 'Sample catalog entry: aromatic loose-leaf herbal infusion packed in an airtight canister.',
-          fr: 'Article de démonstration : tisane aromatique en feuilles entières en boîte hermétique.',
-        },
-        description: {
-          rw: 'Icyitegererezo cy’icyayi cy’ibimera mu bubiko bwa ISHANGI. Umuyobozi ashobora guhindura ibisobanuro n’ibikigize.',
-          en: 'Demonstration herbal infusion entry for the ISHANGI catalog. Update ingredients, steeping guidance, and wholesale specifications directly from the Admin Dashboard.',
-          fr: 'Article de démonstration pour le catalogue ISHANGI.',
-        },
-        medicalUse: {
-          rw: 'Ikinyobwa gifasha umubiri kuruhuka no kugubwa neza (Amakuru yemejwe n’ikigo).',
-          en: 'Calming daily botanical hydration support (Editable by administrator).',
-          fr: 'Infusion botanique quotidienne pour la détente.',
-        },
-        retailPriceRwf: 6000,
-        wholesalePriceRwf: 4300,
-        packaging: {
-          rw: 'Agasanduku k’icyuma gafunze neza',
-          en: 'Airtight matte forest-green metal canister',
-          fr: 'Boîte métallique hermétique vert forêt',
-        },
-        packageSize: '100 g',
-        ingredients: {
-          rw: 'Ibikigize bizashyirwaho byemejwe n’ubuyobozi bw’ikigo.',
-          en: 'Pending company-approved herbal blend specification (Editable in Admin Dashboard).',
-          fr: 'Mélange botanique à valider par l’entreprise.',
-        },
-        usageInfo: {
-          rw: 'Teka mu mazi ashyushye ukurikije amabwiriza ari ku gicuruzwa.',
-          en: 'Steep in hot water as directed on the approved product packaging.',
-          fr: 'Infuser dans l’eau chaude selon les indications de l’emballage officiel.',
-        },
-        manufacturerInfo: 'ISHANGI COMPANY LTD — Ruhango Head Office',
-        productOrigin: 'Rwanda',
-        registrationInfo: 'Administrator-managed company authorization field',
-        warnings: {
-          rw: 'Hagarika kugikoresha nugira ubwivumbure ubaze muganga.',
-          en: 'Discontinue use and consult a healthcare professional if sensitivity occurs.',
-          fr: 'Cessez l’utilisation en cas de sensibilité particulière.',
-        },
-        storageInstructions: {
-          rw: 'Funga neza nyuma yo gukoresha, ubike ahantu humutse.',
-          en: 'Keep tightly sealed in a dry cupboard away from moisture.',
-          fr: 'Refermer hermétiquement et conserver au sec.',
-        },
-        images: ['/src/assets/images/product_herbal_tea_1795306366392.jpg'],
-        status: 'published',
-        featured: true,
-        available: true,
-        lowStockThreshold: 20,
-        isDemoEntry: true,
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        id: 'prod-botanical-oil',
-        slug: 'eucalyptus-rosemary-botanical-oil',
-        sku: 'ISH-HC-003',
-        name: {
-          rw: 'Amavuta y’Ibimera yo Kwisiga',
-          en: 'Botanical Aromatic Care Oil',
-          fr: 'Huile Botanique Aromatique',
-        },
-        categoryId: 'cat-healthcare-products',
-        shortSummary: {
-          rw: 'Urugero rw’igicuruzwa: amavuta y’ibimera yo gusiga ku ruhu no kunanura imitsi.',
-          en: 'Sample catalog entry: emerald glass dropper oil for external massage and soothing skin care.',
-          fr: 'Article de démonstration : huile en flacon compte-gouttes pour massage et soin externe.',
-        },
-        description: {
-          rw: 'Icyitegererezo cy’amavuta y’ibimera. Ashobora guhindurwa n’ubuyobozi bw’ikigo.',
-          en: 'Demonstration natural oil listing. Editable by ISHANGI administrators with verified plant oil composition and batch records.',
-          fr: 'Fiche produit de démonstration modifiable par les administrateurs ISHANGI.',
-        },
-        medicalUse: {
-          rw: 'Gukoreshwa inyuma ku ruhu mu gusiga no kunanura umubiri.',
-          en: 'External topical care and soothing massage (Administrator controlled).',
-          fr: 'Soin externe et massage apaisant.',
-        },
-        retailPriceRwf: 12000,
-        wholesalePriceRwf: 8800,
-        packaging: {
-          rw: 'Icupa ry’icyatsi rifite agapipette',
-          en: 'Emerald glass bottle with precision glass dropper',
-          fr: 'Flacon en verre émeraude avec pipette compte-gouttes',
-        },
-        packageSize: '30 ml',
-        ingredients: {
-          rw: 'Ibikigize bizashyirwaho byemejwe n’ubuyobozi bw’ikigo.',
-          en: 'Pending company-approved oil formulation (Editable in Admin Dashboard).',
-          fr: 'Formulation huileuse à valider par l’entreprise.',
-        },
-        usageInfo: {
-          rw: 'Yo gukoreshwa inyuma ku ruhu gusa. Siga utonyanga duke aho bikenewe.',
-          en: 'For external use only. Apply a few drops cleanly to the desired area as instructed.',
-          fr: 'Usage externe uniquement. Appliquer quelques gouttes selon les recommandations.',
-        },
-        manufacturerInfo: 'ISHANGI COMPANY LTD — Ruhango Head Office',
-        productOrigin: 'Rwanda',
-        registrationInfo: 'Administrator-managed company authorization field',
-        warnings: {
-          rw: 'Koresha inyuma ku ruhu gusa. Irinde ko bigera mu maso.',
-          en: 'External use only. Avoid contact with eyes and mucous membranes.',
-          fr: 'Usage externe uniquement. Éviter le contact avec les yeux.',
-        },
-        storageInstructions: {
-          rw: 'Bika ahantu hafutse hatari izuba.',
-          en: 'Store upright below 25°C away from direct light.',
-          fr: 'Conserver debout à moins de 25°C et à l’abri de la lumière.',
-        },
-        images: ['/src/assets/images/product_natural_oil_1795306366132.jpg'],
-        status: 'published',
-        featured: true,
-        available: true,
-        lowStockThreshold: 12,
-        isDemoEntry: true,
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        id: 'prod-moringa-blend',
-        slug: 'botanical-nutrition-powder-blend',
-        sku: 'ISH-SP-004',
-        name: {
-          rw: 'Ifu y’Ibimera y’Intungamubiri',
-          en: 'Botanical Nutrition Powder Blend',
-          fr: 'Poudre Nutritionnelle Botanique',
-        },
-        categoryId: 'cat-supplements',
-        shortSummary: {
-          rw: 'Urugero rw’igicuruzwa: ifu y’ibimera ishyirwa mu biribwa cyangwa ibinyobwa.',
-          en: 'Sample catalog entry: finely milled herbal nutrition supplement for daily household wellness.',
-          fr: 'Article de démonstration : poudre végétale finement moulue pour le bien-être quotidien.',
-        },
-        description: {
-          rw: 'Icyitegererezo cy’inyongeramirire. Amakuru yose ahindurwa n’ubuyobozi.',
-          en: 'Demonstration supplement entry. Nutrition facts, ingredients, and usage directions are editable in the Admin Dashboard.',
-          fr: 'Fiche de démonstration pour les compléments botaniques.',
-        },
-        medicalUse: {
-          rw: 'Inyongeramirire ifasha kunoza indyo yuzuye.',
-          en: 'Nutritional supplementation support (Editable in Admin).',
-          fr: 'Complément nutritionnel quotidien.',
-        },
-        retailPriceRwf: 9500,
-        wholesalePriceRwf: 6800,
-        packaging: {
-          rw: 'Ikirahuri gifunze neza kirinda ubuhehere',
-          en: 'Sealed apothecary glass jar with protective liner',
-          fr: 'Pot en verre scellé avec opercule de protection',
-        },
-        packageSize: '150 g',
-        ingredients: {
-          rw: 'Ibikigize bizashyirwaho byemejwe n’ubuyobozi bw’ikigo.',
-          en: 'Pending company-approved plant powder specification (Editable in Admin Dashboard).',
-          fr: 'Spécification de poudre végétale à valider par l’entreprise.',
-        },
-        usageInfo: {
-          rw: 'Kurikiza igipimo cyanditse ku gakarito.',
-          en: 'Follow official label serving instructions.',
-          fr: 'Suivre le dosage indiqué sur l’étiquette officielle.',
-        },
-        manufacturerInfo: 'ISHANGI COMPANY LTD — Ruhango Head Office',
-        productOrigin: 'Rwanda',
-        registrationInfo: 'Administrator-managed company authorization field',
-        warnings: {
-          rw: 'Ntukarenze igipimo cyateganijwe utabajije muganga.',
-          en: 'Do not exceed recommended serving without consulting a healthcare professional.',
-          fr: 'Ne pas dépasser la portion recommandée sans avis médical.',
-        },
-        storageInstructions: {
-          rw: 'Funga neza ubike ahantu humutse.',
-          en: 'Keep tightly closed in a cool, dry place.',
-          fr: 'Garder bien fermé dans un endroit frais et sec.',
-        },
-        images: ['/src/assets/images/about_botanical_craft_1795306366548.jpg'],
-        status: 'published',
-        featured: false,
-        available: true,
-        lowStockThreshold: 10,
-        isDemoEntry: true,
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        id: 'prod-pharmacy-supply-pack',
-        slug: 'clinic-pharmacy-essential-pack',
-        sku: 'ISH-GM-005',
-        name: {
-          rw: 'Igipfunyika cy’Imiti Rusange y’Amavuriro n’Amafarumasi',
-          en: 'General Medicine Supply Pack (Demo)',
-          fr: 'Lot de Médicaments Généraux (Démo)',
-        },
-        categoryId: 'cat-general-medicines',
-        shortSummary: {
-          rw: 'Urugero rw’igicuruzwa cy’imiti rusange gishyirwaho n’ubuyobozi bw’ikigo ku mafarumasi n’amavuriro.',
-          en: 'Sample general medicine wholesale/retail listing managed by ISHANGI pharmacists and administrators.',
-          fr: 'Article de démonstration pour médicaments généraux destinés aux pharmacies et cliniques.',
-        },
-        description: {
-          rw: 'Icyitegererezo cy’imiti rusange mu bubiko bwa ISHANGI. Umuyobozi ashyiraho izina nyaryo, ibigize, n’ibyangombwa byemewe.',
-          en: 'Demonstration general medicine listing. Replace with authorized general medicines, dosage instructions, and regulatory registration details in Admin.',
-          fr: 'Fiche médicament général modifiable par les administrateurs ISHANGI.',
-        },
-        medicalUse: {
-          rw: 'Bigenwa na muganga n’ubuyobozi bw’ikigo.',
-          en: 'Entered and approved by ISHANGI clinical & pharmacy administrators.',
-          fr: 'Indications renseignées par l’équipe médicale ISHANGI.',
-        },
-        retailPriceRwf: 7500,
-        wholesalePriceRwf: 5400,
-        packaging: {
-          rw: 'Agakarito gafunze mu isuku',
-          en: 'Tamper-evident medical pack',
-          fr: 'Boîte scellée de sécurité',
-        },
-        packageSize: '1 Box',
-        ingredients: {
-          rw: 'Ibikigize bizashyirwaho byemejwe n’ubuyobozi bw’ikigo.',
-          en: 'Pending company-approved active & excipient specification (Editable in Admin).',
-          fr: 'Principes actifs à renseigner par l’administrateur.',
-        },
-        usageInfo: {
-          rw: 'Koresha ukurikije amabwiriza ya muganga.',
-          en: 'Use strictly as directed by a licensed clinician or pharmacist.',
-          fr: 'Utiliser conformément aux indications d’un professionnel de santé.',
-        },
-        manufacturerInfo: 'ISHANGI COMPANY LTD — Distribution Partner',
-        productOrigin: 'Rwanda',
-        registrationInfo: 'Administrator-managed regulatory field',
-        warnings: {
-          rw: 'Koresha ukurikije amabwiriza ya muganga gusa.',
-          en: 'Consult a doctor or pharmacist before use.',
-          fr: 'Consultez un médecin ou un pharmacien avant utilisation.',
-        },
-        storageInstructions: {
-          rw: 'Bika munsi ya 25°C kure y’abana.',
-          en: 'Store below 25°C out of reach of children.',
-          fr: 'Conserver en dessous de 25°C hors de portée des enfants.',
-        },
-        images: ['/src/assets/images/product_herbal_tonic_1795306366198.jpg'],
-        status: 'published',
-        featured: false,
-        available: true,
-        lowStockThreshold: 10,
-        isDemoEntry: true,
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        id: 'prod-evening-wellness-tea',
-        slug: 'chamomile-lemongrass-evening-tea',
-        sku: 'ISH-HC-006',
-        name: {
-          rw: 'Icyayi cy’Umutuzo mu Mugoroba',
-          en: 'Evening Relaxation Care Pack',
-          fr: 'Tisane Détente du Soir',
-        },
-        categoryId: 'cat-healthcare-products',
-        shortSummary: {
-          rw: 'Urugero rw’igicuruzwa: icyayi kitarimo kafeyine gifasha kuruhuka nimugoroba.',
-          en: 'Sample catalog entry: caffeine-free botanical care blend crafted for calm evening routines.',
-          fr: 'Article de démonstration : infusion sans caféine idéale pour la détente du soir.',
-        },
-        description: {
-          rw: 'Icyitegererezo cy’icyayi cyo kuruhuka nimugoroba mu bubiko bwa ISHANGI.',
-          en: 'Demonstration healthcare tea entry. Update pricing, stock, and approved specifications from the Admin Dashboard.',
-          fr: 'Article de démonstration pour les soins bien-être général.',
-        },
-        medicalUse: {
-          rw: 'Gufasha kuruhuka neza no kugubwa neza nimugoroba.',
-          en: 'Evening relaxation support (Administrator controlled).',
-          fr: 'Soutien de relaxation en soirée.',
-        },
-        retailPriceRwf: 5500,
-        wholesalePriceRwf: 3950,
-        packaging: {
-          rw: 'Agasanduku ka 80g kafungwa neza',
-          en: 'Reusable 80g botanical tin',
-          fr: 'Boîte réutilisable de 80 g',
-        },
-        packageSize: '80 g',
-        ingredients: {
-          rw: 'Ibikigize bizashyirwaho byemejwe n’ubuyobozi bw’ikigo.',
-          en: 'Pending company-approved botanical specification (Editable in Admin Dashboard).',
-          fr: 'Composition botanique à valider par l’entreprise.',
-        },
-        usageInfo: {
-          rw: 'Shyira akayiko kamwe mu itasi y’amazi ashyushye mu minota 5–7.',
-          en: 'Steep 1 teaspoon per cup of hot water for 5–7 minutes.',
-          fr: 'Infuser 1 cuillère à café par tasse d’eau chaude pendant 5 à 7 minutes.',
-        },
-        manufacturerInfo: 'ISHANGI COMPANY LTD — Ruhango Head Office',
-        productOrigin: 'Rwanda',
-        registrationInfo: 'Administrator-managed company authorization field',
-        warnings: {
-          rw: 'Baza muganga niba ugira ubwivumbure ku bimera.',
-          en: 'Consult a healthcare professional if you have known plant allergies.',
-          fr: 'Consultez en cas d’allergie connue aux plantes.',
-        },
-        storageInstructions: {
-          rw: 'Bika ahantu humutse hafunze neza.',
-          en: 'Keep dry and sealed after opening.',
-          fr: 'Conserver au sec et bien refermer après ouverture.',
-        },
-        images: ['/src/assets/images/product_herbal_tea_1795306366392.jpg'],
-        status: 'published',
-        featured: false,
-        available: true,
-        lowStockThreshold: 15,
-        isDemoEntry: true,
-        createdAt: now,
-        updatedAt: now,
-      },
-    ],
+    categories: ISHANGI_CATEGORIES_SEED,
+    products: seededCatalog.products,
     discountRules: [
       {
         id: 'rule-tier-5-9',
@@ -534,47 +116,165 @@ function createInitialStoreData(): StoreData {
     branches: [
       {
         id: ruhangoBranchId,
-        name: 'ISHANGI Head Office — Ruhango',
-        locationName: 'Ruhango Town Center',
+        name: 'ISHANGI Head Office — Rurango / Ruhango',
+        locationName: 'Rurango / Ruhango Headquarters',
         province: 'Southern Province',
         district: 'Ruhango',
-        sector: 'Ruhango',
-        addressDescription: 'Head Office, Medical Consultation & Main Distribution Center, Ruhango, Rwanda',
+        sector: 'Rurango',
+        addressDescription: 'Headquarters (Rurango) — Contact office for exact directions',
         locationType: 'branch',
         latitude: -2.2356,
         longitude: 29.7805,
         phone: '+250 785 402 252',
-        managerName: 'Dr. Twiringiyimana Victor',
+        managerName: 'Dr. Tugirimana Victor',
         openingHours: 'Mon – Sat: 08:00 – 18:00',
         description: {
-          rw: 'Icyicaro gikuru cya ISHANGI COMPANY LTD i Ruhango, gitanga serivisi z’ubuvuzi, kugura imiti, kurangura no kwakira abakiriya.',
-          en: 'Official Head Office of ISHANGI COMPANY LTD in Ruhango, offering medical consultations, retail/wholesale medicines, and regional distribution.',
-          fr: 'Siège social officiel d’ISHANGI COMPANY LTD à Ruhango : consultations, vente au détail et en gros, distribution régionale.',
+          rw: 'Icyicaro gikuru cya ISHANGI COMPANY LTD (Rurango / Ruhango), gitanga serivisi z’ubuvuzi, farumasi, amahugurwa yo gukora isabune, ibihumyo n’umutobe, n’ibikorwa bya ISHANGI GROUP.',
+          en: 'Headquarters of ISHANGI COMPANY LTD (Rurango / Ruhango), housing medical consultations, online & retail pharmacy, production training center, and ISHANGI GROUP coordination.',
+          fr: 'Siège social d’ISHANGI COMPANY LTD (Rurango / Ruhango) : consultations médicales, pharmacie, centre de formation et coordination d’ISHANGI GROUP.',
         },
-        image: '/src/assets/images/about_botanical_craft_1795306366548.jpg',
+        image: '',
         status: 'active',
-        services: ['Medical Consultations', 'Doctor Appointments', 'Retail Pharmacy', 'Wholesale & Distribution'],
+        services: ['Medical Consultations', 'Doctor Appointments', 'Retail & Wholesale Pharmacy', 'Training & Certification Center'],
         isHeadquarters: true,
         createdAt: now,
       },
+      {
+        id: 'branch-bugesera-gashora',
+        name: 'ISHANGI — Bugesera – Gashora',
+        locationName: 'Bugesera – Gashora',
+        province: 'Eastern Province',
+        district: 'Bugesera',
+        sector: 'Gashora',
+        addressDescription: 'Bugesera – Gashora operational area (contact office for exact directions)',
+        locationType: 'branch',
+        latitude: -2.203,
+        longitude: 30.228,
+        phone: '+250 785 402 252',
+        managerName: 'Dr. Tugirimana Victor',
+        openingHours: 'Mon – Sat: 08:00 – 17:30',
+        description: {
+          rw: 'Ishami rya ISHANGI COMPANY LTD muri Bugesera – Gashora ritanga ubuvuzi, imiti yizewe, n’ubufasha mu buhinzi bw’ibihumyo n’amahugurwa.',
+          en: 'ISHANGI COMPANY LTD operational center in Bugesera – Gashora providing pharmacy access, community health support, and local product distribution.',
+          fr: 'Centre opérationnel ISHANGI COMPANY LTD à Bugesera – Gashora pour la pharmacie et la distribution locale.',
+        },
+        image: '',
+        status: 'active',
+        services: ['Pharmacy Counter', 'Community Outreach', 'Order Pickup'],
+        isHeadquarters: false,
+        createdAt: now,
+      },
+      {
+        id: 'branch-ngororero-gatega',
+        name: 'ISHANGI — Ngororero – Gatega',
+        locationName: 'Ngororero – Gatega',
+        province: 'Western Province',
+        district: 'Ngororero',
+        sector: 'Gatega',
+        addressDescription: 'Ngororero – Gatega operational area (contact office for exact directions)',
+        locationType: 'branch',
+        latitude: -1.867,
+        longitude: 29.625,
+        phone: '+250 785 402 252',
+        managerName: 'Dr. Tugirimana Victor',
+        openingHours: 'Mon – Sat: 08:00 – 17:30',
+        description: {
+          rw: 'Ishami rya Ngororero – Gatega ritanga serivisi za farumasi, kugura imiti no kwakira abifuza amahugurwa ya ISHANGI.',
+          en: 'ISHANGI COMPANY LTD branch in Ngororero – Gatega supporting regional medicine access, consultation referrals, and training outreach.',
+          fr: 'Antenne d’ISHANGI COMPANY LTD à Ngororero – Gatega pour l’accès aux médicaments et les formations.',
+        },
+        image: '',
+        status: 'active',
+        services: ['Pharmacy Access', 'Training Registration Desk', 'Order Pickup'],
+        isHeadquarters: false,
+        createdAt: now,
+      },
+      {
+        id: 'branch-nyamagabe-gasarenda',
+        name: 'ISHANGI — Nyamagabe – Gasarenda',
+        locationName: 'Nyamagabe – Gasarenda',
+        province: 'Southern Province',
+        district: 'Nyamagabe',
+        sector: 'Gasarenda',
+        addressDescription: 'Nyamagabe – Gasarenda operational area (contact office for exact directions)',
+        locationType: 'distribution',
+        latitude: -2.468,
+        longitude: 29.471,
+        phone: '+250 785 402 252',
+        managerName: 'Dr. Tugirimana Victor',
+        openingHours: 'Mon – Sat: 08:00 – 17:30',
+        description: {
+          rw: 'Ikigo cya ISHANGI i Nyamagabe – Gasarenda gishinzwe ikwirakwiza ry’imiti, umusaruro n’ubufasha ku baturage.',
+          en: 'ISHANGI operational presence in Nyamagabe – Gasarenda supporting medicine distribution, herbal supply, and community workshops.',
+          fr: 'Présence opérationnelle à Nyamagabe – Gasarenda pour la distribution médicale et les ateliers communautaires.',
+        },
+        image: '',
+        status: 'active',
+        services: ['Regional Distribution', 'Medicine Supply', 'Production Coordination'],
+        isHeadquarters: false,
+        createdAt: now,
+      },
+      {
+        id: 'branch-burera',
+        name: 'ISHANGI — Burera',
+        locationName: 'Burera',
+        province: 'Northern Province',
+        district: 'Burera',
+        sector: '',
+        addressDescription: 'Burera operational area (contact office for exact directions)',
+        locationType: 'distribution',
+        latitude: -1.483,
+        longitude: 29.833,
+        phone: '+250 785 402 252',
+        managerName: 'Dr. Tugirimana Victor',
+        openingHours: 'Mon – Sat: 08:00 – 17:30',
+        description: {
+          rw: 'Ibikorwa bya ISHANGI COMPANY LTD mu Karere ka Burera byibanda ku ikwirakwiza ry’imiti n’ubukangurambaga ku buzima.',
+          en: 'ISHANGI COMPANY LTD operations in Burera serving Northern Province communities with trusted medicines and health outreach.',
+          fr: 'Opérations d’ISHANGI COMPANY LTD dans le district de Burera au service de la Province du Nord.',
+        },
+        image: '',
+        status: 'active',
+        services: ['Regional Medicine Supply', 'Community Support', 'Wholesale Delivery'],
+        isHeadquarters: false,
+        createdAt: now,
+      },
+      {
+        id: 'branch-nagasabo',
+        name: 'ISHANGI — Nagasabo',
+        locationName: 'Nagasabo',
+        province: 'Kigali City',
+        district: 'Nagasabo',
+        sector: '',
+        addressDescription: 'Nagasabo operational area (contact office for exact directions)',
+        locationType: 'distribution',
+        latitude: -1.944,
+        longitude: 30.088,
+        phone: '+250 785 402 252',
+        managerName: 'Dr. Tugirimana Victor',
+        openingHours: 'Mon – Sat: 08:00 – 18:00',
+        description: {
+          rw: 'Ibikorwa bya ISHANGI i Nagasabo bifasha mu kugeza imiti ku bakiriya n’ibikorwa bya ISHANGI GROUP.',
+          en: 'ISHANGI operational presence in Nagasabo supporting product distribution, customer pickups, and ISHANGI GROUP media coordination.',
+          fr: 'Présence d’ISHANGI à Nagasabo pour la distribution et la coordination d’ISHANGI GROUP.',
+        },
+        image: '',
+        status: 'active',
+        services: ['Distribution Hub', 'Order Pickup', 'ISHANGI GROUP Desk'],
+        isHeadquarters: false,
+        createdAt: now,
+      },
     ],
-    inventory: [
-      { id: 'inv-1', branchId: ruhangoBranchId, productId: 'prod-botanical-tonic', quantity: 120, updatedAt: now },
-      { id: 'inv-2', branchId: ruhangoBranchId, productId: 'prod-highland-tea', quantity: 95, updatedAt: now },
-      { id: 'inv-3', branchId: ruhangoBranchId, productId: 'prod-botanical-oil', quantity: 60, updatedAt: now },
-      { id: 'inv-4', branchId: ruhangoBranchId, productId: 'prod-moringa-blend', quantity: 75, updatedAt: now },
-      { id: 'inv-5', branchId: ruhangoBranchId, productId: 'prod-pharmacy-supply-pack', quantity: 84, updatedAt: now },
-      { id: 'inv-6', branchId: ruhangoBranchId, productId: 'prod-evening-wellness-tea', quantity: 110, updatedAt: now },
-    ],
+    inventory: seededCatalog.inventory,
     stockMovements: [
       {
         id: 'mov-init-1',
         branchId: ruhangoBranchId,
-        productId: 'prod-botanical-tonic',
+        productId: seededCatalog.products[0].id,
         type: 'addition',
-        quantityDelta: 120,
+        quantityDelta: seededCatalog.inventory[0].quantity,
         previousQty: 0,
-        newQty: 120,
+        newQty: seededCatalog.inventory[0].quantity,
         note: 'Initial Ruhango HQ stock',
         targetBranchId: null,
         actorName: 'System Seed',
@@ -585,7 +285,7 @@ function createInitialStoreData(): StoreData {
     doctors: [
       {
         id: 'doc-victor',
-        fullName: 'Dr. Twiringiyimana Victor',
+        fullName: 'Dr. Tugirimana Victor',
         specialty: {
           rw: 'Umuyobozi w’Ikigo & Inzobere mu Buvuzi bw’Ibimera n’Ubuvuzi Rusange',
           en: 'Company Director & Medical / Herbal Healthcare Specialist',
@@ -610,6 +310,190 @@ function createInitialStoreData(): StoreData {
       },
     ],
     appointments: [],
+    promotions: [
+      {
+        id: 'promo-seasonal-wellness',
+        title: {
+          rw: 'Gahunda y’Ubuvuzi n’Igabanyirizwa ry’Imiti y’Ibimera',
+          en: 'Seasonal Natural Wellness & Consultation Promotion',
+          fr: 'Offre Santé Naturelle & Accompagnement Médical',
+        },
+        description: {
+          rw: 'Abakiriya n’amafarumasi babona inama za muganga w’ibimera ndetse n’igabanyirizwa ku makarito 5+ yo mu bubiko bwa ISHANGI.',
+          en: 'Patients and partner clinics benefit from volume savings (from 15% on 5+ packages) and priority pharmacist guidance across ISHANGI herbal formulas.',
+          fr: 'Patients et cliniques partenaires bénéficient de remises de volume dès 5 unités et de conseils pharmaceutiques personnalisés.',
+        },
+        discountText: '15% – 35% Volume Savings',
+        startDate: now.slice(0, 10),
+        endDate: '2026-12-31',
+        relatedProductId: seededCatalog.products[0]?.id ?? null,
+        relatedService: 'Pharmacy & Medical Consultation',
+        announcedBy: 'Dr. Tugirimana Victor',
+        imageUrl: '',
+        status: 'active',
+        createdAt: now,
+        updatedAt: now,
+      },
+    ],
+    trainingPrograms: [
+      {
+        id: 'trn-prog-soap',
+        key: 'soap_making',
+        title: {
+          rw: 'Gukora Isabune (Soap Making)',
+          en: 'Soap Making',
+          fr: 'Fabrication de Savon',
+        },
+        shortSummary: {
+          rw: 'Kwiga gukora isabune y’isuku n’iy’ubuvuzi mu buryo bw’umwimerere n’ubuziranenge.',
+          en: 'Practical training in formulating natural, hygienic liquid and bar soaps using safe production standards.',
+          fr: 'Formation pratique à la formulation de savons naturels et hygiéniques selon les normes de qualité.',
+        },
+        description: {
+          rw: 'Iki cyiciro cyigisha intambwe ku ntambwe uko bapima ibikoresho, uburyo bwo kuvanga amavuta n’ibimera bikora isabune ifite isuku, kuyifunga no kuyigeza ku isoko.',
+          en: 'Participants learn raw material measurement, saponification safety, botanical infusion, curing, packaging, and small-enterprise hygiene standards.',
+          fr: 'Les participants apprennent le dosage des matières premières, la saponification sécurisée, l’infusion botanique et le conditionnement.',
+        },
+        benefits: {
+          rw: 'Ubumenyi ngiro bwo kwihangira imirimo, kugabanya ibishingwe n’ubushobozi bwo gukora ibicuruzwa bikenewe buri munsi.',
+          en: 'Hands-on entrepreneurship skill, local market readiness, and foundational hygiene formulation knowledge.',
+          fr: 'Compétence entrepreneuriale pratique, maîtrise de l’hygiène et autonomie de production locale.',
+        },
+        trainingProcess: {
+          rw: '1. Amasomo y’ubuziranenge n’umutekano · 2. Gupima no kuvanga ibikoresho · 3. Kuyitunganya no kuyifunga neza.',
+          en: '1. Safety & hygiene orientation · 2. Ingredient measurement & mixing · 3. Molding, curing, and commercial packaging.',
+          fr: '1. Sécurité et hygiène · 2. Dosage et mélange · 3. Moulage, séchage et emballage.',
+        },
+        requirements: {
+          rw: 'Kwiyandikisha mu mahugurwa ya ISHANGI (30,000 RWF ku mahugurwa yose uko ari atatu) no kwitabira imyitozo ngiro.',
+          en: 'Active ISHANGI training registration (30,000 RWF covers all three certification tracks) and full practical attendance.',
+          fr: 'Inscription active au programme ISHANGI (30 000 RWF couvrant les 3 volets) et présence aux travaux pratiques.',
+        },
+        announcement: {
+          rw: 'Amatariki y’icyiciro gishya atangazwa n’abarimu ba ISHANGI nyuma yo kwiyandikisha.',
+          en: 'Upcoming cohort dates and workshop instructions are published by ISHANGI trainers in the schedule below.',
+          fr: 'Les dates de session sont publiées par nos formateurs ci-dessous.',
+        },
+        durationText: 'Module 1 of 3',
+        images: [],
+        status: 'active',
+        updatedAt: now,
+      },
+      {
+        id: 'trn-prog-mushroom',
+        key: 'mushroom_cultivation',
+        title: {
+          rw: 'Guhinga Ibihumyo (Mushroom Cultivation)',
+          en: 'Mushroom Cultivation',
+          fr: 'Culture des Champignons',
+        },
+        shortSummary: {
+          rw: 'Amahugurwa yo guhinga ibihumyo bitanga umusaruro mwiza mu mwanya muto.',
+          en: 'Comprehensive practical instruction in substrate preparation, spawning, humidity control, and harvesting.',
+          fr: 'Formation pratique à la préparation des substrats, l’ensemencement, la gestion de l’humidité et la récolte.',
+        },
+        description: {
+          rw: 'Abanyeshuri biga gutegura imifuka y’ibihumyo, gukoresha imbuto nziza, kugenzura ubuhehere n’umwuka, kurwanya indwara n’uburyo bwo gusarura no kubika ibihumyo.',
+          en: 'Trainees master clean substrate sterilization, spawn inoculation, fruiting house climate care, contamination prevention, and post-harvest handling.',
+          fr: 'Maîtrise de la stérilisation des substrats, de l’inoculation, du contrôle climatique et de la récolte.',
+        },
+        benefits: {
+          rw: 'Umusaruro wihuse wuzuye intungamubiri n’amahirwe y’ubucuruzi mu miryango n’amasoko y’akarere.',
+          en: 'High-nutrition crop production on compact space with fast turnaround and reliable household income potential.',
+          fr: 'Production rapide à haute valeur nutritive sur surface réduite avec débouchés locaux.',
+        },
+        trainingProcess: {
+          rw: '1. Gutegura ibikoresho n’imifuka · 2. Gutera imbuto mu isuku · 3. Kwita ku kazu k’ibihumyo no gusarura.',
+          en: '1. Substrate prep & sterilization · 2. Clean inoculation & incubation · 3. Fruiting management & clean harvest.',
+          fr: '1. Préparation des substrats · 2. Ensemencement propre · 3. Gestion de fructification et récolte.',
+        },
+        requirements: {
+          rw: 'Kuba wariyandikishije muri gahunda ya ISHANGI (30,000 RWF) no gukora umukoro ngiro.',
+          en: 'Registered participant in the ISHANGI 3-track certification program and completion of practical farm assessment.',
+          fr: 'Participant inscrit au programme ISHANGI et validation pratique.',
+        },
+        announcement: {
+          rw: 'Imyitozo ikorerwa mu mabwiriza y’isuku mu kigo cy’amahugurwa.',
+          en: 'Trainers announce practical lab and greenhouse sessions directly in your participant portal.',
+          fr: 'Les séances pratiques sont annoncées par les formateurs dans l’espace participant.',
+        },
+        durationText: 'Module 2 of 3',
+        images: [],
+        status: 'active',
+        updatedAt: now,
+      },
+      {
+        id: 'trn-prog-juice',
+        key: 'juice_making',
+        title: {
+          rw: 'Gukora Umutobe (Juice Making)',
+          en: 'Juice Making',
+          fr: 'Production de Jus Naturels',
+        },
+        shortSummary: {
+          rw: 'Kwiga gutunganya imitobe y’imbuto z’umwimerere mu isuku n’ubuziranenge.',
+          en: 'Practical beverage processing covering fruit selection, hygienic extraction, preservation, and bottling.',
+          fr: 'Transformation des fruits : sélection, extraction hygiénique, conservation et mise en bouteille.',
+        },
+        description: {
+          rw: 'Amahugurwa yigisha gutoranya imbuto nziza, isuku y’ibikoresho, gukora umutobe utangiza ubuzima, kuwubika igihe kirekire mu buryo bwizewe no kuwufunga neza.',
+          en: 'Learners practice safe fruit sorting, food-grade sanitization, natural extraction, pasteurization and preservation methods, labeling, and shelf-life quality.',
+          fr: 'Tri des fruits, désinfection alimentaire, extraction naturelle, pasteurisation et mise en bouteille.',
+        },
+        benefits: {
+          rw: 'Kugabanya kwangirika kw’imbuto no guhanga ibinyobwa bifite agaciro n’ubuziranenge.',
+          en: 'Value addition to local Rwandan fruit harvests and safe production skills for food & beverage entrepreneurs.',
+          fr: 'Valorisation des récoltes locales et compétences professionnelles en transformation alimentaire.',
+        },
+        trainingProcess: {
+          rw: '1. Isuku n’amabwiriza y’ibiribwa · 2. Gutoranya no gukamura imbuto · 3. Guteka, gupfunyika no kuringaniza igiciro.',
+          en: '1. Food safety & hygiene · 2. Extraction & blending · 3. Safe preservation, bottling & quality check.',
+          fr: '1. Hygiène alimentaire · 2. Extraction · 3. Conservation et mise en bouteille.',
+        },
+        requirements: {
+          rw: 'Kwitabira amasomo yose n’isuzuma ngiro kugira ngo uhabwe impamyabumenyi ya ISHANGI.',
+          en: 'Full attendance and practical demonstration; completion alongside Soap Making and Mushroom Cultivation unlocks certification.',
+          fr: 'Présence complète et validation pratique pour l’obtention du certificat ISHANGI.',
+        },
+        announcement: {
+          rw: 'Urangije ibyiciro byose uko ari bitatu ni we uhabwa Impamyabumenyi yemewe ya ISHANGI COMPANY LTD.',
+          en: 'Completing all three modules (Soap Making, Mushroom Cultivation, and Juice Making) qualifies you for the official ISHANGI Certificate.',
+          fr: 'La réussite des trois modules donne droit au certificat officiel ISHANGI COMPANY LTD.',
+        },
+        durationText: 'Module 3 of 3',
+        images: [],
+        status: 'active',
+        updatedAt: now,
+      },
+    ] as TrainingProgram[],
+    trainingSchedules: [
+      {
+        id: 'trn-sched-next',
+        programKey: 'all_programs',
+        title: {
+          rw: 'Icyiciro Gishya cy’Amahugurwa Yuzuye (Ibice 3)',
+          en: 'Upcoming Complete 3-Program Certification Intake',
+          fr: 'Prochaine Session Complète (3 Programmes)',
+        },
+        startDate: '2027-01-15',
+        endDate: '2027-02-15',
+        location: 'Rurango / Ruhango Headquarters',
+        trainerName: 'ISHANGI Training Department',
+        announcement: {
+          rw: 'Kwiyandikisha birakinguye (30,000 RWF). Abarimu bazamenyesha abiyandikishije igihe amasomo atangira.',
+          en: 'Registration is open (30,000 RWF fee). Registered participants receive exact session timetables from ISHANGI trainers.',
+          fr: 'Les inscriptions sont ouvertes (30 000 RWF). Les formateurs confirmeront l’horaire exact aux inscrits.',
+        },
+        capacity: 30,
+        status: 'upcoming',
+        createdAt: now,
+      },
+    ],
+    trainingRegistrations: [],
+    certificates: [],
+    groupMediaPrograms: [],
+    groupActivities: [],
+    galleryItems: [],
     wholesalePartners: [],
     videos: [
       {
@@ -627,7 +511,7 @@ function createInitialStoreData(): StoreData {
         category: 'healthcare_education',
         sourceType: 'youtube',
         videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-        thumbnailUrl: '/src/assets/images/hero_botanical_wellness_1795306366749.jpg',
+        thumbnailUrl: '',
         featured: true,
         status: 'published',
         publishedAt: now.slice(0, 10),
@@ -653,7 +537,7 @@ function createInitialStoreData(): StoreData {
           fr: 'Article de démonstration modifiable depuis le panneau d’administration.',
         },
         category: 'Company News',
-        imageUrl: '/src/assets/images/about_botanical_craft_1795306366548.jpg',
+        imageUrl: '',
         status: 'published',
         publishedAt: now.slice(0, 10),
         createdAt: now,
@@ -707,11 +591,11 @@ function createInitialStoreData(): StoreData {
         en: 'We provide healthcare services, reliable herbal and general medicines, wholesale distribution, and doctor consultation support across Rwanda.',
         fr: 'Nous offrons des services de santé, des médicaments fiables, une distribution en gros et un accompagnement médical au Rwanda.',
       },
-      heroImage: '/src/assets/images/hero_botanical_wellness_1795306366749.jpg',
+      heroImage: UPLOADED_CEO_HERO_IMAGE,
       aboutHistory: {
-        rw: 'ISHANGI COMPANY LTD iyoborwa na Dr. Twiringiyimana Victor i Ruhango mu Rwanda. Ikigo gitanga serivisi z’ubuvuzi, imiti y’ibimera n’imiti rusange, ubufasha bw’abaganga, n’ikwirakwiza ry’imiti ku mafarumasi, amavuriro n’abakiriya ku giti cyabo.',
-        en: 'Led by Dr. Twiringiyimana Victor in Ruhango, Rwanda, ISHANGI COMPANY LTD delivers healthcare services, herbal and general medicines, medical consultations, and reliable distribution to pharmacies, clinics, hospitals, and individuals.',
-        fr: 'Dirigée par le Dr Twiringiyimana Victor à Ruhango au Rwanda, ISHANGI COMPANY LTD fournit des services médicaux, des médicaments et une distribution fiable.',
+        rw: 'ISHANGI COMPANY LTD iyoborwa na Dr. Tugirimana Victor i Ruhango mu Rwanda. Ikigo gitanga serivisi z’ubuvuzi, imiti y’ibimera n’imiti rusange, ubufasha bw’abaganga, n’ikwirakwiza ry’imiti ku mafarumasi, amavuriro n’abakiriya ku giti cyabo.',
+        en: 'Led by Dr. Tugirimana Victor in Ruhango, Rwanda, ISHANGI COMPANY LTD delivers healthcare services, herbal and general medicines, medical consultations, and reliable distribution to pharmacies, clinics, hospitals, and individuals.',
+        fr: 'Dirigée par le Dr Tugirimana Victor à Ruhango au Rwanda, ISHANGI COMPANY LTD fournit des services médicaux, des médicaments et une distribution fiable.',
       },
       aboutMission: {
         rw: 'Kugeza ku baturarwanda ubuvuzi bufite ireme, imiti yizewe n’ubufasha bw’abaganga mu buryo bworoshye, bwubaha ubuzima kandi bufite isuku.',
@@ -744,11 +628,11 @@ function createInitialStoreData(): StoreData {
         fr: 'Approvisionnement des particuliers, pharmacies, cliniques et hôpitaux dans tout le Rwanda depuis Ruhango.',
       },
       companyProfile: {
-        rw: 'ISHANGI COMPANY LTD · Intego: Ubuvuzi bufite ireme. · Umuyobozi: Dr. Twiringiyimana Victor · Ruhango, Rwanda.',
-        en: 'ISHANGI COMPANY LTD · Quality Healthcare You Can Trust. · Director: Dr. Twiringiyimana Victor · Ruhango, Rwanda.',
-        fr: 'ISHANGI COMPANY LTD · Des soins de santé de qualité. · Directeur : Dr Twiringiyimana Victor · Ruhango, Rwanda.',
+        rw: 'ISHANGI COMPANY LTD · Intego: Ubuvuzi bufite ireme. · Umuyobozi: Dr. Tugirimana Victor · Ruhango, Rwanda.',
+        en: 'ISHANGI COMPANY LTD · Quality Healthcare You Can Trust. · Director: Dr. Tugirimana Victor · Ruhango, Rwanda.',
+        fr: 'ISHANGI COMPANY LTD · Des soins de santé de qualité. · Directeur : Dr Tugirimana Victor · Ruhango, Rwanda.',
       },
-      directorName: 'Dr. Twiringiyimana Victor',
+      directorName: 'Dr. Tugirimana Victor',
       directorRole: {
         rw: 'Umuyobozi Mukuru wa ISHANGI COMPANY LTD',
         en: 'Company Director',
@@ -827,6 +711,50 @@ function createInitialStoreData(): StoreData {
           fr: 'AVERTISSEMENT MÉDICAL : Le contenu informatif ne remplace pas un diagnostic clinique en personne.',
         },
       },
+      aboutObjectives: {
+        rw: '1. Gutanga serivisi z’ubuvuzi n’imiti yizewe ku barwayi n’ibigo by’ubuzima. 2. Guteza imbere ubumenyi ngiro mu gukora isabune, guhinga ibihumyo no gutunganya umutobe. 3. Gushyigikira urubyiruko n’umuryango binyuze muri ISHANGI GROUP.',
+        en: '1. Deliver trustworthy healthcare consultations and reliable retail/wholesale medicines. 2. Equip citizens with certified practical skills in soap making, mushroom cultivation, and juice processing. 3. Advance youth media, sports, arts, and community outreach through ISHANGI GROUP.',
+        fr: '1. Fournir des soins de santé fiables et des médicaments de qualité. 2. Former aux métiers pratiques (savon, champignons, jus). 3. Promouvoir les médias, le sport et l’action sociale via ISHANGI GROUP.',
+      },
+      groupIntro: {
+        rw: 'ISHANGI GROUP ni ishami rikorera munsi ya ISHANGI COMPANY LTD ryita ku itangazamakuru (Ishangi Radio & TV Online), imyidagaduro, siporo, amarushanwa y’impano, sinema n’ibikorwa byo gufasha abaturage.',
+        en: 'ISHANGI GROUP is the creative, media, sports, and social-impact subsidiary department operating under ISHANGI COMPANY LTD—uniting Ishangi Radio & TV Online, entertainment, football, talent discovery, film production, and community outreach.',
+        fr: 'ISHANGI GROUP est la filiale de médias, sport, culture et impact social opérant sous ISHANGI COMPANY LTD.',
+      },
+      groupHistory: {
+        rw: 'ISHANGI GROUP yashinzwe na ISHANGI COMPANY LTD kugira ngo igire uruhare mu guteza imbere imyidagaduro, impano z’urubyiruko, umupira w’amaguru no kugeza amakuru meza ku baturage.',
+        en: 'Established as a subsidiary of ISHANGI COMPANY LTD to extend community connection beyond healthcare—supporting youth talent, community sports, broadcasting, and social outreach.',
+        fr: 'Créée en tant que filiale d’ISHANGI COMPANY LTD pour soutenir la jeunesse, le sport, la diffusion médiatique et l’action sociale.',
+      },
+      groupMission: {
+        rw: 'Guhanga udushya mu itangazamakuru, gufasha impano z’urubyiruko, guteza imbere siporo no gushyigikira imibereho myiza y’abaturage.',
+        en: 'To inform, inspire, and unite communities through broadcasting, cultural arts, youth football, film, and transparent community support.',
+        fr: 'Informer, inspirer et rassembler les communautés par les médias, les arts, le sport et l’entraide.',
+      },
+      groupVision: {
+        rw: 'Kuba urubuga rw’icyitegererezo mu myidagaduro ifite indangagaciro, itangazamakuru ryubaka n’iterambere ry’impano mu Rwanda.',
+        en: 'To become a respected regional platform for uplifting media, sports development, talent cultivation, and meaningful social impact under ISHANGI COMPANY LTD.',
+        fr: 'Devenir une référence régionale en médias positifs, développement sportif et soutien communautaire.',
+      },
+      groupObjectives: {
+        rw: 'Gukora ibiganiro byubaka kuri Radio & TV Online, gutegura amarushanwa y’umupira w’amaguru n’impano, gukina no gutunganya filime, no gufasha imiryango ikeneye ubufasha.',
+        en: 'Operate Ishangi Radio & TV Online programs, organize structured football and talent events, produce inspiring cinema, and coordinate community outreach.',
+        fr: 'Animer Ishangi Radio & TV Online, organiser des tournois et concours de talents, produire des films et soutenir la communauté.',
+      },
+      groupImpact: {
+        rw: 'Ibikorwa byose bya ISHANGI GROUP bitangazwa n’ubuyobozi nyuma y’ibikorwa nyakuri byabaye mu baturage.',
+        en: 'Published outreach activities, media broadcasts, sports events, and talent milestones are documented directly by ISHANGI administrators.',
+        fr: 'Les activités, diffusions et initiatives communautaires sont documentées directement par l’équipe ISHANGI.',
+      },
+      radioStreamUrl: '',
+      radioShowTitle: 'Ishangi Radio Online',
+      tvStreamUrl: '',
+      tvShowTitle: 'Ishangi TV Online',
+      trainingRegistrationFeeRwf: 30000,
+      companyDomain: process.env.COMPANY_DOMAIN || 'www.ishangicompany.com',
+      groupDomain: process.env.GROUP_DOMAIN || 'group.ishangicompany.com',
+      useExternalDomainLinks: false,
+      announcementTarget: 'both',
     },
     users: [],
     auditLogs: [],
@@ -834,27 +762,184 @@ function createInitialStoreData(): StoreData {
   };
 }
 
-function hydrateStoreData(raw: Partial<StoreData>): StoreData {
+const LEGACY_INVENTED_PRICES: Record<string, number> = {
+  'ISH-HW-001': 15000,
+  'ISH-HS-002': 18000,
+  'ISH-HW-003': 14000,
+  'ISH-TH-004': 12000,
+  'ISH-GW-005': 10000,
+  'ISH-HS-006': 15000,
+  'ISH-HW-007': 13500,
+  'ISH-HW-008': 16000,
+  'ISH-GW-009': 12500,
+  'ISH-HS-010': 16500,
+  'ISH-HS-011': 20000,
+  'ISH-TH-012': 13000,
+  'ISH-TH-013': 14500,
+  'ISH-HS-014': 17500,
+  'ISH-HS-015': 16000,
+};
+
+function hydrateStoreData(raw: Partial<StoreData>, localFallback?: StoreData): StoreData {
   const initial = createInitialStoreData();
-  const products = (raw.products && raw.products.length > 0 ? raw.products : initial.products).map((p: any) => ({
-    ...p,
-    name: {
-      ...(p.name || { en: '', rw: '', fr: '' }),
-      rw:
-        p.name?.rw === 'Igipfunyika cy’Imiti Rusange (Clinic/Pharmacy)'
-          ? 'Igipfunyika cy’Imiti Rusange y’Amavuriro n’Amafarumasi'
-          : (p.name?.rw ?? ''),
-    },
-    medicalUse: p.medicalUse ?? { en: '', rw: '', fr: '' },
-    productOrigin: p.productOrigin ?? 'Rwanda',
-  }));
-  const branches = (raw.branches && raw.branches.length > 0 ? raw.branches : initial.branches).map((b: any) => ({
+
+  const existingCategories =
+    raw.categories && raw.categories.length > 0 ? [...raw.categories] : [...initial.categories];
+  const existingCatIds = new Set(existingCategories.map((c) => c.id));
+  for (const seedCat of initial.categories) {
+    if (!existingCatIds.has(seedCat.id)) {
+      existingCategories.push(seedCat);
+    }
+  }
+
+  const localProductsById = new Map((localFallback?.products ?? []).map((p) => [p.id, p]));
+  const localProductsBySku = new Map((localFallback?.products ?? []).map((p) => [p.sku, p]));
+  const seedProductsById = new Map(initial.products.map((p) => [p.id, p]));
+  const seedProductsBySku = new Map(initial.products.map((p) => [p.sku, p]));
+  const rawInventory = raw.inventory && raw.inventory.length > 0 ? [...raw.inventory] : [...initial.inventory];
+
+  const mappedBaseProducts = (raw.products && raw.products.length > 0 ? raw.products : initial.products).map((p: any) => {
+    const localMatch = localProductsById.get(p.id) ?? localProductsBySku.get(p.sku);
+    const seedMatch = seedProductsById.get(p.id) ?? seedProductsBySku.get(p.sku);
+    const currentImages: string[] = Array.isArray(p.images)
+      ? p.images.filter((img: unknown): img is string => isAuthorizedImagePath(img))
+      : [];
+    const shouldUpgradePdf = Boolean(
+      seedMatch &&
+        seedMatch.images?.[0]?.startsWith('/assets/pdf-products/') &&
+        !currentImages[0]?.startsWith('/assets/pdf-products/')
+    );
+
+    const legacyPrice = LEGACY_INVENTED_PRICES[p.sku];
+    const shouldResetLegacyPrice =
+      shouldUpgradePdf && typeof legacyPrice === 'number' && p.retailPriceRwf === legacyPrice;
+
+    return {
+      ...p,
+      name:
+        shouldUpgradePdf && seedMatch
+          ? seedMatch.name
+          : {
+              ...(p.name || { en: '', rw: '', fr: '' }),
+              rw:
+                p.name?.rw === 'Igipfunyika cy’Imiti Rusange (Clinic/Pharmacy)'
+                  ? 'Igipfunyika cy’Imiti Rusange y’Amavuriro n’Amafarumasi'
+                  : (p.name?.rw ?? ''),
+            },
+      shortSummary: shouldUpgradePdf && seedMatch ? seedMatch.shortSummary : p.shortSummary,
+      description: shouldUpgradePdf && seedMatch ? seedMatch.description : p.description,
+      medicalUse:
+        shouldUpgradePdf && seedMatch
+          ? seedMatch.medicalUse
+          : (p.medicalUse ?? { en: '', rw: '', fr: '' }),
+      packaging: shouldUpgradePdf && seedMatch ? seedMatch.packaging : p.packaging,
+      packageSize: shouldUpgradePdf && seedMatch ? seedMatch.packageSize : p.packageSize,
+      ingredients: shouldUpgradePdf && seedMatch ? seedMatch.ingredients : p.ingredients,
+      usageInfo: shouldUpgradePdf && seedMatch ? seedMatch.usageInfo : p.usageInfo,
+      manufacturerInfo: shouldUpgradePdf && seedMatch ? seedMatch.manufacturerInfo : p.manufacturerInfo,
+      registrationInfo: shouldUpgradePdf && seedMatch ? seedMatch.registrationInfo : p.registrationInfo,
+      warnings: shouldUpgradePdf && seedMatch ? seedMatch.warnings : p.warnings,
+      storageInstructions: shouldUpgradePdf && seedMatch ? seedMatch.storageInstructions : p.storageInstructions,
+      images: shouldUpgradePdf && seedMatch ? seedMatch.images : currentImages,
+      retailPriceRwf: shouldResetLegacyPrice ? 0 : p.retailPriceRwf,
+      wholesalePriceRwf: shouldResetLegacyPrice ? null : p.wholesalePriceRwf,
+      featured: shouldUpgradePdf ? true : p.featured,
+      productOrigin: p.productOrigin ?? 'Rwanda',
+      requiresPrescription:
+        typeof p.requiresPrescription === 'boolean'
+          ? p.requiresPrescription
+          : Boolean(localMatch?.requiresPrescription ?? seedMatch?.requiresPrescription),
+    };
+  });
+
+  // Deduplicate products that share the same SKU (keeping the entry with existing inventory/custom UUID)
+  const keptBySku = new Map<string, Product>();
+  const idRemap = new Map<string, string>();
+  const invCountByProd = new Map<string, number>();
+  for (const inv of rawInventory) {
+    invCountByProd.set(inv.productId, (invCountByProd.get(inv.productId) ?? 0) + 1);
+  }
+
+  for (const prod of mappedBaseProducts) {
+    const skuKey = (prod.sku || prod.id).trim();
+    const existing = keptBySku.get(skuKey);
+    if (!existing) {
+      keptBySku.set(skuKey, prod);
+    } else {
+      const existingHasInv = (invCountByProd.get(existing.id) ?? 0) > 0;
+      const candidateHasInv = (invCountByProd.get(prod.id) ?? 0) > 0;
+      const candidatePreferLocal = !existingHasInv && candidateHasInv;
+      if (candidatePreferLocal) {
+        idRemap.set(existing.id, prod.id);
+        keptBySku.set(skuKey, {
+          ...prod,
+          requiresPrescription: prod.requiresPrescription || existing.requiresPrescription,
+          images: prod.images.length >= existing.images.length ? prod.images : existing.images,
+        });
+      } else {
+        idRemap.set(prod.id, existing.id);
+        keptBySku.set(skuKey, {
+          ...existing,
+          requiresPrescription: existing.requiresPrescription || prod.requiresPrescription,
+          images: existing.images.length >= prod.images.length ? existing.images : prod.images,
+        });
+      }
+    }
+  }
+
+  const baseProducts = Array.from(keptBySku.values());
+  const existingProdIds = new Set(baseProducts.map((p) => p.id));
+  const existingProdSkus = new Set(baseProducts.map((p) => p.sku));
+  const mergedProducts = [...baseProducts];
+
+  // Remap inventory and collapse duplicate (branchId, productId) rows
+  const invMap = new Map<string, BranchInventory>();
+  for (const inv of rawInventory) {
+    const targetProductId = idRemap.get(inv.productId) ?? inv.productId;
+    const key = `${inv.branchId}::${targetProductId}`;
+    const prev = invMap.get(key);
+    if (!prev) {
+      invMap.set(key, { ...inv, productId: targetProductId });
+    } else {
+      invMap.set(key, {
+        ...prev,
+        quantity: Math.max(prev.quantity, inv.quantity),
+      });
+    }
+  }
+  const existingInventory = Array.from(invMap.values());
+
+  for (const seedProd of initial.products) {
+    if (!existingProdIds.has(seedProd.id) && !existingProdSkus.has(seedProd.sku)) {
+      mergedProducts.push(seedProd);
+      const seedInv = initial.inventory.find((i) => i.productId === seedProd.id);
+      if (seedInv) {
+        const targetBranchId =
+          raw.branches?.find((b) => b.isHeadquarters)?.id ??
+          raw.branches?.[0]?.id ??
+          seedInv.branchId;
+        existingInventory.push({
+          ...seedInv,
+          branchId: targetBranchId,
+        });
+      }
+    }
+  }
+
+  const existingBranches = (raw.branches && raw.branches.length > 0 ? raw.branches : initial.branches).map((b: any) => ({
     ...b,
+    image: sanitizeAuthorizedImage(b.image),
     province: b.province ?? 'Southern Province',
     locationType: b.locationType ?? 'branch',
-    managerName:
-      b.managerName === 'Tugirimana Victor' ? 'Dr. Twiringiyimana Victor' : (b.managerName ?? 'Dr. Twiringiyimana Victor'),
+    managerName: normalizeDirectorName(b.managerName),
   }));
+  const existingBranchIds = new Set(existingBranches.map((b) => b.id));
+  const branches: Branch[] = [...existingBranches];
+  for (const seedBranch of initial.branches) {
+    if (!existingBranchIds.has(seedBranch.id)) {
+      branches.push(seedBranch);
+    }
+  }
   const rawSlogan = raw.siteContent?.slogan ?? initial.siteContent.slogan;
   const normalizedSlogan = {
     rw: rawSlogan.rw || initial.siteContent.slogan.rw,
@@ -869,26 +954,46 @@ function hydrateStoreData(raw: Partial<StoreData>): StoreData {
   };
   const rawProfile = raw.siteContent?.companyProfile ?? initial.siteContent.companyProfile;
   const normalizedProfile = {
-    rw: rawProfile.rw || initial.siteContent.companyProfile.rw,
-    en:
+    rw: fixLegacyDirectorString(rawProfile.rw || initial.siteContent.companyProfile.rw),
+    en: fixLegacyDirectorString(
       rawProfile.en?.includes('Slogan: Ubuvuzi bufite ireme.')
         ? initial.siteContent.companyProfile.en
-        : (rawProfile.en ?? ''),
-    fr:
+        : (rawProfile.en ?? '')
+    ),
+    fr: fixLegacyDirectorString(
       rawProfile.fr?.includes('Slogan : Ubuvuzi bufite ireme.')
         ? initial.siteContent.companyProfile.fr
-        : (rawProfile.fr ?? ''),
+        : (rawProfile.fr ?? '')
+    ),
   };
+  const rawAboutHistory = raw.siteContent?.aboutHistory ?? initial.siteContent.aboutHistory;
+  const normalizedAboutHistory = {
+    rw: fixLegacyDirectorString(rawAboutHistory.rw || initial.siteContent.aboutHistory.rw),
+    en: fixLegacyDirectorString(rawAboutHistory.en || initial.siteContent.aboutHistory.en),
+    fr: fixLegacyDirectorString(rawAboutHistory.fr || initial.siteContent.aboutHistory.fr),
+  };
+
+  const hasLegacyDirectorError = Boolean(
+    raw.siteContent?.directorName && /Twiringiyimana/i.test(raw.siteContent.directorName)
+  );
+  const rawHero = sanitizeAuthorizedImage(raw.siteContent?.heroImage);
+  const normalizedHeroImage =
+    raw.siteContent?.heroImage === undefined ||
+    (!rawHero && hasLegacyDirectorError) ||
+    rawHero === PREVIOUS_CEO_SCREENSHOT ||
+    rawHero === LEGACY_CEO_BANNER_IMAGE
+      ? OFFICIAL_COMPANY_LOGO
+      : rawHero;
+
   const siteContent = {
     ...initial.siteContent,
     ...(raw.siteContent || {}),
+    heroImage: normalizedHeroImage,
     slogan: normalizedSlogan,
+    aboutHistory: normalizedAboutHistory,
     companyProfile: normalizedProfile,
     openingHours: raw.siteContent?.openingHours ?? initial.siteContent.openingHours,
-    directorName:
-      !raw.siteContent?.directorName || raw.siteContent.directorName === 'Tugirimana Victor'
-        ? 'Dr. Twiringiyimana Victor'
-        : raw.siteContent.directorName,
+    directorName: normalizeDirectorName(raw.siteContent?.directorName),
     socialLinks: {
       ...initial.siteContent.socialLinks,
       ...(raw.siteContent?.socialLinks || {}),
@@ -901,28 +1006,141 @@ function hydrateStoreData(raw: Partial<StoreData>): StoreData {
   const testimonials = (raw.testimonials && raw.testimonials.length > 0 ? raw.testimonials : initial.testimonials).map(
     (t: any) => ({
       ...t,
+      imageUrl: sanitizeAuthorizedImage(t.imageUrl),
       customerName: t.customerName === 'Demo — Umukiriya i Ruhango' ? 'Umukiriya i Ruhango' : t.customerName,
     })
   );
 
+  const doctors = (raw.doctors && raw.doctors.length > 0 ? raw.doctors : initial.doctors).map((d: any) => ({
+    ...d,
+    fullName: fixLegacyDirectorString(d.fullName ?? ''),
+    photoUrl: sanitizeAuthorizedImage(d.photoUrl),
+  }));
+
+  const videos = (raw.videos && raw.videos.length > 0 ? raw.videos : initial.videos).map((v: any) => ({
+    ...v,
+    thumbnailUrl: sanitizeAuthorizedImage(v.thumbnailUrl),
+    targetSite: v.targetSite === 'group' || v.targetSite === 'both' ? v.targetSite : 'company',
+  }));
+
+  const news = (raw.news && raw.news.length > 0 ? raw.news : initial.news).map((n: any) => ({
+    ...n,
+    imageUrl: sanitizeAuthorizedImage(n.imageUrl),
+    targetSite: n.targetSite === 'group' || n.targetSite === 'both' ? n.targetSite : 'company',
+  }));
+
+  const localOrdersById = new Map((localFallback?.orders ?? []).map((o) => [o.id, o]));
+  const orders = (raw.orders ?? []).map((o) => ({
+    ...o,
+    paymentMethod: o.paymentMethod ?? localOrdersById.get(o.id)?.paymentMethod,
+    prescriptionVerified:
+      o.prescriptionVerified ?? localOrdersById.get(o.id)?.prescriptionVerified,
+    prescriptionVerifiedBy:
+      o.prescriptionVerifiedBy ?? localOrdersById.get(o.id)?.prescriptionVerifiedBy,
+    prescriptionVerifiedAt:
+      o.prescriptionVerifiedAt ?? localOrdersById.get(o.id)?.prescriptionVerifiedAt,
+    prescriptionInfo: o.prescriptionInfo ?? localOrdersById.get(o.id)?.prescriptionInfo,
+  }));
+
+  const stockMovements = (raw.stockMovements ?? initial.stockMovements).map((m) => ({
+    ...m,
+    productId: idRemap.get(m.productId) ?? m.productId,
+    actorName: fixLegacyDirectorString(m.actorName ?? ''),
+  }));
+
+  const rawPromotions =
+    raw.promotions && raw.promotions.length > 0
+      ? raw.promotions
+      : localFallback?.promotions && localFallback.promotions.length > 0
+        ? localFallback.promotions
+        : initial.promotions;
+  const promotions = rawPromotions.map((p: any) => ({
+    ...p,
+    imageUrl: sanitizeAuthorizedImage(p.imageUrl),
+    targetSite: p.targetSite === 'group' || p.targetSite === 'both' ? p.targetSite : 'company',
+  }));
+
+  const rawTrainingPrograms =
+    raw.trainingPrograms && raw.trainingPrograms.length > 0
+      ? raw.trainingPrograms
+      : localFallback?.trainingPrograms && localFallback.trainingPrograms.length > 0
+        ? localFallback.trainingPrograms
+        : initial.trainingPrograms;
+  const trainingPrograms = rawTrainingPrograms.map((tp: any) => ({
+    ...tp,
+    images: Array.isArray(tp.images)
+      ? tp.images.filter((img: unknown): img is string => isAuthorizedImagePath(img))
+      : [],
+  }));
+
+  const trainingSchedules =
+    raw.trainingSchedules && raw.trainingSchedules.length > 0
+      ? raw.trainingSchedules
+      : localFallback?.trainingSchedules && localFallback.trainingSchedules.length > 0
+        ? localFallback.trainingSchedules
+        : initial.trainingSchedules;
+
+  const trainingRegistrations =
+    raw.trainingRegistrations ?? localFallback?.trainingRegistrations ?? [];
+  const certificates = raw.certificates ?? localFallback?.certificates ?? [];
+
+  const groupMediaPrograms = (
+    raw.groupMediaPrograms ?? localFallback?.groupMediaPrograms ?? []
+  ).map((gm: any) => ({
+    ...gm,
+    thumbnailUrl: sanitizeAuthorizedImage(gm.thumbnailUrl),
+  }));
+
+  const groupActivities = (
+    raw.groupActivities ?? localFallback?.groupActivities ?? []
+  ).map((ga: any) => ({
+    ...ga,
+    imageUrl: sanitizeAuthorizedImage(ga.imageUrl),
+  }));
+
+  const galleryItems = (raw.galleryItems ?? localFallback?.galleryItems ?? []).map((g: any) => ({
+    ...g,
+    mediaUrl:
+      g.mediaType === 'photo'
+        ? sanitizeAuthorizedImage(g.mediaUrl)
+        : typeof g.mediaUrl === 'string'
+          ? g.mediaUrl.trim()
+          : '',
+    thumbnailUrl: sanitizeAuthorizedImage(g.thumbnailUrl),
+  }));
+
   return {
-    categories: raw.categories && raw.categories.length > 0 ? raw.categories : initial.categories,
-    products,
+    categories: existingCategories,
+    products: mergedProducts,
     discountRules: raw.discountRules && raw.discountRules.length > 0 ? raw.discountRules : initial.discountRules,
     branches,
-    inventory: raw.inventory && raw.inventory.length > 0 ? raw.inventory : initial.inventory,
-    stockMovements: raw.stockMovements ?? initial.stockMovements,
-    orders: raw.orders ?? [],
-    doctors: raw.doctors && raw.doctors.length > 0 ? raw.doctors : initial.doctors,
+    inventory: existingInventory,
+    stockMovements,
+    orders,
+    doctors,
     appointments: raw.appointments ?? [],
+    promotions,
+    trainingPrograms,
+    trainingSchedules,
+    trainingRegistrations,
+    certificates,
+    groupMediaPrograms,
+    groupActivities,
+    galleryItems,
     wholesalePartners: raw.wholesalePartners ?? [],
-    videos: raw.videos && raw.videos.length > 0 ? raw.videos : initial.videos,
-    news: raw.news && raw.news.length > 0 ? raw.news : initial.news,
+    videos,
+    news,
     inquiries: raw.inquiries ?? [],
     testimonials,
     siteContent,
-    users: raw.users ?? [],
-    auditLogs: raw.auditLogs ?? [],
+    users: (raw.users ?? []).map((u) => ({
+      ...u,
+      name: fixLegacyDirectorString(u.name ?? ''),
+    })),
+    auditLogs: (raw.auditLogs ?? []).map((l) => ({
+      ...l,
+      actorName: fixLegacyDirectorString(l.actorName ?? ''),
+    })),
     newsletter: raw.newsletter ?? [],
   };
 }
@@ -955,7 +1173,27 @@ async function readLocalStoreFallback(): Promise<StoreData> {
   await ensureDirectories();
   try {
     const raw = await fs.readFile(STORE_PATH, 'utf8');
-    return hydrateStoreData(JSON.parse(raw) as Partial<StoreData>);
+    const parsed = JSON.parse(raw) as Partial<StoreData>;
+    const hydrated = hydrateStoreData(parsed);
+    if (
+      (parsed.products?.length ?? 0) !== hydrated.products.length ||
+      JSON.stringify(parsed.products) !== JSON.stringify(hydrated.products) ||
+      JSON.stringify(parsed.branches) !== JSON.stringify(hydrated.branches) ||
+      JSON.stringify(parsed.doctors) !== JSON.stringify(hydrated.doctors) ||
+      JSON.stringify(parsed.promotions) !== JSON.stringify(hydrated.promotions) ||
+      JSON.stringify(parsed.trainingPrograms) !== JSON.stringify(hydrated.trainingPrograms) ||
+      JSON.stringify(parsed.trainingSchedules) !== JSON.stringify(hydrated.trainingSchedules) ||
+      JSON.stringify(parsed.videos) !== JSON.stringify(hydrated.videos) ||
+      JSON.stringify(parsed.news) !== JSON.stringify(hydrated.news) ||
+      JSON.stringify(parsed.testimonials) !== JSON.stringify(hydrated.testimonials) ||
+      JSON.stringify(parsed.siteContent) !== JSON.stringify(hydrated.siteContent) ||
+      JSON.stringify(parsed.stockMovements) !== JSON.stringify(hydrated.stockMovements) ||
+      JSON.stringify(parsed.users) !== JSON.stringify(hydrated.users) ||
+      JSON.stringify(parsed.auditLogs) !== JSON.stringify(hydrated.auditLogs)
+    ) {
+      await persistLocalStore(hydrated);
+    }
+    return hydrated;
   } catch {
     const initial = createInitialStoreData();
     await persistLocalStore(initial);
@@ -977,7 +1215,28 @@ export async function readStore(): Promise<StoreData> {
   try {
     const supa = await readStoreFromSupabase(localOrSeed);
     if (supa) {
-      const hydrated = hydrateStoreData(supa);
+      const hydrated = hydrateStoreData(supa, localOrSeed);
+      const needsSync =
+        hydrated.products.length !== supa.products.length ||
+        JSON.stringify(hydrated.siteContent) !== JSON.stringify(supa.siteContent) ||
+        JSON.stringify(hydrated.branches) !== JSON.stringify(supa.branches) ||
+        JSON.stringify(hydrated.doctors) !== JSON.stringify(supa.doctors) ||
+        JSON.stringify(hydrated.videos) !== JSON.stringify(supa.videos) ||
+        JSON.stringify(hydrated.news) !== JSON.stringify(supa.news) ||
+        JSON.stringify(hydrated.testimonials) !== JSON.stringify(supa.testimonials) ||
+        JSON.stringify(hydrated.stockMovements) !== JSON.stringify(supa.stockMovements) ||
+        JSON.stringify(hydrated.users) !== JSON.stringify(supa.users) ||
+        JSON.stringify(hydrated.auditLogs) !== JSON.stringify(supa.auditLogs) ||
+        hydrated.products.some((p) => {
+          const orig = supa.products.find((sp) => sp.id === p.id);
+          return !orig || JSON.stringify(orig.images) !== JSON.stringify(p.images);
+        });
+      if (needsSync) {
+        await persistLocalStore(hydrated);
+        await writeStoreToSupabase(hydrated).catch((err) =>
+          console.error('Migration sync to Supabase failed:', err)
+        );
+      }
       supabaseActive = true;
       memoryCache = hydrated;
       return hydrated;

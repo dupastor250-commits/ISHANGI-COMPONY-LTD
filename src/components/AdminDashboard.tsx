@@ -2,25 +2,32 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeftRight,
+  Award,
+  BarChart3,
   Building2,
   Calendar,
+  CheckCircle2,
   ClipboardList,
   Download,
   FileText,
   FolderTree,
+  GraduationCap,
   LayoutDashboard,
   Lock,
   LogOut,
   MapPin,
+  Megaphone,
   MessageSquare,
   Package,
   Percent,
   Plus,
   Printer,
   Quote,
+  Radio,
   Shield,
   Stethoscope,
   Trash2,
+  Trophy,
   Upload,
   UserCheck,
   Users,
@@ -33,22 +40,31 @@ import type {
   AuditLog,
   Branch,
   Category,
+  CertificateRecord,
   DiscountRule,
   Doctor,
+  GalleryItem,
+  GroupActivityItem,
+  GroupMediaProgram,
   Inquiry,
   Language,
   NewsPost,
   Order,
   OrderStatus,
   Product,
+  Promotion,
   PublicAdminUser,
   SiteContent,
   StockMovement,
   Testimonial,
+  TrainingProgram,
+  TrainingRegistration,
+  TrainingSchedule,
   VideoItem,
   WholesalePartner,
 } from '../types.ts';
 import { api, getAuthToken, setAuthToken } from '../lib/api.ts';
+import { getGroupWebsiteHref } from '../lib/siteUrls.ts';
 import { ADMIN_TRANSLATIONS } from '../adminI18n.ts';
 import {
   formatMoney,
@@ -56,21 +72,28 @@ import {
   localizeAdminRole,
   localizeAppointmentStatus,
   localizeBusinessType,
+  localizeCertificateStatus,
   localizeContactMethod,
   localizeCustomerType,
   localizeError,
+  localizeGalleryCategory,
+  localizeGroupSection,
   localizeInquiryCategory,
   localizeInquiryStatus,
   localizeLocationType,
   localizeOrderStatus,
   localizeOrderType,
   localizePartnerStatus,
+  localizePaymentMethod,
   localizePaymentStatus,
+  localizePromotionStatus,
   localizeProvince,
   localizePublishStatus,
   localizeServiceName,
+  localizeTrainingTrack,
   localizeVideoCategory,
 } from '../i18n.ts';
+import { downloadCertificatePdf } from '../lib/certificatePdf.ts';
 import { BranchMap } from './BranchMap.tsx';
 import { BrandMark } from './BrandMark.tsx';
 
@@ -79,8 +102,13 @@ type AdminTab =
   | 'products'
   | 'categories'
   | 'orders'
+  | 'promotions'
   | 'doctors'
   | 'appointments'
+  | 'training'
+  | 'certificates'
+  | 'group_media'
+  | 'group_activities'
   | 'wholesale'
   | 'media'
   | 'customers'
@@ -89,6 +117,7 @@ type AdminTab =
   | 'discounts'
   | 'testimonials'
   | 'inquiries'
+  | 'reports'
   | 'content'
   | 'users';
 
@@ -96,6 +125,7 @@ interface AdminDashboardProps {
   language: Language;
   onLanguageChange: (lang: Language) => void;
   onExitAdmin: () => void;
+  onNavigateGroup?: () => void;
   onStoreUpdated: () => Promise<void>;
 }
 
@@ -125,6 +155,14 @@ interface AdminOverviewData {
     activeBranches: number;
     completedRevenueRwf: number;
     newsletterCount: number;
+    totalPromotions?: number;
+    activePromotions?: number;
+    totalTrainingRegistrations?: number;
+    paidRegistrations?: number;
+    completedTrainingParticipants?: number;
+    totalCertificatesIssued?: number;
+    totalGroupActivities?: number;
+    totalGalleryItems?: number;
   };
   lowStockAlerts: Array<{
     productId: string;
@@ -138,6 +176,14 @@ interface AdminOverviewData {
   orders: Order[];
   doctors: Doctor[];
   appointments: Appointment[];
+  promotions: Promotion[];
+  trainingPrograms: TrainingProgram[];
+  trainingSchedules: TrainingSchedule[];
+  trainingRegistrations: TrainingRegistration[];
+  certificates: CertificateRecord[];
+  groupMediaPrograms: GroupMediaProgram[];
+  groupActivities: GroupActivityItem[];
+  galleryItems: GalleryItem[];
   wholesalePartners: WholesalePartner[];
   videos: VideoItem[];
   news: NewsPost[];
@@ -176,8 +222,11 @@ const APPOINTMENT_STATUSES: AppointmentStatus[] = [
 const ROLES: AdminRole[] = [
   'Super Administrator',
   'Administrator',
-  'Staff',
   'Doctor',
+  'Pharmacist',
+  'Trainer',
+  'Media Manager',
+  'Staff',
   'Branch Manager',
   'Sales Staff',
   'Inventory Manager',
@@ -192,12 +241,11 @@ function LanguageSegmented({
   onChange: (lang: Language) => void;
   variant?: 'light' | 'dark';
 }) {
+  const isDark = variant === 'dark';
   return (
     <div
-      className={`inline-flex rounded-lg border p-0.5 text-[11px] font-semibold ${
-        variant === 'dark'
-          ? 'border-white/20 bg-white/10'
-          : 'border-[#CBD8CE] bg-white'
+      className={`inline-flex rounded-full border p-0.5 text-[11px] font-semibold ${
+        isDark ? 'border-white/20 bg-[#001631]' : 'border-slate-200 bg-[#F8FAFC]'
       }`}
     >
       {(['rw', 'en', 'fr'] as const).map((lang) => (
@@ -205,14 +253,14 @@ function LanguageSegmented({
           key={lang}
           type="button"
           onClick={() => onChange(lang)}
-          className={`px-2 py-1 rounded-md uppercase transition-colors ${
+          className={`px-2.5 py-1 rounded-full uppercase transition-colors ${
             value === lang
-              ? variant === 'dark'
-                ? 'bg-emerald-500 text-white'
-                : 'bg-[#14532D] text-white'
-              : variant === 'dark'
-                ? 'text-emerald-100/80 hover:text-white'
-                : 'text-[#4C6255] hover:text-[#112419]'
+              ? isDark
+                ? 'bg-[#EDA100] text-[#001631]'
+                : 'bg-[#002F56] text-white'
+              : isDark
+                ? 'text-slate-200 hover:text-white'
+                : 'text-[#475569] hover:text-[#002F56]'
           }`}
         >
           {lang}
@@ -232,8 +280,8 @@ function FormLanguageSelector({
   onChange: (lang: Language) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#F6F9F7] border border-[#DCE6DF] px-3 py-2">
-      <span className="text-xs font-medium text-[#364A3E]">{label}</span>
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#F1F5F9] border border-slate-200 px-3 py-2">
+      <span className="text-xs font-medium text-[#475569]">{label}</span>
       <LanguageSegmented value={value} onChange={onChange} />
     </div>
   );
@@ -258,10 +306,50 @@ function localizeMovementType(type: StockMovement['type'], a: Record<string, str
   }
 }
 
+const ROLE_ALLOWED_TABS: Record<string, AdminTab[]> = {
+  'Super Administrator': [
+    'overview', 'products', 'categories', 'orders', 'promotions', 'doctors', 'appointments',
+    'training', 'certificates', 'group_media', 'group_activities', 'wholesale', 'media',
+    'customers', 'inventory', 'branches', 'discounts', 'testimonials', 'inquiries',
+    'reports', 'content', 'users',
+  ],
+  Administrator: [
+    'overview', 'products', 'categories', 'orders', 'promotions', 'doctors', 'appointments',
+    'training', 'certificates', 'group_media', 'group_activities', 'wholesale', 'media',
+    'customers', 'inventory', 'branches', 'discounts', 'testimonials', 'inquiries',
+    'reports', 'content', 'users',
+  ],
+  'Media Manager': ['overview', 'group_media', 'group_activities', 'media', 'content'],
+  Pharmacist: ['overview', 'products', 'categories', 'orders', 'inventory', 'branches', 'reports'],
+  Doctor: ['overview', 'doctors', 'appointments', 'promotions', 'inquiries'],
+  Trainer: ['overview', 'training', 'certificates', 'inquiries', 'reports'],
+  'Branch Manager': ['overview', 'orders', 'inventory', 'branches', 'customers', 'inquiries', 'reports'],
+  'Inventory Manager': ['overview', 'products', 'categories', 'inventory', 'branches', 'reports'],
+  'Sales Staff': ['overview', 'products', 'orders', 'wholesale', 'customers', 'discounts', 'inquiries'],
+  Staff: ['overview', 'orders', 'appointments', 'inquiries'],
+};
+
+function canAccessTab(role: string | undefined, tab: AdminTab): boolean {
+  if (!role) return false;
+  const list = ROLE_ALLOWED_TABS[role] || ['overview'];
+  return list.includes(tab);
+}
+
+function localizeTargetSiteLabel(target: string | undefined, language: Language): string {
+  if (target === 'group') {
+    return 'ISHANGI GROUP';
+  }
+  if (target === 'company') {
+    return 'ISHANGI COMPANY LTD';
+  }
+  return language === 'rw' ? 'Ibice Byombi' : language === 'fr' ? 'Les Deux Sections' : 'Both Sections';
+}
+
 export function AdminDashboard({
   language,
   onLanguageChange,
   onExitAdmin,
+  onNavigateGroup,
   onStoreUpdated,
 }: AdminDashboardProps) {
   const a = ADMIN_TRANSLATIONS[language];
@@ -271,7 +359,7 @@ export function AdminDashboard({
   const [currentUser, setCurrentUser] = useState<PublicAdminUser | null>(null);
 
   // Auth form states
-  const [authName, setAuthName] = useState('Dr. Twiringiyimana Victor');
+  const [authName, setAuthName] = useState('Dr. Tugirimana Victor');
   const [authEmail, setAuthEmail] = useState('ishangicompony@gmail.com');
   const [authPassword, setAuthPassword] = useState('');
   const [authError, setAuthError] = useState('');
@@ -293,6 +381,48 @@ export function AdminDashboard({
   const [editingDoctor, setEditingDoctor] = useState<Partial<Doctor> | null>(null);
   const [editingVideo, setEditingVideo] = useState<Partial<VideoItem> | null>(null);
   const [editingNews, setEditingNews] = useState<Partial<NewsPost> | null>(null);
+  const [editingPromotion, setEditingPromotion] = useState<Partial<Promotion> | null>(null);
+  const [editingProgram, setEditingProgram] = useState<TrainingProgram | null>(null);
+  const [editingSchedule, setEditingSchedule] = useState<Partial<TrainingSchedule> | null>(null);
+  const [newGroupMedia, setNewGroupMedia] = useState<Partial<GroupMediaProgram>>({
+    kind: 'radio',
+    title: { en: '', rw: '', fr: '' },
+    description: { en: '', rw: '', fr: '' },
+    hostName: '',
+    scheduleDayTime: '',
+    streamOrVideoUrl: '',
+    thumbnailUrl: '',
+    isLive: false,
+    status: 'published',
+  });
+  const [newGroupActivity, setNewGroupActivity] = useState<Partial<GroupActivityItem>>({
+    section: 'entertainment',
+    title: { en: '', rw: '', fr: '' },
+    description: { en: '', rw: '', fr: '' },
+    eventDate: new Date().toISOString().slice(0, 10),
+    location: '',
+    statusLabel: 'upcoming',
+    matchTeams: '',
+    matchScore: '',
+    participantsInfo: '',
+    winnerInfo: '',
+    castInfo: '',
+    beneficiariesInfo: '',
+    impactSummary: { en: '', rw: '', fr: '' },
+    imageUrl: '',
+    videoUrl: '',
+    publishedStatus: 'published',
+  });
+  const [newGalleryItem, setNewGalleryItem] = useState<Partial<GalleryItem>>({
+    category: 'events',
+    mediaType: 'photo',
+    title: { en: '', rw: '', fr: '' },
+    caption: { en: '', rw: '', fr: '' },
+    mediaUrl: '',
+    thumbnailUrl: '',
+    eventDate: new Date().toISOString().slice(0, 10),
+    status: 'published',
+  });
   const [videoUploading, setVideoUploading] = useState(false);
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
 
@@ -301,6 +431,8 @@ export function AdminDashboard({
   const [orderTypeFilter, setOrderTypeFilter] = useState('');
   const [orderSearch, setOrderSearch] = useState('');
   const [appointmentStatusFilter, setAppointmentStatusFilter] = useState('');
+  const [regSearch, setRegSearch] = useState('');
+  const [certFilterStatus, setCertFilterStatus] = useState('');
 
   // Inventory form
   const [invBranchId, setInvBranchId] = useState('');
@@ -335,6 +467,12 @@ export function AdminDashboard({
     setCmsLang(language);
     setFormLang(language);
   }, [language]);
+
+  useEffect(() => {
+    if (currentUser && !canAccessTab(currentUser.role, activeTab)) {
+      setActiveTab('overview');
+    }
+  }, [currentUser, activeTab]);
 
   const notify = (kind: 'ok' | 'err', msg: string) => {
     setToast({ kind, msg });
@@ -443,7 +581,7 @@ export function AdminDashboard({
 
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FAFBF9] text-sm text-[#4C6255]">
+      <div className="min-h-screen flex items-center justify-center bg-[#F1F5F9] text-sm text-[#475569]">
         {a.verifyingSession}
       </div>
     );
@@ -451,101 +589,125 @@ export function AdminDashboard({
 
   if (!currentUser) {
     return (
-      <div className="min-h-screen bg-[#FAFBF9] flex flex-col items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md bg-white border border-[#DCE6DF] rounded-xl p-8 space-y-6">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <BrandMark size={44} />
-              <div className="min-w-0">
-                <h1 className="text-lg font-semibold text-[#112419] truncate">{a.portalTitle}</h1>
-                <p className="text-xs text-[#4C6255]">
-                  {needsSetup ? a.portalSetupSubtitle : a.portalSubtitle}
-                </p>
+      <div className="min-h-screen bg-[#F1F5F9] text-[#002F56] flex flex-col items-center justify-center px-4 py-12">
+        <div className="w-full max-w-4xl bg-white text-[#002F56] border border-slate-200 rounded-2xl overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-12">
+          <div className="md:col-span-6 bg-[#002F56] border-b md:border-b-0 md:border-r border-[#002244] p-5 sm:p-7 flex flex-col justify-center gap-4 text-white">
+            <div className="rounded-xl overflow-hidden border border-white/20 bg-white p-2 shadow-sm">
+              <img
+                src="/assets/aistudio/Ishangi_Company_Rwanda_Corporate_Banner_21aa1439.png"
+                alt="Dr. Tugirimana Victor — CEO of ISHANGI COMPANY LTD RWANDA"
+                referrerPolicy="no-referrer"
+                className="w-full aspect-[4/3] object-contain rounded-lg"
+              />
+            </div>
+            <div className="text-center space-y-1">
+              <div className="font-display text-base font-semibold text-white">Dr. Tugirimana Victor</div>
+              <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#FCD34D]">
+                ISHANGI COMPANY LTD RWANDA
               </div>
             </div>
-            <LanguageSegmented value={language} onChange={onLanguageChange} />
           </div>
 
-          {needsSetup && (
-            <div className="p-3.5 rounded-lg bg-[#ECF2EE] border border-[#BFD3C5] text-xs text-[#14532D] leading-relaxed">
-              {a.setupNotice}
+          <div className="md:col-span-6 p-6 sm:p-8 space-y-6 flex flex-col justify-center bg-white">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <BrandMark size={40} />
+                <div className="min-w-0">
+                  <h1 className="font-display text-xl font-semibold text-[#002F56] truncate">{a.portalTitle}</h1>
+                  <p className="text-xs text-[#475569]">
+                    {needsSetup ? a.portalSetupSubtitle : a.portalSubtitle}
+                  </p>
+                </div>
+              </div>
+              <LanguageSegmented value={language} onChange={onLanguageChange} />
             </div>
-          )}
 
-          {authError && (
-            <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
-              {authError}
-            </div>
-          )}
-
-          <form onSubmit={handleAuthSubmit} className="space-y-4">
             {needsSetup && (
-              <div>
-                <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.fullName}</label>
-                <input
-                  required
-                  type="text"
-                  value={authName}
-                  onChange={(e) => setAuthName(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
-                />
+              <div className="p-3.5 rounded-xl bg-[#F1F5F9] border border-[#002F56]/25 text-xs text-[#A16207] leading-relaxed">
+                {a.setupNotice}
               </div>
             )}
-            <div>
-              <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.adminEmail}</label>
-              <input
-                required
-                type="email"
-                value={authEmail}
-                onChange={(e) => setAuthEmail(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#4C6255] mb-1">
-                {needsSetup ? a.createStrongPass : a.password}
-              </label>
-              <input
-                required
-                type="password"
-                minLength={needsSetup ? 8 : 1}
-                value={authPassword}
-                onChange={(e) => setAuthPassword(e.target.value)}
-                placeholder={a.enterPassword}
-                className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={authBusy}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#14532D] text-white text-sm font-semibold hover:bg-[#0F3F22] disabled:opacity-50"
-            >
-              <Lock className="w-4 h-4" />
-              <span>
-                {authBusy ? a.authenticating : needsSetup ? a.claimSuperAdmin : a.signIn}
-              </span>
-            </button>
-          </form>
 
-          <button
-            type="button"
-            onClick={onExitAdmin}
-            className="w-full text-center text-xs text-[#4C6255] hover:text-[#112419] underline"
-          >
-            {a.returnPublic}
-          </button>
+            {authError && (
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
+                {authError}
+              </div>
+            )}
+
+            <form onSubmit={handleAuthSubmit} className="space-y-4">
+              {needsSetup && (
+                <div>
+                  <label className="block text-xs font-semibold text-[#002F56] mb-1">{a.fullName}</label>
+                  <input
+                    required
+                    type="text"
+                    value={authName}
+                    onChange={(e) => setAuthName(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#002F56] focus:outline-none focus:border-[#002F56] placeholder:text-slate-400"
+                  />
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-[#002F56] mb-1">{a.adminEmail}</label>
+                <input
+                  required
+                  type="email"
+                  value={authEmail}
+                  onChange={(e) => setAuthEmail(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#002F56] focus:outline-none focus:border-[#002F56] placeholder:text-slate-400"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#002F56] mb-1">
+                  {needsSetup ? a.createStrongPass : a.password}
+                </label>
+                <input
+                  required
+                  type="password"
+                  minLength={needsSetup ? 8 : 1}
+                  value={authPassword}
+                  onChange={(e) => setAuthPassword(e.target.value)}
+                  placeholder={a.enterPassword}
+                  className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={authBusy}
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#EDA100] text-[#001631] text-sm font-bold hover:brightness-105 disabled:opacity-50 transition-all shadow-sm"
+              >
+                <Lock className="w-4 h-4" />
+                <span>
+                  {authBusy ? a.authenticating : needsSetup ? a.claimSuperAdmin : a.signIn}
+                </span>
+              </button>
+            </form>
+
+            <button
+              type="button"
+              onClick={onExitAdmin}
+              className="w-full text-center text-xs font-semibold text-[#A16207] hover:text-[#00447B] hover:underline"
+            >
+              {a.returnPublic}
+            </button>
+          </div>
         </div>
       </div>
     );
   }
 
-  const navItems: Array<{ id: AdminTab; label: string; icon: any }> = [
+  const allNavItems: Array<{ id: AdminTab; label: string; icon: any }> = [
     { id: 'overview', label: a.tabOverview, icon: LayoutDashboard },
     { id: 'products', label: a.tabProducts, icon: Package },
     { id: 'categories', label: a.tabCategories, icon: FolderTree },
     { id: 'orders', label: a.tabOrders, icon: ClipboardList },
+    { id: 'promotions', label: a.tabPromotions, icon: Megaphone },
     { id: 'doctors', label: a.tabDoctors, icon: Stethoscope },
     { id: 'appointments', label: a.tabAppointments, icon: Calendar },
+    { id: 'training', label: a.tabTraining, icon: GraduationCap },
+    { id: 'certificates', label: a.tabCertificates, icon: Award },
+    { id: 'group_media', label: a.tabGroupMedia, icon: Radio },
+    { id: 'group_activities', label: a.tabGroupActivities, icon: Trophy },
     { id: 'wholesale', label: a.tabWholesale, icon: Building2 },
     { id: 'media', label: a.tabMedia, icon: Video },
     { id: 'customers', label: a.tabCustomers, icon: UserCheck },
@@ -554,23 +716,28 @@ export function AdminDashboard({
     { id: 'discounts', label: a.tabDiscounts, icon: Percent },
     { id: 'testimonials', label: a.tabTestimonials, icon: Quote },
     { id: 'inquiries', label: a.tabInquiries, icon: MessageSquare },
+    { id: 'reports', label: a.tabReports, icon: BarChart3 },
     { id: 'content', label: a.tabContent, icon: FileText },
     { id: 'users', label: a.tabUsers, icon: Users },
   ];
 
+  const navItems = allNavItems.filter((item) => canAccessTab(currentUser.role, item.id));
+  const isFullAdmin =
+    currentUser.role === 'Super Administrator' || currentUser.role === 'Administrator';
+
   const langTag = formLang.toUpperCase();
 
   return (
-    <div className="min-h-screen bg-[#F5F7F5] flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#002F56] flex flex-col lg:flex-row">
       {/* Sidebar */}
-      <aside className="w-full lg:w-68 bg-[#112419] text-white flex flex-col shrink-0 no-print">
-        <div className="p-5 border-b border-white/10 space-y-3">
+      <aside className="w-full lg:w-68 bg-[#002F56] border-b lg:border-b-0 lg:border-r border-[#002244] text-white flex flex-col shrink-0 no-print">
+        <div className="p-5 border-b border-white/15 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <BrandMark size={32} />
               <div className="min-w-0">
-                <div className="text-sm font-semibold truncate">{a.portalTitle}</div>
-                <div className="text-[11px] text-emerald-200/80 truncate">
+                <div className="font-display text-sm font-semibold text-white truncate">{a.portalTitle}</div>
+                <div className="text-[11px] text-[#FCD34D] font-medium truncate">
                   {localizeAdminRole(currentUser.role, language)}
                 </div>
               </div>
@@ -590,10 +757,10 @@ export function AdminDashboard({
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                   active
-                    ? 'bg-[#166534] text-white'
-                    : 'text-emerald-100/75 hover:bg-white/10 hover:text-white'
+                    ? 'bg-[#EDA100] text-[#001631] font-bold shadow-xs'
+                    : 'text-slate-200 hover:bg-[#002244] hover:text-white'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
@@ -603,18 +770,32 @@ export function AdminDashboard({
           })}
         </nav>
 
-        <div className="p-4 border-t border-white/10 flex items-center justify-between gap-2 text-xs">
-          <button
-            type="button"
-            onClick={onExitAdmin}
-            className="text-emerald-100 hover:underline truncate"
-          >
-            {a.publicSite}
-          </button>
+        <div className="p-4 border-t border-white/15 space-y-2.5 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={onExitAdmin}
+              className="text-white font-semibold hover:text-[#FCD34D] hover:underline truncate"
+            >
+              {a.publicSite}
+            </button>
+            <a
+              href={getGroupWebsiteHref(data?.siteContent)}
+              onClick={(e) => {
+                if (onNavigateGroup && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                  e.preventDefault();
+                  onNavigateGroup();
+                }
+              }}
+              className="text-[#FCD34D] font-semibold hover:underline truncate"
+            >
+              ISHANGI GROUP ↗
+            </a>
+          </div>
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-white/10 hover:bg-white/20 text-white"
+            className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-full bg-[#001631] border border-white/15 hover:bg-[#002244] text-white font-semibold transition-colors"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>{a.signOut}</span>
@@ -628,8 +809,8 @@ export function AdminDashboard({
           <div
             className={`mb-4 px-4 py-3 rounded-lg border text-sm font-medium no-print ${
               toast.kind === 'ok'
-                ? 'bg-[#ECF2EE] border-[#166534] text-[#14532D]'
-                : 'bg-red-50 border-red-300 text-red-900'
+                ? 'bg-[#F1F5F9] border-[#002F56] text-[#002F56]'
+                : 'bg-red-50 border-red-200 text-red-700'
             }`}
           >
             {toast.msg}
@@ -637,7 +818,7 @@ export function AdminDashboard({
         )}
 
         {loadingData && !data ? (
-          <div className="p-12 text-center text-sm text-[#4C6255]">{a.loadingWorkspace}</div>
+          <div className="p-12 text-center text-sm text-[#475569]">{a.loadingWorkspace}</div>
         ) : !data ? null : (
           <>
             {/* TAB 1: OVERVIEW */}
@@ -645,8 +826,8 @@ export function AdminDashboard({
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h1 className="text-2xl font-semibold text-[#112419]">{a.overviewTitle}</h1>
-                    <p className="text-sm text-[#4C6255]">
+                    <h1 className="font-display text-2xl font-semibold text-[#002F56]">{a.overviewTitle}</h1>
+                    <p className="text-sm text-[#475569]">
                       {a.signedInAs} {currentUser.name} ({localizeAdminRole(currentUser.role, language)})
                     </p>
                   </div>
@@ -654,7 +835,7 @@ export function AdminDashboard({
                     <button
                       type="button"
                       onClick={() => api.downloadCsv('orders')}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD8CE] bg-white text-xs font-medium hover:bg-[#F3F6F4]"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium hover:bg-[#F1F5F9]"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>{a.exportOrders}</span>
@@ -662,7 +843,7 @@ export function AdminDashboard({
                     <button
                       type="button"
                       onClick={() => api.downloadCsv('inventory')}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD8CE] bg-white text-xs font-medium hover:bg-[#F3F6F4]"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium hover:bg-[#F1F5F9]"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>{a.exportInventory}</span>
@@ -670,7 +851,7 @@ export function AdminDashboard({
                     <button
                       type="button"
                       onClick={() => api.downloadCsv('inquiries')}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD8CE] bg-white text-xs font-medium hover:bg-[#F3F6F4]"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium hover:bg-[#F1F5F9]"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>{a.exportInquiries}</span>
@@ -679,7 +860,7 @@ export function AdminDashboard({
                 </div>
 
                 {data.storageStatus?.configured && !data.storageStatus?.schemaReady && (
-                  <div className="bg-[#EFF6FF] border border-[#BFDBFE] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-[#1E3A8A] leading-relaxed">
+                  <div className="bg-[#F1F5F9] border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-[#002F56] leading-relaxed">
                     <div>
                       <span className="font-semibold">{a.supaSchemaTitle}</span> {a.supaSchemaDesc}
                     </div>
@@ -699,7 +880,7 @@ export function AdminDashboard({
                             setSupabaseBusy(false);
                           }
                         }}
-                        className="px-3 py-1.5 rounded-lg border border-[#93C5FD] bg-white text-[#1E3A8A] font-semibold hover:bg-[#DBEAFE]"
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[#002F56] font-semibold hover:bg-[#F1F5F9]"
                       >
                         {a.copySqlSchema}
                       </button>
@@ -722,7 +903,7 @@ export function AdminDashboard({
                             setSupabaseBusy(false);
                           }
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-[#1D4ED8] text-white font-semibold hover:bg-[#1E40AF]"
+                        className="px-3 py-1.5 rounded-lg bg-[#EDA100] text-[#001631] font-semibold hover:bg-[#FCD34D]"
                       >
                         {supabaseBusy ? a.checking : a.verifySyncSupa}
                       </button>
@@ -731,7 +912,7 @@ export function AdminDashboard({
                 )}
 
                 {data.storageStatus?.engine === 'supabase' && (
-                  <div className="bg-[#ECF2EE] border border-[#BFD3C5] rounded-xl px-4 py-2.5 text-xs text-[#14532D] flex items-center justify-between gap-3">
+                  <div className="bg-[#F1F5F9] border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-[#002F56] flex items-center justify-between gap-3">
                     <span>{a.supaActiveNotice}</span>
                     <button
                       type="button"
@@ -769,17 +950,17 @@ export function AdminDashboard({
                       val: `${data.stats.activeBranches} ${a.locsLabel} · ${data.stats.openInquiries} ${a.openLabel}`,
                     },
                   ].map((kpi) => (
-                    <div key={kpi.label} className="bg-white border border-[#DCE6DF] rounded-xl p-4">
-                      <div className="text-xs text-[#4C6255]">{kpi.label}</div>
-                      <div className="text-lg font-bold font-mono-num text-[#112419] mt-1">{kpi.val}</div>
+                    <div key={kpi.label} className="bg-white border border-slate-200 rounded-xl p-4">
+                      <div className="text-xs text-[#475569]">{kpi.label}</div>
+                      <div className="text-lg font-bold font-mono-num text-[#002F56] mt-1">{kpi.val}</div>
                     </div>
                   ))}
                 </div>
 
                 {/* Sales & Distribution Analytics */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-3">
-                    <h3 className="text-sm font-semibold text-[#112419]">{a.salesBySegment}</h3>
+                  <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                    <h3 className="text-sm font-semibold text-[#002F56]">{a.salesBySegment}</h3>
                     {(['retail', 'wholesale', 'distributor', 'pharmacy'] as const).map((seg) => {
                       const segOrders = data.orders.filter(
                         (o) => o.status !== 'Cancelled' && o.customerType === seg
@@ -788,12 +969,12 @@ export function AdminDashboard({
                       return (
                         <div
                           key={seg}
-                          className="flex items-center justify-between text-xs border-b border-[#E6EDE8] pb-2 last:border-0"
+                          className="flex items-center justify-between text-xs border-b border-slate-200 pb-2 last:border-0"
                         >
-                          <span className="text-[#364A3E]">
+                          <span className="text-[#475569]">
                             {localizeCustomerType(seg, language)} ({segOrders.length})
                           </span>
-                          <span className="font-mono-num font-semibold text-[#112419]">
+                          <span className="font-mono-num font-semibold text-[#002F56]">
                             {formatMoney(segTotal, 'RWF')}
                           </span>
                         </div>
@@ -801,20 +982,20 @@ export function AdminDashboard({
                     })}
                   </div>
 
-                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-3">
-                    <h3 className="text-sm font-semibold text-[#112419]">{a.ordersByBranch}</h3>
+                  <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                    <h3 className="text-sm font-semibold text-[#002F56]">{a.ordersByBranch}</h3>
                     {data.branches.map((br) => {
                       const brOrders = data.orders.filter((o) => o.branchId === br.id && o.status !== 'Cancelled');
                       const brTotal = brOrders.reduce((sum, o) => sum + o.totalAmountRwf, 0);
                       return (
                         <div
                           key={br.id}
-                          className="flex items-center justify-between text-xs border-b border-[#E6EDE8] pb-2 last:border-0"
+                          className="flex items-center justify-between text-xs border-b border-slate-200 pb-2 last:border-0"
                         >
-                          <span className="text-[#364A3E] truncate pr-2">
+                          <span className="text-[#475569] truncate pr-2">
                             {br.name} ({brOrders.length})
                           </span>
-                          <span className="font-mono-num font-semibold text-[#112419] shrink-0">
+                          <span className="font-mono-num font-semibold text-[#002F56] shrink-0">
                             {formatMoney(brTotal, 'RWF')}
                           </span>
                         </div>
@@ -822,8 +1003,8 @@ export function AdminDashboard({
                     })}
                   </div>
 
-                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-3">
-                    <h3 className="text-sm font-semibold text-[#112419]">{a.topOrdered}</h3>
+                  <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                    <h3 className="text-sm font-semibold text-[#002F56]">{a.topOrdered}</h3>
                     {(() => {
                       const counts = new Map<string, { name: string; qty: number; rev: number }>();
                       for (const o of data.orders) {
@@ -841,17 +1022,17 @@ export function AdminDashboard({
                         .sort((x, y) => y.qty - x.qty)
                         .slice(0, 4);
                       if (top.length === 0) {
-                        return <p className="text-xs text-[#4C6255]">{a.topOrderedEmpty}</p>;
+                        return <p className="text-xs text-[#475569]">{a.topOrderedEmpty}</p>;
                       }
                       return top.map((item) => (
                         <div
                           key={item.name}
-                          className="flex items-center justify-between text-xs border-b border-[#E6EDE8] pb-2 last:border-0"
+                          className="flex items-center justify-between text-xs border-b border-slate-200 pb-2 last:border-0"
                         >
-                          <span className="text-[#364A3E] truncate pr-2">
+                          <span className="text-[#475569] truncate pr-2">
                             {item.name} ({item.qty} {a.unitsWord})
                           </span>
-                          <span className="font-mono-num font-semibold text-[#112419] shrink-0">
+                          <span className="font-mono-num font-semibold text-[#002F56] shrink-0">
                             {formatMoney(item.rev, 'RWF')}
                           </span>
                         </div>
@@ -862,8 +1043,8 @@ export function AdminDashboard({
 
                 {/* Low Stock Alerts */}
                 {data.lowStockAlerts.length > 0 && (
-                  <div className="bg-[#FEFCE8] border border-[#FDE68A] rounded-xl p-5 space-y-2">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-[#92400E]">
+                  <div className="bg-[#F1F5F9] border border-[#002F56]/25 rounded-xl p-5 space-y-2">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-[#A16207]">
                       <AlertTriangle className="w-4 h-4" />
                       <span>
                         {a.lowStockTitle} ({data.lowStockAlerts.length})
@@ -876,10 +1057,10 @@ export function AdminDashboard({
                         return (
                           <div
                             key={alert.productId}
-                            className="bg-white border border-[#FDE68A] rounded-lg px-3 py-2 flex justify-between"
+                            className="bg-white border border-[#002F56]/25 rounded-lg px-3 py-2 flex justify-between"
                           >
-                            <span className="font-medium text-[#112419] truncate">{label}</span>
-                            <span className="font-mono-num text-[#B45309] shrink-0">
+                            <span className="font-medium text-[#002F56] truncate">{label}</span>
+                            <span className="font-mono-num text-[#A16207] shrink-0">
                               {alert.totalStock} / {a.minLabel} {alert.threshold}
                             </span>
                           </div>
@@ -891,23 +1072,23 @@ export function AdminDashboard({
 
                 {/* Recent Orders & Inquiries */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-5">
-                    <h3 className="text-base font-semibold text-[#112419] mb-3">{a.recentOrders}</h3>
+                  <div className="bg-white border border-slate-200 rounded-xl p-5">
+                    <h3 className="text-base font-semibold text-[#002F56] mb-3">{a.recentOrders}</h3>
                     {data.orders.length === 0 ? (
-                      <p className="text-sm text-[#4C6255]">{a.noOrdersYet}</p>
+                      <p className="text-sm text-[#475569]">{a.noOrdersYet}</p>
                     ) : (
-                      <div className="divide-y divide-[#E6EDE8] text-sm">
+                      <div className="divide-y divide-slate-200 text-sm">
                         {data.orders.slice(0, 6).map((o) => (
                           <div key={o.id} className="py-2.5 flex items-center justify-between gap-2">
                             <div>
-                              <div className="font-mono-num font-semibold text-[#112419]">{o.referenceNumber}</div>
-                              <div className="text-xs text-[#4C6255]">
+                              <div className="font-mono-num font-semibold text-[#002F56]">{o.referenceNumber}</div>
+                              <div className="text-xs text-[#475569]">
                                 {o.customerName} · {o.district}
                               </div>
                             </div>
                             <div className="text-right">
                               <div className="font-mono-num font-semibold">{formatMoney(o.totalAmountRwf, 'RWF')}</div>
-                              <div className="text-xs text-[#166534]">{localizeOrderStatus(o.status, language)}</div>
+                              <div className="text-xs text-[#002F56]">{localizeOrderStatus(o.status, language)}</div>
                             </div>
                           </div>
                         ))}
@@ -915,19 +1096,19 @@ export function AdminDashboard({
                     )}
                   </div>
 
-                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-5">
-                    <h3 className="text-base font-semibold text-[#112419] mb-3">{a.recentInquiries}</h3>
+                  <div className="bg-white border border-slate-200 rounded-xl p-5">
+                    <h3 className="text-base font-semibold text-[#002F56] mb-3">{a.recentInquiries}</h3>
                     {data.inquiries.length === 0 ? (
-                      <p className="text-sm text-[#4C6255]">{a.noInquiriesYet}</p>
+                      <p className="text-sm text-[#475569]">{a.noInquiriesYet}</p>
                     ) : (
-                      <div className="divide-y divide-[#E6EDE8] text-sm">
+                      <div className="divide-y divide-slate-200 text-sm">
                         {data.inquiries.slice(0, 6).map((inq) => (
                           <div key={inq.id} className="py-2.5 flex items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <div className="font-semibold text-[#112419] truncate">{inq.fullName}</div>
-                              <div className="text-xs text-[#4C6255] truncate">{inq.message}</div>
+                              <div className="font-semibold text-[#002F56] truncate">{inq.fullName}</div>
+                              <div className="text-xs text-[#475569] truncate">{inq.message}</div>
                             </div>
-                            <span className="text-xs font-medium text-[#1D4ED8] shrink-0">
+                            <span className="text-xs font-medium text-[#002F56] shrink-0">
                               {localizeInquiryStatus(inq.status, language)}
                             </span>
                           </div>
@@ -943,7 +1124,7 @@ export function AdminDashboard({
             {activeTab === 'products' && (
               <div className="space-y-6">
                 <div className="flex items-center justify-between gap-4">
-                  <h2 className="text-2xl font-semibold text-[#112419]">{a.catalogManagerTitle}</h2>
+                  <h2 className="text-2xl font-semibold text-[#002F56]">{a.catalogManagerTitle}</h2>
                   <button
                     type="button"
                     onClick={() =>
@@ -977,16 +1158,17 @@ export function AdminDashboard({
                           en: 'Store in a cool, dry place.',
                           fr: 'Conserver dans un endroit frais et sec.',
                         },
-                        images: ['/src/assets/images/product_herbal_tonic_1795306366198.jpg'],
+                        images: [],
                         status: 'published',
                         featured: false,
                         available: true,
+                        requiresPrescription: false,
                         lowStockThreshold: 10,
                         isDemoEntry: false,
                         initialStock: 25,
                       })
                     }
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
                   >
                     <Plus className="w-4 h-4" />
                     <span>{a.addProduct}</span>
@@ -994,15 +1176,15 @@ export function AdminDashboard({
                 </div>
 
                 {editingProduct && (
-                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-4">
-                    <div className="flex justify-between items-center border-b border-[#E6EDE8] pb-3">
+                  <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+                    <div className="flex justify-between items-center border-b border-slate-200 pb-3">
                       <h3 className="text-lg font-semibold">
                         {editingProduct.id ? a.editProduct : a.newProduct}
                       </h3>
                       <button
                         type="button"
                         onClick={() => setEditingProduct(null)}
-                        className="text-xs text-[#4C6255] hover:underline"
+                        className="text-xs text-[#475569] hover:underline"
                       >
                         {a.cancel}
                       </button>
@@ -1012,7 +1194,7 @@ export function AdminDashboard({
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                       <div className="md:col-span-2">
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
                           {a.productNameLabel} ({langTag}) *
                         </label>
                         <input
@@ -1024,24 +1206,24 @@ export function AdminDashboard({
                               name: { ...(editingProduct.name || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
                             })
                           }
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.sku}</label>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">{a.sku}</label>
                         <input
                           type="text"
                           value={editingProduct.sku || ''}
                           onChange={(e) => setEditingProduct({ ...editingProduct, sku: e.target.value })}
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2 font-mono-num"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono-num bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.categoryLabel}</label>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">{a.categoryLabel}</label>
                         <select
                           value={editingProduct.categoryId || ''}
                           onChange={(e) => setEditingProduct({ ...editingProduct, categoryId: e.target.value })}
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         >
                           {data.categories.map((c) => (
                             <option key={c.id} value={c.id}>
@@ -1051,20 +1233,20 @@ export function AdminDashboard({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.packageSizeLabel}</label>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">{a.packageSizeLabel}</label>
                         <input
                           type="text"
                           value={editingProduct.packageSize || ''}
                           onChange={(e) => setEditingProduct({ ...editingProduct, packageSize: e.target.value })}
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.status}</label>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">{a.status}</label>
                         <select
                           value={editingProduct.status || 'published'}
                           onChange={(e) => setEditingProduct({ ...editingProduct, status: e.target.value as any })}
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         >
                           <option value="published">{localizePublishStatus('published', language)}</option>
                           <option value="draft">{localizePublishStatus('draft', language)}</option>
@@ -1072,18 +1254,18 @@ export function AdminDashboard({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.retailPriceLabel}</label>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">{a.retailPriceLabel}</label>
                         <input
                           type="number"
                           value={editingProduct.retailPriceRwf ?? 0}
                           onChange={(e) =>
                             setEditingProduct({ ...editingProduct, retailPriceRwf: Number(e.target.value) })
                           }
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2 font-mono-num"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono-num bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.wholesalePriceLabel}</label>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">{a.wholesalePriceLabel}</label>
                         <input
                           type="number"
                           value={editingProduct.wholesalePriceRwf ?? ''}
@@ -1093,11 +1275,11 @@ export function AdminDashboard({
                               wholesalePriceRwf: e.target.value === '' ? null : Number(e.target.value),
                             })
                           }
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2 font-mono-num"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono-num bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
                           {a.lowStockThresholdLabel}
                         </label>
                         <input
@@ -1107,14 +1289,14 @@ export function AdminDashboard({
                           onChange={(e) =>
                             setEditingProduct({ ...editingProduct, lowStockThreshold: Number(e.target.value) })
                           }
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2 font-mono-num"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono-num bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
                           {a.shortSummaryLabel} ({langTag})
                         </label>
                         <textarea
@@ -1129,11 +1311,11 @@ export function AdminDashboard({
                               },
                             })
                           }
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
                           {a.fullDescriptionLabel} ({langTag})
                         </label>
                         <textarea
@@ -1148,11 +1330,11 @@ export function AdminDashboard({
                               },
                             })
                           }
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
                           {a.ingredientsLabel} ({langTag})
                         </label>
                         <textarea
@@ -1167,11 +1349,11 @@ export function AdminDashboard({
                               },
                             })
                           }
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
                           {a.usageInfoLabel} ({langTag})
                         </label>
                         <textarea
@@ -1186,11 +1368,11 @@ export function AdminDashboard({
                               },
                             })
                           }
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
                           {a.warningsLabel} ({langTag})
                         </label>
                         <textarea
@@ -1205,11 +1387,11 @@ export function AdminDashboard({
                               },
                             })
                           }
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
                           {a.medicalUseLabel} ({langTag})
                         </label>
                         <input
@@ -1224,11 +1406,11 @@ export function AdminDashboard({
                               },
                             })
                           }
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
                           {a.packagingLabel} ({langTag})
                         </label>
                         <input
@@ -1243,11 +1425,11 @@ export function AdminDashboard({
                               },
                             })
                           }
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
                           {a.storageLabel} ({langTag})
                         </label>
                         <input
@@ -1262,40 +1444,48 @@ export function AdminDashboard({
                               },
                             })
                           }
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.originLabel}</label>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">{a.originLabel}</label>
                         <input
                           type="text"
                           value={editingProduct.productOrigin || ''}
                           onChange={(e) =>
                             setEditingProduct({ ...editingProduct, productOrigin: e.target.value })
                           }
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.registrationLabel}</label>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">{a.registrationLabel}</label>
                         <input
                           type="text"
                           value={editingProduct.registrationInfo || ''}
                           onChange={(e) =>
                             setEditingProduct({ ...editingProduct, registrationInfo: e.target.value })
                           }
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                       </div>
                     </div>
 
                     {/* Image Gallery Upload */}
                     <div className="space-y-2">
-                      <label className="block text-xs font-medium text-[#4C6255]">{a.productImagesLabel}</label>
+                      <label className="block text-xs font-medium text-[#475569]">{a.productImagesLabel}</label>
                       <div className="flex flex-wrap items-center gap-3">
                         {(editingProduct.images || []).map((img, i) => (
-                          <div key={`${img}-${i}`} className="relative w-20 h-16 rounded border border-[#CBD8CE] overflow-hidden">
-                            <img src={img} alt="" className="w-full h-full object-cover" />
+                          <div key={`${img}-${i}`} className="relative w-20 h-16 rounded border border-slate-200 overflow-hidden bg-white">
+                            <img
+                              src={img}
+                              alt=""
+                              className={`w-full h-full ${
+                                img.startsWith('/assets/pdf-products/') || img.startsWith('/assets/aistudio/')
+                                  ? 'object-contain p-0.5'
+                                  : 'object-cover'
+                              }`}
+                            />
                             <button
                               type="button"
                               onClick={() =>
@@ -1304,13 +1494,13 @@ export function AdminDashboard({
                                   images: (editingProduct.images || []).filter((_, idx) => idx !== i),
                                 })
                               }
-                              className="absolute top-0.5 right-0.5 bg-black/70 text-white rounded px-1 text-[10px]"
+                              className="absolute top-0.5 right-0.5 bg-black/70 text-[#002F56] rounded px-1 text-[10px]"
                             >
                               ×
                             </button>
                           </div>
                         ))}
-                        <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-dashed border-[#CBD8CE] text-xs cursor-pointer hover:bg-[#F3F6F4]">
+                        <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-dashed border-slate-200 text-xs cursor-pointer hover:bg-[#F1F5F9]">
                           <Upload className="w-3.5 h-3.5" />
                           <span>{a.uploadImage}</span>
                           <input
@@ -1357,16 +1547,26 @@ export function AdminDashboard({
                         />
                         <span>{a.demoEntryCheck}</span>
                       </label>
+                      <label className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#F1F5F9] border border-[#002F56]/25 text-[#A16207] font-medium">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(editingProduct.requiresPrescription)}
+                          onChange={(e) =>
+                            setEditingProduct({ ...editingProduct, requiresPrescription: e.target.checked })
+                          }
+                        />
+                        <span>{a.rxRequiredCheck}</span>
+                      </label>
                       {!editingProduct.id && (
                         <div className="flex items-center gap-2">
-                          <span className="text-xs text-[#4C6255]">{a.initialStockLabel}</span>
+                          <span className="text-xs text-[#475569]">{a.initialStockLabel}</span>
                           <input
                             type="number"
                             value={editingProduct.initialStock ?? 0}
                             onChange={(e) =>
                               setEditingProduct({ ...editingProduct, initialStock: Number(e.target.value) })
                             }
-                            className="w-20 border border-[#CBD8CE] rounded px-2 py-1 font-mono-num"
+                            className="w-20 border border-slate-200 rounded px-2 py-1 font-mono-num"
                           />
                         </div>
                       )}
@@ -1390,7 +1590,7 @@ export function AdminDashboard({
                             notify('err', localizeError(err?.message, language));
                           }
                         }}
-                        className="px-5 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                        className="px-5 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
                       >
                         {a.saveProduct}
                       </button>
@@ -1398,9 +1598,9 @@ export function AdminDashboard({
                   </div>
                 )}
 
-                <div className="bg-white border border-[#DCE6DF] rounded-xl overflow-x-auto">
+                <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
                   <table className="w-full text-sm text-left">
-                    <thead className="bg-[#F6F9F7] border-b border-[#DCE6DF] text-xs text-[#4C6255]">
+                    <thead className="bg-[#F1F5F9] border-b border-slate-200 text-xs text-[#475569]">
                       <tr>
                         <th className="py-3 px-4">{a.thProduct}</th>
                         <th className="py-3 px-4">{a.sku}</th>
@@ -1411,19 +1611,40 @@ export function AdminDashboard({
                         <th className="py-3 px-4 text-right">{a.actions}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E6EDE8]">
+                    <tbody className="divide-y divide-slate-200">
                       {data.products.map((p) => (
-                        <tr key={p.id} className="hover:bg-[#FAFBF9]">
-                          <td className="py-3 px-4 font-medium text-[#112419]">
-                            {getStrictText(p.name, language, true)}
-                            {p.featured && (
-                              <span className="ml-2 text-xs text-[#1D4ED8]">({a.featured})</span>
+                        <tr key={p.id} className="hover:bg-[#F8FAFC]">
+                          <td className="py-3 px-4 font-medium text-[#002F56]">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span>{getStrictText(p.name, language, true)}</span>
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
+                                  p.requiresPrescription
+                                    ? 'bg-[#F1F5F9] text-[#A16207] border border-[#002F56]/25'
+                                    : 'bg-[#F1F5F9] text-[#002F56] border border-slate-200'
+                                }`}
+                              >
+                                {p.requiresPrescription ? a.rxBadgeShort : a.otcBadgeShort}
+                              </span>
+                              {p.featured && (
+                                <span className="text-xs text-[#002F56]">({a.featured})</span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 font-mono-num text-xs text-[#475569]">{p.sku}</td>
+                          <td className="py-3 px-4 text-right font-mono-num">
+                            {p.retailPriceRwf > 0 ? (
+                              p.retailPriceRwf.toLocaleString()
+                            ) : (
+                              <span className="inline-flex px-2 py-0.5 rounded bg-[#F1F5F9] text-[#A16207] text-[11px] font-semibold">
+                                {a.priceNotSetBadge}
+                              </span>
                             )}
                           </td>
-                          <td className="py-3 px-4 font-mono-num text-xs text-[#4C6255]">{p.sku}</td>
-                          <td className="py-3 px-4 text-right font-mono-num">{p.retailPriceRwf.toLocaleString()}</td>
                           <td className="py-3 px-4 text-right font-mono-num">
-                            {p.wholesalePriceRwf !== null ? p.wholesalePriceRwf.toLocaleString() : '—'}
+                            {p.wholesalePriceRwf !== null && p.wholesalePriceRwf > 0
+                              ? p.wholesalePriceRwf.toLocaleString()
+                              : '—'}
                           </td>
                           <td className="py-3 px-4 text-right font-mono-num">{p.totalStock}</td>
                           <td className="py-3 px-4 text-xs">{localizePublishStatus(p.status, language)}</td>
@@ -1431,7 +1652,7 @@ export function AdminDashboard({
                             <button
                               type="button"
                               onClick={() => setEditingProduct(structuredClone(p))}
-                              className="text-xs font-medium text-[#14532D] hover:underline"
+                              className="text-xs font-medium text-[#002F56] hover:underline"
                             >
                               {a.edit}
                             </button>
@@ -1446,7 +1667,7 @@ export function AdminDashboard({
                                   notify('err', localizeError(err?.message, language));
                                 }
                               }}
-                              className="text-xs font-medium text-[#991B1B] hover:underline"
+                              className="text-xs font-medium text-red-700 hover:underline"
                             >
                               {a.del}
                             </button>
@@ -1463,7 +1684,7 @@ export function AdminDashboard({
             {activeTab === 'categories' && (
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-2xl font-semibold text-[#112419]">{a.categoriesTitle}</h2>
+                  <h2 className="text-2xl font-semibold text-[#002F56]">{a.categoriesTitle}</h2>
                   <button
                     type="button"
                     onClick={() =>
@@ -1473,7 +1694,7 @@ export function AdminDashboard({
                         sortOrder: data.categories.length + 1,
                       })
                     }
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
                   >
                     <Plus className="w-4 h-4" />
                     <span>{a.addCategory}</span>
@@ -1481,11 +1702,11 @@ export function AdminDashboard({
                 </div>
 
                 {editingCategory && (
-                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-4">
+                  <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
                     <FormLanguageSelector label={a.langTabHint} value={formLang} onChange={setFormLang} />
                     <div className="space-y-3 text-sm">
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
                           {a.categoryNameLabel} ({langTag})
                         </label>
                         <input
@@ -1496,11 +1717,11 @@ export function AdminDashboard({
                               name: { ...(editingCategory.name || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
                             })
                           }
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
                           {a.categoryDescLabel} ({langTag})
                         </label>
                         <textarea
@@ -1515,7 +1736,7 @@ export function AdminDashboard({
                               },
                             })
                           }
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2 text-sm"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                       </div>
                     </div>
@@ -1523,7 +1744,7 @@ export function AdminDashboard({
                       <button
                         type="button"
                         onClick={() => setEditingCategory(null)}
-                        className="px-4 py-2 text-xs text-[#4C6255]"
+                        className="px-4 py-2 text-xs text-[#475569]"
                       >
                         {a.cancel}
                       </button>
@@ -1543,7 +1764,7 @@ export function AdminDashboard({
                             notify('err', localizeError(err?.message, language));
                           }
                         }}
-                        className="px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                        className="px-4 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
                       >
                         {a.saveCategory}
                       </button>
@@ -1553,16 +1774,16 @@ export function AdminDashboard({
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {data.categories.map((cat) => (
-                    <div key={cat.id} className="bg-white border border-[#DCE6DF] rounded-xl p-5 flex justify-between gap-4">
+                    <div key={cat.id} className="bg-white border border-slate-200 rounded-xl p-5 flex justify-between gap-4">
                       <div>
-                        <h3 className="font-semibold text-[#112419]">{getStrictText(cat.name, language, true)}</h3>
-                        <p className="text-xs text-[#4C6255] mt-1">{getStrictText(cat.description, language)}</p>
+                        <h3 className="font-semibold text-[#002F56]">{getStrictText(cat.name, language, true)}</h3>
+                        <p className="text-xs text-[#475569] mt-1">{getStrictText(cat.description, language)}</p>
                       </div>
                       <div className="flex items-start gap-2 shrink-0">
                         <button
                           type="button"
                           onClick={() => setEditingCategory(structuredClone(cat))}
-                          className="text-xs text-[#14532D] hover:underline"
+                          className="text-xs text-[#002F56] hover:underline"
                         >
                           {a.edit}
                         </button>
@@ -1577,7 +1798,7 @@ export function AdminDashboard({
                               notify('err', localizeError(err?.message, language));
                             }
                           }}
-                          className="text-xs text-[#991B1B] hover:underline"
+                          className="text-xs text-red-700 hover:underline"
                         >
                           {a.del}
                         </button>
@@ -1592,19 +1813,19 @@ export function AdminDashboard({
             {activeTab === 'orders' && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
-                  <h2 className="text-2xl font-semibold text-[#112419]">{a.ordersTitle}</h2>
+                  <h2 className="text-2xl font-semibold text-[#002F56]">{a.ordersTitle}</h2>
                   <div className="flex flex-wrap gap-2">
                     <input
                       type="text"
                       placeholder={a.searchOrdersPlaceholder}
                       value={orderSearch}
                       onChange={(e) => setOrderSearch(e.target.value)}
-                      className="border border-[#CBD8CE] bg-white rounded-lg px-3 py-1.5 text-xs"
+                      className="border border-slate-200 bg-[#F8FAFC] text-[#002F56] rounded-lg px-3 py-1.5 text-xs placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                     />
                     <select
                       value={orderStatusFilter}
                       onChange={(e) => setOrderStatusFilter(e.target.value)}
-                      className="border border-[#CBD8CE] bg-white rounded-lg px-3 py-1.5 text-xs"
+                      className="border border-slate-200 bg-[#F8FAFC] text-[#002F56] rounded-lg px-3 py-1.5 text-xs placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                     >
                       <option value="">{a.allStatuses}</option>
                       {ORDER_STATUSES.map((s) => (
@@ -1616,7 +1837,7 @@ export function AdminDashboard({
                     <select
                       value={orderTypeFilter}
                       onChange={(e) => setOrderTypeFilter(e.target.value)}
-                      className="border border-[#CBD8CE] bg-white rounded-lg px-3 py-1.5 text-xs"
+                      className="border border-slate-200 bg-[#F8FAFC] text-[#002F56] rounded-lg px-3 py-1.5 text-xs placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                     >
                       <option value="">{a.allTypes}</option>
                       <option value="retail">{a.retailLabel}</option>
@@ -1627,9 +1848,9 @@ export function AdminDashboard({
                   </div>
                 </div>
 
-                <div className="bg-white border border-[#DCE6DF] rounded-xl overflow-x-auto">
+                <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
                   <table className="w-full text-sm text-left">
-                    <thead className="bg-[#F6F9F7] border-b border-[#DCE6DF] text-xs text-[#4C6255]">
+                    <thead className="bg-[#F1F5F9] border-b border-slate-200 text-xs text-[#475569]">
                       <tr>
                         <th className="py-3 px-4">{a.thReference}</th>
                         <th className="py-3 px-4">{a.thCustomerDelivery}</th>
@@ -1640,28 +1861,92 @@ export function AdminDashboard({
                         <th className="py-3 px-4 text-right">{a.thInvoice}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E6EDE8]">
+                    <tbody className="divide-y divide-slate-200">
                       {filteredOrders.length === 0 ? (
                         <tr>
-                          <td colSpan={7} className="py-8 text-center text-[#4C6255]">
+                          <td colSpan={7} className="py-8 text-center text-[#475569]">
                             {a.noOrdersFilter}
                           </td>
                         </tr>
                       ) : (
                         filteredOrders.map((order) => (
                           <tr key={order.id}>
-                            <td className="py-3 px-4 font-mono-num font-semibold text-[#112419] align-top">
+                            <td className="py-3 px-4 font-mono-num font-semibold text-[#002F56] align-top">
                               {order.referenceNumber}
-                              <div className="text-[11px] font-normal text-[#5B7063]">
+                              <div className="text-[11px] font-normal text-[#475569]">
                                 {new Date(order.createdAt).toLocaleDateString()}
                               </div>
                             </td>
                             <td className="py-3 px-4 align-top">
                               <div className="font-medium">{order.customerName}</div>
-                              <div className="text-xs text-[#4C6255]">
+                              <div className="text-xs text-[#475569]">
                                 {order.phone} · {order.district}
                               </div>
-                              <div className="text-[11px] text-[#5B7063] mt-0.5">{order.deliveryLocation}</div>
+                              <div className="text-[11px] text-[#475569] mt-0.5">
+                                {order.deliveryLocation} ·{' '}
+                                <span className="font-semibold text-[#002F56]">
+                                  {localizePaymentMethod(order.paymentMethod, language)}
+                                </span>
+                              </div>
+                              {order.prescriptionInfo && (
+                                <div className="mt-2 p-2.5 rounded-lg bg-[#F1F5F9] border border-[#002F56]/25 text-[11px] text-[#A16207] space-y-1">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="font-bold">{a.rxVerificationDetails}</span>
+                                    {order.prescriptionVerified && (
+                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#F1F5F9] text-[#002F56] font-semibold">
+                                        <CheckCircle2 className="w-3 h-3" />
+                                        {a.rxVerifiedBadge}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div>
+                                    {a.prescriberLabel}: <span className="font-semibold">{order.prescriptionInfo.prescriberName}</span>
+                                  </div>
+                                  {order.prescriptionInfo.clinicName && (
+                                    <div>
+                                      {a.clinicLabel}: {order.prescriptionInfo.clinicName}
+                                    </div>
+                                  )}
+                                  {order.prescriptionInfo.referenceCode && (
+                                    <div className="font-mono-num">Rx #{order.prescriptionInfo.referenceCode}</div>
+                                  )}
+                                  {order.prescriptionInfo.slipImageUrl && (
+                                    <div>
+                                      <a
+                                        href={order.prescriptionInfo.slipImageUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="underline font-semibold hover:text-[#00447B]"
+                                      >
+                                        {a.prescriptionSlipLink}
+                                      </a>
+                                    </div>
+                                  )}
+                                  <div className="pt-1">
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        try {
+                                          await api.updateOrder(order.id, {
+                                            prescriptionVerified: !order.prescriptionVerified,
+                                          });
+                                          notify('ok', a.toastOrderUpdated);
+                                          await syncAll();
+                                        } catch (err: any) {
+                                          notify('err', localizeError(err?.message, language));
+                                        }
+                                      }}
+                                      className={`px-2.5 py-1 rounded text-[11px] font-semibold ${
+                                        order.prescriptionVerified
+                                          ? 'bg-white border border-[#002F56] text-[#A16207]'
+                                          : 'bg-[#EDA100] text-[#001631] hover:bg-[#FCD34D]'
+                                      }`}
+                                    >
+                                      {order.prescriptionVerified ? a.cancel : a.verifyRxBtn}
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
                             </td>
                             <td className="py-3 px-4 text-xs align-top">
                               {localizeOrderType(order.orderType, language)} (
@@ -1679,7 +1964,7 @@ export function AdminDashboard({
                                     notify('err', localizeError(err?.message, language));
                                   }
                                 }}
-                                className="border border-[#CBD8CE] rounded px-2 py-1 text-xs bg-white max-w-[170px]"
+                                className="border border-slate-200 rounded px-2 py-1 text-xs bg-white max-w-[170px]"
                               >
                                 {data.branches.map((br) => (
                                   <option key={br.id} value={br.id}>
@@ -1703,7 +1988,7 @@ export function AdminDashboard({
                                     notify('err', localizeError(err?.message, language));
                                   }
                                 }}
-                                className="border border-[#CBD8CE] rounded px-2 py-1 text-xs bg-white w-full"
+                                className="border border-slate-200 rounded px-2 py-1 text-xs bg-white w-full"
                               >
                                 {ORDER_STATUSES.map((s) => (
                                   <option key={s} value={s}>
@@ -1722,7 +2007,7 @@ export function AdminDashboard({
                                     notify('err', localizeError(err?.message, language));
                                   }
                                 }}
-                                className="border border-[#CBD8CE] rounded px-2 py-1 text-[11px] bg-white w-full"
+                                className="border border-slate-200 rounded px-2 py-1 text-[11px] bg-white w-full"
                               >
                                 <option value="pending">{localizePaymentStatus('pending', language)}</option>
                                 <option value="paid">{localizePaymentStatus('paid', language)}</option>
@@ -1736,7 +2021,7 @@ export function AdminDashboard({
                                   onChange={(e) =>
                                     setOrderNotesDraft({ ...orderNotesDraft, [order.id]: e.target.value })
                                   }
-                                  className="border border-[#CBD8CE] rounded px-2 py-1 text-[11px] flex-1 min-w-[110px]"
+                                  className="border border-slate-200 rounded px-2 py-1 text-[11px] flex-1 min-w-[110px]"
                                 />
                                 <button
                                   type="button"
@@ -1751,7 +2036,7 @@ export function AdminDashboard({
                                       notify('err', localizeError(err?.message, language));
                                     }
                                   }}
-                                  className="px-2 py-1 rounded bg-[#ECF2EE] text-[#14532D] text-[11px] font-semibold"
+                                  className="px-2 py-1 rounded bg-[#F1F5F9] text-[#002F56] text-[11px] font-semibold"
                                 >
                                   {a.save}
                                 </button>
@@ -1761,7 +2046,7 @@ export function AdminDashboard({
                               <button
                                 type="button"
                                 onClick={() => setInvoiceOrder(order)}
-                                className="inline-flex items-center gap-1 text-xs font-medium text-[#14532D] hover:underline"
+                                className="inline-flex items-center gap-1 text-xs font-medium text-[#002F56] hover:underline"
                               >
                                 <Printer className="w-3.5 h-3.5" />
                                 <span>{a.thInvoice}</span>
@@ -1776,45 +2061,73 @@ export function AdminDashboard({
 
                 {invoiceOrder && (
                   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div className="bg-white rounded-xl max-w-2xl w-full p-8 space-y-5">
-                      <div className="flex justify-between items-start border-b border-[#DCE6DF] pb-4">
+                    <div className="bg-white text-[#002F56] border border-slate-200 print:bg-white print:text-black print:border-slate-300 rounded-xl max-w-2xl w-full p-8 space-y-5">
+                      <div className="flex justify-between items-start border-b border-slate-200 pb-4">
                         <div>
-                          <h3 className="text-xl font-bold text-[#112419]">ISHANGI COMPANY LTD</h3>
-                          <p className="text-xs text-[#4C6255]">
+                          <h3 className="text-xl font-bold text-[#002F56]">ISHANGI COMPANY LTD</h3>
+                          <p className="text-xs text-[#475569]">
                             Ruhango, Rwanda · +250 785 402 252 · ishangicompony@gmail.com
                           </p>
                         </div>
                         <div className="text-right">
-                          <div className="text-xs text-[#4C6255]">{a.invoiceTitle}</div>
-                          <div className="font-mono-num font-bold text-[#14532D]">
+                          <div className="text-xs text-[#475569]">{a.invoiceTitle}</div>
+                          <div className="font-mono-num font-bold text-[#002F56]">
                             {invoiceOrder.referenceNumber}
                           </div>
                         </div>
                       </div>
                       <div className="text-sm grid grid-cols-2 gap-3">
                         <div>
-                          <div className="text-xs text-[#4C6255]">{a.invoiceCustomer}</div>
+                          <div className="text-xs text-[#475569]">{a.invoiceCustomer}</div>
                           <div className="font-semibold">{invoiceOrder.customerName}</div>
                           <div>{invoiceOrder.phone}</div>
                         </div>
                         <div>
-                          <div className="text-xs text-[#4C6255]">{a.invoiceDelivery}</div>
+                          <div className="text-xs text-[#475569]">{a.invoiceDelivery}</div>
                           <div>
                             {invoiceOrder.district} {invoiceOrder.sector ? `· ${invoiceOrder.sector}` : ''}
                           </div>
                           <div>{invoiceOrder.deliveryLocation}</div>
                         </div>
                       </div>
-                      <table className="w-full text-sm border-t border-b border-[#DCE6DF]">
+                      {invoiceOrder.prescriptionInfo && (
+                        <div className="p-3 rounded-lg bg-[#F1F5F9] border border-[#002F56]/25 text-xs text-[#A16207] space-y-1">
+                          <div className="font-bold">{a.rxVerificationDetails}</div>
+                          <div className="flex flex-wrap gap-x-4 gap-y-1">
+                            <span>
+                              {a.prescriberLabel}: <strong>{invoiceOrder.prescriptionInfo.prescriberName}</strong>
+                            </span>
+                            {invoiceOrder.prescriptionInfo.clinicName && (
+                              <span>
+                                {a.clinicLabel}: {invoiceOrder.prescriptionInfo.clinicName}
+                              </span>
+                            )}
+                            {invoiceOrder.prescriptionInfo.referenceCode && (
+                              <span className="font-mono-num">Rx #{invoiceOrder.prescriptionInfo.referenceCode}</span>
+                            )}
+                            {invoiceOrder.prescriptionInfo.slipImageUrl && (
+                              <a
+                                href={invoiceOrder.prescriptionInfo.slipImageUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="underline font-semibold no-print"
+                              >
+                                {a.prescriptionSlipLink}
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                      <table className="w-full text-sm border-t border-b border-slate-200">
                         <thead>
-                          <tr className="text-xs text-[#4C6255] border-b border-[#E6EDE8]">
+                          <tr className="text-xs text-[#475569] border-b border-slate-200">
                             <th className="py-2 text-left">{a.invoiceItem}</th>
                             <th className="py-2 text-right">{a.invoiceQty}</th>
                             <th className="py-2 text-right">{a.invoiceDisc}</th>
                             <th className="py-2 text-right">{a.thTotalRwf}</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#E6EDE8]">
+                        <tbody className="divide-y divide-slate-200">
                           {invoiceOrder.items.map((it) => {
                             const prod = data.products.find((p) => p.id === it.productId);
                             const label = prod ? getStrictText(prod.name, language, true) : it.productName;
@@ -1837,14 +2150,14 @@ export function AdminDashboard({
                         <button
                           type="button"
                           onClick={() => setInvoiceOrder(null)}
-                          className="px-4 py-2 rounded-lg border border-[#CBD8CE] text-xs"
+                          className="px-4 py-2 rounded-lg border border-slate-200 text-xs"
                         >
                           {a.close}
                         </button>
                         <button
                           type="button"
                           onClick={() => window.print()}
-                          className="px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                          className="px-4 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
                         >
                           {a.printInvoice}
                         </button>
@@ -1859,11 +2172,11 @@ export function AdminDashboard({
             {activeTab === 'inventory' && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
-                  <h2 className="text-2xl font-semibold text-[#112419]">{a.inventoryTitle}</h2>
+                  <h2 className="text-2xl font-semibold text-[#002F56]">{a.inventoryTitle}</h2>
                   <select
                     value={invFilterBranchId}
                     onChange={(e) => setInvFilterBranchId(e.target.value)}
-                    className="border border-[#CBD8CE] bg-white rounded-lg px-3 py-1.5 text-xs"
+                    className="border border-slate-200 bg-[#F8FAFC] text-[#002F56] rounded-lg px-3 py-1.5 text-xs placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                   >
                     <option value="">{a.allBranches}</option>
                     {data.branches.map((b) => (
@@ -1875,12 +2188,12 @@ export function AdminDashboard({
                 </div>
 
                 {/* Current Per-Branch Stock Matrix */}
-                <div className="bg-white border border-[#DCE6DF] rounded-xl overflow-x-auto">
-                  <div className="px-5 py-3 border-b border-[#E6EDE8] font-semibold text-sm text-[#112419]">
+                <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+                  <div className="px-5 py-3 border-b border-slate-200 font-semibold text-sm text-[#002F56]">
                     {a.liveStockLevels}
                   </div>
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-[#F6F9F7] text-[#4C6255]">
+                    <thead className="bg-[#F1F5F9] text-[#475569]">
                       <tr>
                         <th className="py-2.5 px-4">{a.sku}</th>
                         <th className="py-2.5 px-4">{a.thProduct}</th>
@@ -1890,7 +2203,7 @@ export function AdminDashboard({
                         <th className="py-2.5 px-4">{a.status}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E6EDE8]">
+                    <tbody className="divide-y divide-slate-200">
                       {data.inventory
                         .filter((inv) => !invFilterBranchId || inv.branchId === invFilterBranchId)
                         .map((inv) => {
@@ -1900,23 +2213,23 @@ export function AdminDashboard({
                           const isOut = inv.quantity <= 0;
                           const isLow = inv.quantity > 0 && inv.quantity <= threshold;
                           return (
-                            <tr key={inv.id} className="hover:bg-[#FAFBF9]">
-                              <td className="py-2 px-4 font-mono-num text-[#5B7063]">{prod?.sku || '—'}</td>
-                              <td className="py-2 px-4 font-medium text-[#112419]">
+                            <tr key={inv.id} className="hover:bg-[#F8FAFC]">
+                              <td className="py-2 px-4 font-mono-num text-[#475569]">{prod?.sku || '—'}</td>
+                              <td className="py-2 px-4 font-medium text-[#002F56]">
                                 {prod ? getStrictText(prod.name, language, true) : inv.productId}
                               </td>
                               <td className="py-2 px-4">{br?.name || inv.branchId}</td>
-                              <td className="py-2 px-4 text-right font-mono-num font-bold text-[#112419]">
+                              <td className="py-2 px-4 text-right font-mono-num font-bold text-[#002F56]">
                                 {inv.quantity}
                               </td>
-                              <td className="py-2 px-4 text-right font-mono-num text-[#5B7063]">{threshold}</td>
+                              <td className="py-2 px-4 text-right font-mono-num text-[#475569]">{threshold}</td>
                               <td className="py-2 px-4">
                                 {isOut ? (
-                                  <span className="text-[#991B1B] font-semibold">{a.stockOut}</span>
+                                  <span className="text-red-700 font-semibold">{a.stockOut}</span>
                                 ) : isLow ? (
-                                  <span className="text-[#B45309] font-semibold">{a.stockLow}</span>
+                                  <span className="text-[#A16207] font-semibold">{a.stockLow}</span>
                                 ) : (
-                                  <span className="text-[#166534] font-semibold">{a.stockOk}</span>
+                                  <span className="text-[#002F56] font-semibold">{a.stockOk}</span>
                                 )}
                               </td>
                             </tr>
@@ -1928,13 +2241,13 @@ export function AdminDashboard({
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   {/* Adjust Stock */}
-                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-4">
-                    <h3 className="text-base font-semibold text-[#112419]">{a.adjustStockTitle}</h3>
+                  <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+                    <h3 className="text-base font-semibold text-[#002F56]">{a.adjustStockTitle}</h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                       <select
                         value={invBranchId}
                         onChange={(e) => setInvBranchId(e.target.value)}
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       >
                         {data.branches.map((b) => (
                           <option key={b.id} value={b.id}>
@@ -1945,7 +2258,7 @@ export function AdminDashboard({
                       <select
                         value={invProductId}
                         onChange={(e) => setInvProductId(e.target.value)}
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       >
                         {data.products.map((p) => (
                           <option key={p.id} value={p.id}>
@@ -1956,7 +2269,7 @@ export function AdminDashboard({
                       <select
                         value={invMode}
                         onChange={(e) => setInvMode(e.target.value as any)}
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       >
                         <option value="addition">{a.addStockOption}</option>
                         <option value="reduction">{a.reduceStockOption}</option>
@@ -1967,7 +2280,7 @@ export function AdminDashboard({
                         min={0}
                         value={invAmount}
                         onChange={(e) => setInvAmount(Number(e.target.value))}
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 font-mono-num"
+                        className="border border-slate-200 rounded-lg px-3 py-2 font-mono-num bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                     </div>
                     <input
@@ -1975,7 +2288,7 @@ export function AdminDashboard({
                       placeholder={a.movementNotePlaceholder}
                       value={invNote}
                       onChange={(e) => setInvNote(e.target.value)}
-                      className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2 text-sm"
+                      className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                     />
                     <button
                       type="button"
@@ -1995,20 +2308,20 @@ export function AdminDashboard({
                           notify('err', localizeError(err?.message, language));
                         }
                       }}
-                      className="px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                      className="px-4 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
                     >
                       {a.applyStockUpdate}
                     </button>
                   </div>
 
                   {/* Transfer Stock */}
-                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-4">
-                    <h3 className="text-base font-semibold text-[#112419]">{a.transferStockTitle}</h3>
+                  <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+                    <h3 className="text-base font-semibold text-[#002F56]">{a.transferStockTitle}</h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                       <select
                         value={txFromBranch}
                         onChange={(e) => setTxFromBranch(e.target.value)}
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       >
                         {data.branches.map((b) => (
                           <option key={b.id} value={b.id}>
@@ -2019,7 +2332,7 @@ export function AdminDashboard({
                       <select
                         value={txToBranch}
                         onChange={(e) => setTxToBranch(e.target.value)}
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       >
                         <option value="">{a.selectDestBranch}</option>
                         {data.branches.map((b) => (
@@ -2031,7 +2344,7 @@ export function AdminDashboard({
                       <select
                         value={txProductId}
                         onChange={(e) => setTxProductId(e.target.value)}
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       >
                         {data.products.map((p) => (
                           <option key={p.id} value={p.id}>
@@ -2044,7 +2357,7 @@ export function AdminDashboard({
                         min={1}
                         value={txQty}
                         onChange={(e) => setTxQty(Number(e.target.value))}
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 font-mono-num"
+                        className="border border-slate-200 rounded-lg px-3 py-2 font-mono-num bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                     </div>
                     <input
@@ -2052,7 +2365,7 @@ export function AdminDashboard({
                       placeholder={a.transferNotePlaceholder}
                       value={txNote}
                       onChange={(e) => setTxNote(e.target.value)}
-                      className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2 text-sm"
+                      className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                     />
                     <button
                       type="button"
@@ -2072,7 +2385,7 @@ export function AdminDashboard({
                           notify('err', localizeError(err?.message, language));
                         }
                       }}
-                      className="px-4 py-2 rounded-lg bg-[#1D4ED8] text-white text-xs font-semibold"
+                      className="px-4 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
                     >
                       {a.executeTransfer}
                     </button>
@@ -2080,12 +2393,12 @@ export function AdminDashboard({
                 </div>
 
                 {/* Movement History */}
-                <div className="bg-white border border-[#DCE6DF] rounded-xl overflow-x-auto">
-                  <div className="px-5 py-3 border-b border-[#E6EDE8] font-semibold text-sm text-[#112419]">
+                <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+                  <div className="px-5 py-3 border-b border-slate-200 font-semibold text-sm text-[#002F56]">
                     {a.movementHistoryTitle}
                   </div>
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-[#F6F9F7] text-[#4C6255]">
+                    <thead className="bg-[#F1F5F9] text-[#475569]">
                       <tr>
                         <th className="py-2.5 px-4">{a.thTime}</th>
                         <th className="py-2.5 px-4">{a.thProduct}</th>
@@ -2096,13 +2409,13 @@ export function AdminDashboard({
                         <th className="py-2.5 px-4">{a.thNote}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E6EDE8]">
+                    <tbody className="divide-y divide-slate-200">
                       {data.stockMovements.slice(0, 25).map((m) => {
                         const prod = data.products.find((p) => p.id === m.productId);
                         const br = data.branches.find((b) => b.id === m.branchId);
                         return (
                           <tr key={m.id}>
-                            <td className="py-2 px-4 font-mono-num text-[#5B7063]">
+                            <td className="py-2 px-4 font-mono-num text-[#475569]">
                               {new Date(m.createdAt).toLocaleString()}
                             </td>
                             <td className="py-2 px-4 font-medium">
@@ -2114,7 +2427,7 @@ export function AdminDashboard({
                               {m.quantityDelta > 0 ? `+${m.quantityDelta}` : m.quantityDelta}
                             </td>
                             <td className="py-2 px-4 text-right font-mono-num font-semibold">{m.newQty}</td>
-                            <td className="py-2 px-4 text-[#4C6255]">{m.note}</td>
+                            <td className="py-2 px-4 text-[#475569]">{m.note}</td>
                           </tr>
                         );
                       })}
@@ -2128,7 +2441,7 @@ export function AdminDashboard({
             {activeTab === 'branches' && (
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-2xl font-semibold text-[#112419]">{a.branchesTitle}</h2>
+                  <h2 className="text-2xl font-semibold text-[#002F56]">{a.branchesTitle}</h2>
                   <button
                     type="button"
                     onClick={() =>
@@ -2144,11 +2457,12 @@ export function AdminDashboard({
                         managerName: '',
                         openingHours: 'Mon – Sat: 08:00 – 18:00',
                         description: { en: '', rw: '', fr: '' },
+                        image: '',
                         status: 'active',
                         services: ['Retail Counter', 'Order Pickup'],
                       })
                     }
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
                   >
                     <Plus className="w-4 h-4" />
                     <span>{a.addBranch}</span>
@@ -2156,7 +2470,7 @@ export function AdminDashboard({
                 </div>
 
                 {editingBranch && (
-                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-5">
+                  <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
                     <h3 className="text-lg font-semibold">
                       {editingBranch.id ? `${a.edit}: ${editingBranch.name}` : a.newBranch}
                     </h3>
@@ -2166,21 +2480,21 @@ export function AdminDashboard({
                           placeholder={a.branchNamePlaceholder}
                           value={editingBranch.name || ''}
                           onChange={(e) => setEditingBranch({ ...editingBranch, name: e.target.value })}
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                         <div className="grid grid-cols-2 gap-3">
                           <input
                             placeholder={a.provincePlaceholder}
                             value={editingBranch.province || ''}
                             onChange={(e) => setEditingBranch({ ...editingBranch, province: e.target.value })}
-                            className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                            className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                           />
                           <select
                             value={editingBranch.locationType || 'branch'}
                             onChange={(e) =>
                               setEditingBranch({ ...editingBranch, locationType: e.target.value as any })
                             }
-                            className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
+                            className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                           >
                             <option value="branch">{localizeLocationType('branch', language)}</option>
                             <option value="distribution">{localizeLocationType('distribution', language)}</option>
@@ -2192,13 +2506,13 @@ export function AdminDashboard({
                             placeholder={a.districtPlaceholder}
                             value={editingBranch.district || ''}
                             onChange={(e) => setEditingBranch({ ...editingBranch, district: e.target.value })}
-                            className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                            className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                           />
                           <input
                             placeholder={a.sectorPlaceholder}
                             value={editingBranch.sector || ''}
                             onChange={(e) => setEditingBranch({ ...editingBranch, sector: e.target.value })}
-                            className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                            className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                           />
                         </div>
                         <input
@@ -2207,7 +2521,7 @@ export function AdminDashboard({
                           onChange={(e) =>
                             setEditingBranch({ ...editingBranch, addressDescription: e.target.value })
                           }
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                         <div className="grid grid-cols-2 gap-3">
                           <input
@@ -2218,7 +2532,7 @@ export function AdminDashboard({
                             onChange={(e) =>
                               setEditingBranch({ ...editingBranch, latitude: Number(e.target.value) })
                             }
-                            className="border border-[#CBD8CE] rounded-lg px-3 py-2 font-mono-num"
+                            className="border border-slate-200 rounded-lg px-3 py-2 font-mono-num bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                           />
                           <input
                             type="number"
@@ -2228,7 +2542,7 @@ export function AdminDashboard({
                             onChange={(e) =>
                               setEditingBranch({ ...editingBranch, longitude: Number(e.target.value) })
                             }
-                            className="border border-[#CBD8CE] rounded-lg px-3 py-2 font-mono-num"
+                            className="border border-slate-200 rounded-lg px-3 py-2 font-mono-num bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                           />
                         </div>
                         <div className="grid grid-cols-2 gap-3">
@@ -2236,7 +2550,7 @@ export function AdminDashboard({
                             placeholder={a.phonePlaceholder}
                             value={editingBranch.phone || ''}
                             onChange={(e) => setEditingBranch({ ...editingBranch, phone: e.target.value })}
-                            className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                            className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                           />
                           <input
                             placeholder={a.managerPlaceholder}
@@ -2244,7 +2558,7 @@ export function AdminDashboard({
                             onChange={(e) =>
                               setEditingBranch({ ...editingBranch, managerName: e.target.value })
                             }
-                            className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                            className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                           />
                         </div>
                         <div className="grid grid-cols-2 gap-3">
@@ -2254,18 +2568,54 @@ export function AdminDashboard({
                             onChange={(e) =>
                               setEditingBranch({ ...editingBranch, openingHours: e.target.value })
                             }
-                            className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                            className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                           />
                           <select
                             value={editingBranch.status || 'active'}
                             onChange={(e) =>
                               setEditingBranch({ ...editingBranch, status: e.target.value as any })
                             }
-                            className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
+                            className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                           >
                             <option value="active">{a.active}</option>
                             <option value="inactive">{a.inactive}</option>
                           </select>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3 pt-1">
+                          {editingBranch.image && (
+                            <img
+                              src={editingBranch.image}
+                              alt={editingBranch.name || ''}
+                              className="w-12 h-12 rounded-lg object-cover border border-slate-200 bg-white shrink-0"
+                            />
+                          )}
+                          <label className="inline-flex items-center gap-2 border border-slate-200 rounded-lg px-3 py-2 cursor-pointer hover:bg-[#F8FAFC]">
+                            <Upload className="w-4 h-4 text-[#002F56]" />
+                            <span className="text-xs">{a.uploadBranchPhoto}</span>
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              className="hidden"
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) {
+                                  handleFileUpload(f, (url) =>
+                                    setEditingBranch((prev) => (prev ? { ...prev, image: url } : prev))
+                                  );
+                                }
+                              }}
+                            />
+                          </label>
+                          {editingBranch.image && (
+                            <button
+                              type="button"
+                              onClick={() => setEditingBranch({ ...editingBranch, image: '' })}
+                              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-red-200 text-red-700 text-xs font-semibold hover:bg-red-50"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>{a.removeImageLabel}</span>
+                            </button>
+                          )}
                         </div>
                       </div>
 
@@ -2292,7 +2642,7 @@ export function AdminDashboard({
                       <button
                         type="button"
                         onClick={() => setEditingBranch(null)}
-                        className="px-4 py-2 text-xs text-[#4C6255]"
+                        className="px-4 py-2 text-xs text-[#475569]"
                       >
                         {a.cancel}
                       </button>
@@ -2312,7 +2662,7 @@ export function AdminDashboard({
                             notify('err', localizeError(err?.message, language));
                           }
                         }}
-                        className="px-5 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                        className="px-5 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
                       >
                         {a.saveBranch}
                       </button>
@@ -2322,14 +2672,14 @@ export function AdminDashboard({
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {data.branches.map((b) => (
-                    <div key={b.id} className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-2">
+                    <div key={b.id} className="bg-white border border-slate-200 rounded-xl p-5 space-y-2">
                       <div className="flex justify-between items-start">
                         <div>
-                          <div className="font-semibold text-[#112419] flex items-center gap-2">
-                            <Building2 className="w-4 h-4 text-[#14532D]" />
+                          <div className="font-semibold text-[#002F56] flex items-center gap-2">
+                            <Building2 className="w-4 h-4 text-[#002F56]" />
                             <span>{b.name}</span>
                           </div>
-                          <div className="text-xs text-[#4C6255]">
+                          <div className="text-xs text-[#475569]">
                             {b.district} {b.sector ? `· ${b.sector}` : ''} · {localizePublishStatus(b.status, language)}
                           </div>
                         </div>
@@ -2337,7 +2687,7 @@ export function AdminDashboard({
                           <button
                             type="button"
                             onClick={() => setEditingBranch(structuredClone(b))}
-                            className="text-[#14532D] hover:underline"
+                            className="text-[#002F56] hover:underline"
                           >
                             {a.edit}
                           </button>
@@ -2353,15 +2703,15 @@ export function AdminDashboard({
                                   notify('err', localizeError(err?.message, language));
                                 }
                               }}
-                              className="text-[#991B1B] hover:underline"
+                              className="text-red-700 hover:underline"
                             >
                               {a.del}
                             </button>
                           )}
                         </div>
                       </div>
-                      <div className="text-xs text-[#364A3E]">{b.addressDescription}</div>
-                      <div className="text-xs font-mono-num text-[#5B7063]">
+                      <div className="text-xs text-[#475569]">{b.addressDescription}</div>
+                      <div className="text-xs font-mono-num text-[#475569]">
                         GPS: {b.latitude}, {b.longitude} · {a.managerPrefix} {b.managerName}
                       </div>
                     </div>
@@ -2374,7 +2724,7 @@ export function AdminDashboard({
             {activeTab === 'discounts' && (
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-2xl font-semibold text-[#112419]">{a.discountsTitle}</h2>
+                  <h2 className="text-2xl font-semibold text-[#002F56]">{a.discountsTitle}</h2>
                   <button
                     type="button"
                     onClick={() =>
@@ -2393,7 +2743,7 @@ export function AdminDashboard({
                         priority: 15,
                       })
                     }
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
                   >
                     <Plus className="w-4 h-4" />
                     <span>{a.addDiscountRule}</span>
@@ -2401,7 +2751,7 @@ export function AdminDashboard({
                 </div>
 
                 {editingDiscount && (
-                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-4 text-sm">
+                  <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 text-sm">
                     <FormLanguageSelector label={a.langTabHint} value={formLang} onChange={setFormLang} />
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <input
@@ -2413,7 +2763,7 @@ export function AdminDashboard({
                             name: { ...(editingDiscount.name || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
                           })
                         }
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                       <input
                         type="number"
@@ -2422,7 +2772,7 @@ export function AdminDashboard({
                         onChange={(e) =>
                           setEditingDiscount({ ...editingDiscount, minQuantity: Number(e.target.value) })
                         }
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 font-mono-num"
+                        className="border border-slate-200 rounded-lg px-3 py-2 font-mono-num bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                       <input
                         type="number"
@@ -2434,7 +2784,7 @@ export function AdminDashboard({
                             maxQuantity: e.target.value === '' ? null : Number(e.target.value),
                           })
                         }
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 font-mono-num"
+                        className="border border-slate-200 rounded-lg px-3 py-2 font-mono-num bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                       <input
                         type="number"
@@ -2443,14 +2793,14 @@ export function AdminDashboard({
                         onChange={(e) =>
                           setEditingDiscount({ ...editingDiscount, discountPercent: Number(e.target.value) })
                         }
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 font-mono-num"
+                        className="border border-slate-200 rounded-lg px-3 py-2 font-mono-num bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                       <select
                         value={editingDiscount.customerType || 'all'}
                         onChange={(e) =>
                           setEditingDiscount({ ...editingDiscount, customerType: e.target.value as any })
                         }
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       >
                         <option value="all">{localizeCustomerType('all', language)}</option>
                         <option value="retail">{localizeCustomerType('retail', language)}</option>
@@ -2463,7 +2813,7 @@ export function AdminDashboard({
                         onChange={(e) =>
                           setEditingDiscount({ ...editingDiscount, categoryId: e.target.value || null })
                         }
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       >
                         <option value="">{a.allCategories}</option>
                         {data.categories.map((c) => (
@@ -2477,7 +2827,7 @@ export function AdminDashboard({
                       <button
                         type="button"
                         onClick={() => setEditingDiscount(null)}
-                        className="px-4 py-2 text-xs text-[#4C6255]"
+                        className="px-4 py-2 text-xs text-[#475569]"
                       >
                         {a.cancel}
                       </button>
@@ -2497,7 +2847,7 @@ export function AdminDashboard({
                             notify('err', localizeError(err?.message, language));
                           }
                         }}
-                        className="px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                        className="px-4 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
                       >
                         {a.saveRule}
                       </button>
@@ -2505,12 +2855,12 @@ export function AdminDashboard({
                   </div>
                 )}
 
-                <div className="bg-white border border-[#DCE6DF] rounded-xl divide-y divide-[#E6EDE8]">
+                <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-200">
                   {data.discountRules.map((rule) => (
                     <div key={rule.id} className="p-4 flex flex-wrap items-center justify-between gap-4 text-sm">
                       <div>
-                        <div className="font-semibold text-[#112419]">{getStrictText(rule.name, language, true)}</div>
-                        <div className="text-xs text-[#4C6255] font-mono-num">
+                        <div className="font-semibold text-[#002F56]">{getStrictText(rule.name, language, true)}</div>
+                        <div className="text-xs text-[#475569] font-mono-num">
                           {a.qtyLabel} {rule.minQuantity}–{rule.maxQuantity ?? '∞'} · {rule.discountPercent}% {a.offLabel}{' '}
                           · {a.targetLabel} {localizeCustomerType(rule.customerType, language)} ·{' '}
                           {rule.active ? a.active : a.paused}
@@ -2523,14 +2873,14 @@ export function AdminDashboard({
                             await api.updateDiscount(rule.id, { active: !rule.active });
                             await syncAll();
                           }}
-                          className="text-[#1D4ED8] hover:underline"
+                          className="text-[#002F56] hover:underline"
                         >
                           {rule.active ? a.pause : a.activate}
                         </button>
                         <button
                           type="button"
                           onClick={() => setEditingDiscount(structuredClone(rule))}
-                          className="text-[#14532D] hover:underline"
+                          className="text-[#002F56] hover:underline"
                         >
                           {a.edit}
                         </button>
@@ -2541,7 +2891,7 @@ export function AdminDashboard({
                             notify('ok', a.toastDiscountDeleted);
                             await syncAll();
                           }}
-                          className="text-[#991B1B] hover:underline"
+                          className="text-red-700 hover:underline"
                         >
                           {a.del}
                         </button>
@@ -2556,7 +2906,7 @@ export function AdminDashboard({
             {activeTab === 'testimonials' && (
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-2xl font-semibold text-[#112419]">{a.testimonialsTitle}</h2>
+                  <h2 className="text-2xl font-semibold text-[#002F56]">{a.testimonialsTitle}</h2>
                   <button
                     type="button"
                     onClick={() =>
@@ -2574,7 +2924,7 @@ export function AdminDashboard({
                         isDemoEntry: false,
                       })
                     }
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
                   >
                     <Plus className="w-4 h-4" />
                     <span>{a.addTestimonial}</span>
@@ -2582,7 +2932,7 @@ export function AdminDashboard({
                 </div>
 
                 {editingTestimonial && (
-                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-4 text-sm">
+                  <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 text-sm">
                     <FormLanguageSelector label={a.langTabHint} value={formLang} onChange={setFormLang} />
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <input
@@ -2591,7 +2941,7 @@ export function AdminDashboard({
                         onChange={(e) =>
                           setEditingTestimonial({ ...editingTestimonial, customerName: e.target.value })
                         }
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                       <input
                         placeholder={`${a.testimonialTitleLabel} (${langTag})`}
@@ -2602,14 +2952,14 @@ export function AdminDashboard({
                             title: { ...(editingTestimonial.title || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
                           })
                         }
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                       <select
                         value={editingTestimonial.type || 'written'}
                         onChange={(e) =>
                           setEditingTestimonial({ ...editingTestimonial, type: e.target.value as any })
                         }
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       >
                         <option value="written">{a.typeWritten}</option>
                         <option value="photo">{a.typePhoto}</option>
@@ -2629,7 +2979,7 @@ export function AdminDashboard({
                           },
                         })
                       }
-                      className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                     />
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <input
@@ -2638,7 +2988,7 @@ export function AdminDashboard({
                         onChange={(e) =>
                           setEditingTestimonial({ ...editingTestimonial, videoUrl: e.target.value })
                         }
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                       <input
                         placeholder={a.locationPlaceholder}
@@ -2646,8 +2996,44 @@ export function AdminDashboard({
                         onChange={(e) =>
                           setEditingTestimonial({ ...editingTestimonial, location: e.target.value })
                         }
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      {editingTestimonial.imageUrl && (
+                        <img
+                          src={editingTestimonial.imageUrl}
+                          alt={editingTestimonial.customerName || ''}
+                          className="w-12 h-12 rounded-lg object-cover border border-slate-200 bg-white shrink-0"
+                        />
+                      )}
+                      <label className="inline-flex items-center gap-2 border border-slate-200 rounded-lg px-3 py-2 cursor-pointer hover:bg-[#F8FAFC]">
+                        <Upload className="w-4 h-4 text-[#002F56]" />
+                        <span className="text-xs">{a.uploadTestimonialPhoto}</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              handleFileUpload(f, (url) =>
+                                setEditingTestimonial((prev) => (prev ? { ...prev, imageUrl: url } : prev))
+                              );
+                            }
+                          }}
+                        />
+                      </label>
+                      {editingTestimonial.imageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setEditingTestimonial({ ...editingTestimonial, imageUrl: '' })}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-red-200 text-red-700 text-xs font-semibold hover:bg-red-50"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>{a.removeImageLabel}</span>
+                        </button>
+                      )}
                     </div>
                     <label className="inline-flex items-center gap-2 text-xs">
                       <input
@@ -2663,7 +3049,7 @@ export function AdminDashboard({
                       <button
                         type="button"
                         onClick={() => setEditingTestimonial(null)}
-                        className="px-4 py-2 text-xs text-[#4C6255]"
+                        className="px-4 py-2 text-xs text-[#475569]"
                       >
                         {a.cancel}
                       </button>
@@ -2683,7 +3069,7 @@ export function AdminDashboard({
                             notify('err', localizeError(err?.message, language));
                           }
                         }}
-                        className="px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                        className="px-4 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
                       >
                         {a.saveTestimonial}
                       </button>
@@ -2693,16 +3079,16 @@ export function AdminDashboard({
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {data.testimonials.map((item) => (
-                    <div key={item.id} className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-2">
+                    <div key={item.id} className="bg-white border border-slate-200 rounded-xl p-5 space-y-2">
                       <div className="flex justify-between">
-                        <div className="font-semibold text-[#112419]">
+                        <div className="font-semibold text-[#002F56]">
                           {item.title[language]?.trim() || item.customerName}
                         </div>
                         <div className="flex gap-2 text-xs">
                           <button
                             type="button"
                             onClick={() => setEditingTestimonial(structuredClone(item))}
-                            className="text-[#14532D] hover:underline"
+                            className="text-[#002F56] hover:underline"
                           >
                             {a.edit}
                           </button>
@@ -2713,14 +3099,14 @@ export function AdminDashboard({
                               notify('ok', a.toastTestimonialDeleted);
                               await syncAll();
                             }}
-                            className="text-[#991B1B] hover:underline"
+                            className="text-red-700 hover:underline"
                           >
                             {a.del}
                           </button>
                         </div>
                       </div>
-                      <p className="text-xs text-[#4C6255]">{getStrictText(item.content, language)}</p>
-                      <div className="text-[11px] text-[#5B7063]">
+                      <p className="text-xs text-[#475569]">{getStrictText(item.content, language)}</p>
+                      <div className="text-[11px] text-[#475569]">
                         {item.customerName} · {item.location} · {localizePublishStatus(item.status, language)}
                       </div>
                     </div>
@@ -2732,9 +3118,9 @@ export function AdminDashboard({
             {/* TAB 9: INQUIRIES */}
             {activeTab === 'inquiries' && (
               <div className="space-y-6">
-                <h2 className="text-2xl font-semibold text-[#112419]">{a.inquiriesTitle}</h2>
+                <h2 className="text-2xl font-semibold text-[#002F56]">{a.inquiriesTitle}</h2>
                 {data.inquiries.length === 0 ? (
-                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-10 text-center text-sm text-[#4C6255]">
+                  <div className="bg-white border border-slate-200 rounded-xl p-10 text-center text-sm text-[#475569]">
                     {a.noInquiriesYet}
                   </div>
                 ) : (
@@ -2742,11 +3128,11 @@ export function AdminDashboard({
                     {data.inquiries.map((inq) => {
                       const replyVal = inquiryReplies[inq.id] ?? inq.adminReply ?? '';
                       return (
-                        <div key={inq.id} className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-3">
+                        <div key={inq.id} className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
                           <div className="flex flex-wrap justify-between gap-2">
                             <div>
-                              <div className="font-semibold text-[#112419]">{inq.fullName}</div>
-                              <div className="text-xs text-[#4C6255]">
+                              <div className="font-semibold text-[#002F56]">{inq.fullName}</div>
+                              <div className="text-xs text-[#475569]">
                                 {inq.phone} {inq.email ? `· ${inq.email}` : ''} ·{' '}
                                 {localizeInquiryCategory(inq.category, language)} · {a.preferLabel}{' '}
                                 {localizeContactMethod(inq.preferredResponse, language)}
@@ -2759,7 +3145,7 @@ export function AdminDashboard({
                                 notify('ok', a.toastInquiryUpdated);
                                 await syncAll();
                               }}
-                              className="border border-[#CBD8CE] rounded-lg px-2.5 py-1 text-xs bg-white"
+                              className="border border-slate-200 rounded-lg px-2.5 py-1 text-xs bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                             >
                               <option value="new">{localizeInquiryStatus('new', language)}</option>
                               <option value="in_review">{localizeInquiryStatus('in_review', language)}</option>
@@ -2767,7 +3153,7 @@ export function AdminDashboard({
                               <option value="closed">{localizeInquiryStatus('closed', language)}</option>
                             </select>
                           </div>
-                          <p className="text-sm text-[#364A3E] bg-[#FAFBF9] p-3 rounded-lg border border-[#E6EDE8]">
+                          <p className="text-sm text-[#475569] bg-[#F8FAFC] p-3 rounded-lg border border-slate-200">
                             {inq.message}
                           </p>
                           <div className="flex flex-col sm:flex-row gap-2">
@@ -2778,7 +3164,7 @@ export function AdminDashboard({
                               onChange={(e) =>
                                 setInquiryReplies({ ...inquiryReplies, [inq.id]: e.target.value })
                               }
-                              className="flex-1 border border-[#CBD8CE] rounded-lg px-3 py-1.5 text-xs"
+                              className="flex-1 border border-slate-200 rounded-lg px-3 py-1.5 text-xs bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                             />
                             <button
                               type="button"
@@ -2794,7 +3180,7 @@ export function AdminDashboard({
                                   notify('err', localizeError(err?.message, language));
                                 }
                               }}
-                              className="px-3.5 py-1.5 rounded-lg bg-[#14532D] text-white text-xs font-semibold shrink-0"
+                              className="px-3.5 py-1.5 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold shrink-0"
                             >
                               {a.saveReply}
                             </button>
@@ -2811,108 +3197,179 @@ export function AdminDashboard({
             {activeTab === 'content' && cmsDraft && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
-                  <h2 className="text-2xl font-semibold text-[#112419]">{a.cmsTitle}</h2>
+                  <h2 className="text-2xl font-semibold text-[#002F56]">
+                    {isFullAdmin ? a.cmsTitle : 'ISHANGI GROUP Profile & Live Streams'}
+                  </h2>
                   <div className="flex items-center gap-3">
                     <LanguageSegmented value={cmsLang} onChange={setCmsLang} />
                     <button
                       type="button"
                       onClick={async () => {
                         try {
-                          await api.updateSiteContent(cmsDraft);
+                          if (isFullAdmin) {
+                            await api.updateSiteContent(cmsDraft);
+                          } else {
+                            await api.updateGroupSiteContent({
+                              groupIntro: cmsDraft.groupIntro,
+                              groupHistory: cmsDraft.groupHistory,
+                              groupMission: cmsDraft.groupMission,
+                              groupVision: cmsDraft.groupVision,
+                              groupObjectives: cmsDraft.groupObjectives,
+                              groupImpact: cmsDraft.groupImpact,
+                              radioShowTitle: cmsDraft.radioShowTitle,
+                              radioStreamUrl: cmsDraft.radioStreamUrl,
+                              tvShowTitle: cmsDraft.tvShowTitle,
+                              tvStreamUrl: cmsDraft.tvStreamUrl,
+                            });
+                          }
                           notify('ok', a.toastCmsPublished);
                           await syncAll();
                         } catch (err: any) {
                           notify('err', localizeError(err?.message, language));
                         }
                       }}
-                      className="px-5 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                      className="px-5 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
                     >
                       {a.publishCms}
                     </button>
                   </div>
                 </div>
 
+                {/* Integrated Website Sections & Announcement Routing (Full Admin Only) */}
+                {isFullAdmin && (
+                  <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-sm">
+                    <div>
+                      <h3 className="text-base font-semibold text-[#002F56]">
+                        Integrated Website Sections &amp; Routing
+                      </h3>
+                      <p className="text-xs text-[#475569] mt-0.5">
+                        ISHANGI COMPANY LTD (<span className="font-mono-num">/</span>) and ISHANGI GROUP (<span className="font-mono-num">/group</span>) operate inside one unified website application, one domain, and one shared database.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 text-xs space-y-1">
+                        <div className="font-semibold text-[#002F56]">ISHANGI COMPANY LTD</div>
+                        <div className="text-[#475569] font-mono-num">/, /about, /pharmacy, /appointments, /promotions, /products-training, /certificates</div>
+                      </div>
+                      <div className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 text-xs space-y-1">
+                        <div className="font-semibold text-[#A16207]">ISHANGI GROUP</div>
+                        <div className="text-[#475569] font-mono-num">/group, /group/about, /group/radio-tv, /group/entertainment, /group/sports, /group/talent-shows, /group/films, /group/outreach, /group/gallery</div>
+                      </div>
+                    </div>
+                    <div className="max-w-md">
+                      <label className="block text-xs font-medium text-[#475569] mb-1">
+                        Announcement Bar Target Section
+                      </label>
+                      <select
+                        value={cmsDraft.announcementTarget || 'both'}
+                        onChange={(e) =>
+                          setCmsDraft({ ...cmsDraft, announcementTarget: e.target.value as any })
+                        }
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] text-xs placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                      >
+                        <option value="both">{localizeTargetSiteLabel('both', language)}</option>
+                        <option value="company">{localizeTargetSiteLabel('company', language)}</option>
+                        <option value="group">{localizeTargetSiteLabel('group', language)}</option>
+                      </select>
+                    </div>
+                  </div>
+                )}
+
                 {/* Homepage Hero Background Image Manager */}
-                <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-4 text-sm">
+                {isFullAdmin && (
+                <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-sm">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                      <h3 className="text-base font-semibold text-[#112419]">{a.heroBgSectionTitle}</h3>
-                      <p className="text-xs text-[#4C6255] mt-0.5">{a.heroBgSectionDesc}</p>
+                      <h3 className="text-base font-semibold text-[#002F56]">{a.heroBgSectionTitle}</h3>
+                      <p className="text-xs text-[#475569] mt-0.5">{a.heroBgSectionDesc}</p>
                     </div>
-                    <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#14532D] text-[#14532D] text-xs font-semibold cursor-pointer hover:bg-[#ECF2EE] shrink-0">
-                      <Upload className="w-4 h-4" />
-                      <span>{a.uploadHeroBg}</span>
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        className="hidden"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) {
-                            handleFileUpload(f, (url) => setCmsDraft({ ...cmsDraft, heroImage: url }));
-                          }
-                        }}
-                      />
-                    </label>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#002F56] text-[#002F56] text-xs font-semibold cursor-pointer hover:bg-[#F1F5F9]">
+                        <Upload className="w-4 h-4" />
+                        <span>{a.uploadHeroBg}</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              handleFileUpload(f, (url) => setCmsDraft({ ...cmsDraft, heroImage: url }));
+                            }
+                          }}
+                        />
+                      </label>
+                      {cmsDraft.heroImage && (
+                        <button
+                          type="button"
+                          onClick={() => setCmsDraft({ ...cmsDraft, heroImage: '' })}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-red-200 text-red-700 text-xs font-semibold hover:bg-red-50"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>{a.removeImageLabel}</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-                    <div className="md:col-span-5 relative h-36 rounded-xl overflow-hidden border border-[#DCE6DF] bg-[#ECF2EE]">
-                      {cmsDraft.heroImage && (
+                    {cmsDraft.heroImage && (
+                      <div className="md:col-span-5 relative h-36 rounded-xl overflow-hidden border border-slate-200 bg-[#F8FAFC]">
                         <img
                           src={cmsDraft.heroImage}
                           alt={a.heroBgSectionTitle}
-                          className="w-full h-full object-cover blur-[4px] scale-105 opacity-45"
+                          className="w-full h-full object-contain p-1"
                         />
-                      )}
-                      <div className="absolute inset-0 bg-gradient-to-br from-white/85 via-[#ECF2EE]/75 to-[#EFF6FF]/85 flex items-center justify-center p-3 text-center">
-                        <span className="text-xs font-semibold text-[#14532D]">ISHANGI COMPANY LTD</span>
                       </div>
-                    </div>
-                    <div className="md:col-span-7">
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.heroBgUrlLabel}</label>
+                    )}
+                    <div className={cmsDraft.heroImage ? 'md:col-span-7' : 'md:col-span-12'}>
+                      <label className="block text-xs font-medium text-[#475569] mb-1">{a.heroBgUrlLabel}</label>
                       <input
                         type="text"
+                        readOnly
                         value={cmsDraft.heroImage || ''}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, heroImage: e.target.value })}
-                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2 text-xs font-mono-num"
+                        placeholder="—"
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs font-mono-num bg-[#F8FAFC] text-[#475569] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                     </div>
                   </div>
                 </div>
+                )}
 
                 {/* Company Contact & Multilingual Copy */}
-                <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-5 text-sm">
+                <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 text-sm">
+                  {isFullAdmin && (
+                  <>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.directorNameLabel}</label>
+                      <label className="block text-xs font-medium text-[#475569] mb-1">{a.directorNameLabel}</label>
                       <input
                         value={cmsDraft.directorName}
                         onChange={(e) => setCmsDraft({ ...cmsDraft, directorName: e.target.value })}
-                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.phoneWhatsappLabel}</label>
+                      <label className="block text-xs font-medium text-[#475569] mb-1">{a.phoneWhatsappLabel}</label>
                       <input
                         value={cmsDraft.phone}
                         onChange={(e) =>
                           setCmsDraft({ ...cmsDraft, phone: e.target.value, whatsapp: e.target.value })
                         }
-                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">{a.emailLabel}</label>
+                      <label className="block text-xs font-medium text-[#475569] mb-1">{a.emailLabel}</label>
                       <input
                         value={cmsDraft.email}
                         onChange={(e) => setCmsDraft({ ...cmsDraft, email: e.target.value })}
-                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                    <label className="block text-xs font-medium text-[#475569] mb-1">
                       {a.sloganLabel} ({cmsLang.toUpperCase()})
                     </label>
                     <input
@@ -2923,16 +3380,16 @@ export function AdminDashboard({
                           slogan: { ...(cmsDraft.slogan || { rw: '', en: '', fr: '' }), [cmsLang]: e.target.value },
                         })
                       }
-                      className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                     />
                   </div>
 
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-medium text-[#4C6255]">
+                      <label className="text-xs font-medium text-[#475569]">
                         {a.announcementBarLabel} ({cmsLang.toUpperCase()})
                       </label>
-                      <label className="inline-flex items-center gap-2 text-xs text-[#112419]">
+                      <label className="inline-flex items-center gap-2 text-xs text-[#002F56]">
                         <input
                           type="checkbox"
                           checked={cmsDraft.announcementEnabled}
@@ -2951,13 +3408,13 @@ export function AdminDashboard({
                           announcement: { ...cmsDraft.announcement, [cmsLang]: e.target.value },
                         })
                       }
-                      className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                     />
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                      <label className="block text-xs font-medium text-[#475569] mb-1">
                         {a.heroHeadlineLabel} ({cmsLang.toUpperCase()})
                       </label>
                       <textarea
@@ -2969,11 +3426,11 @@ export function AdminDashboard({
                             heroHeadline: { ...cmsDraft.heroHeadline, [cmsLang]: e.target.value },
                           })
                         }
-                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                      <label className="block text-xs font-medium text-[#475569] mb-1">
                         {a.heroSubheadlineLabel} ({cmsLang.toUpperCase()})
                       </label>
                       <textarea
@@ -2985,14 +3442,14 @@ export function AdminDashboard({
                             heroSubheadline: { ...cmsDraft.heroSubheadline, [cmsLang]: e.target.value },
                           })
                         }
-                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                      <label className="block text-xs font-medium text-[#475569] mb-1">
                         {a.aboutHistoryLabel} ({cmsLang.toUpperCase()})
                       </label>
                       <textarea
@@ -3004,11 +3461,11 @@ export function AdminDashboard({
                             aboutHistory: { ...cmsDraft.aboutHistory, [cmsLang]: e.target.value },
                           })
                         }
-                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                      <label className="block text-xs font-medium text-[#475569] mb-1">
                         {a.companyProfileLabel} ({cmsLang.toUpperCase()})
                       </label>
                       <textarea
@@ -3020,11 +3477,11 @@ export function AdminDashboard({
                             companyProfile: { ...cmsDraft.companyProfile, [cmsLang]: e.target.value },
                           })
                         }
-                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                      <label className="block text-xs font-medium text-[#475569] mb-1">
                         {a.missionLabel} ({cmsLang.toUpperCase()})
                       </label>
                       <textarea
@@ -3036,11 +3493,11 @@ export function AdminDashboard({
                             aboutMission: { ...cmsDraft.aboutMission, [cmsLang]: e.target.value },
                           })
                         }
-                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                      <label className="block text-xs font-medium text-[#475569] mb-1">
                         {a.visionLabel} ({cmsLang.toUpperCase()})
                       </label>
                       <textarea
@@ -3052,11 +3509,11 @@ export function AdminDashboard({
                             aboutVision: { ...cmsDraft.aboutVision, [cmsLang]: e.target.value },
                           })
                         }
-                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                      <label className="block text-xs font-medium text-[#475569] mb-1">
                         {a.valuesLabel} ({cmsLang.toUpperCase()})
                       </label>
                       <textarea
@@ -3068,11 +3525,11 @@ export function AdminDashboard({
                             aboutValues: { ...cmsDraft.aboutValues, [cmsLang]: e.target.value },
                           })
                         }
-                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                      <label className="block text-xs font-medium text-[#475569] mb-1">
                         {a.qualityLabel} ({cmsLang.toUpperCase()})
                       </label>
                       <textarea
@@ -3084,11 +3541,11 @@ export function AdminDashboard({
                             qualityCommitment: { ...cmsDraft.qualityCommitment, [cmsLang]: e.target.value },
                           })
                         }
-                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                      <label className="block text-xs font-medium text-[#475569] mb-1">
                         {a.herbalApproachLabel} ({cmsLang.toUpperCase()})
                       </label>
                       <textarea
@@ -3100,11 +3557,11 @@ export function AdminDashboard({
                             herbalApproach: { ...cmsDraft.herbalApproach, [cmsLang]: e.target.value },
                           })
                         }
-                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#4C6255] mb-1">
+                      <label className="block text-xs font-medium text-[#475569] mb-1">
                         {a.distributionLabel} ({cmsLang.toUpperCase()})
                       </label>
                       <textarea
@@ -3116,15 +3573,204 @@ export function AdminDashboard({
                             distributionNetwork: { ...cmsDraft.distributionNetwork, [cmsLang]: e.target.value },
                           })
                         }
-                        className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#475569] mb-1">
+                        Company Objectives ({cmsLang.toUpperCase()})
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={cmsDraft.aboutObjectives?.[cmsLang] || ''}
+                        onChange={(e) =>
+                          setCmsDraft({
+                            ...cmsDraft,
+                            aboutObjectives: {
+                              ...(cmsDraft.aboutObjectives || { rw: '', en: '', fr: '' }),
+                              [cmsLang]: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#475569] mb-1">
+                        Training Registration Fee (RWF)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={cmsDraft.trainingRegistrationFeeRwf ?? 30000}
+                        onChange={(e) =>
+                          setCmsDraft({
+                            ...cmsDraft,
+                            trainingRegistrationFeeRwf: Math.max(0, Number(e.target.value) || 0),
+                          })
+                        }
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono-num bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                     </div>
                   </div>
+                  </>
+                  )}
 
+                  {/* ISHANGI GROUP Subsidiary & Live Radio/TV CMS Settings */}
+                  <div className="pt-4 border-t border-slate-200 space-y-4">
+                    <h4 className="text-sm font-semibold text-[#002F56]">
+                      ISHANGI GROUP Subsidiary Content & Live Radio / TV Settings ({cmsLang.toUpperCase()})
+                    </h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
+                          ISHANGI GROUP Intro ({cmsLang.toUpperCase()})
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={cmsDraft.groupIntro?.[cmsLang] || ''}
+                          onChange={(e) =>
+                            setCmsDraft({
+                              ...cmsDraft,
+                              groupIntro: { ...(cmsDraft.groupIntro || { rw: '', en: '', fr: '' }), [cmsLang]: e.target.value },
+                            })
+                          }
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
+                          ISHANGI GROUP History ({cmsLang.toUpperCase()})
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={cmsDraft.groupHistory?.[cmsLang] || ''}
+                          onChange={(e) =>
+                            setCmsDraft({
+                              ...cmsDraft,
+                              groupHistory: { ...(cmsDraft.groupHistory || { rw: '', en: '', fr: '' }), [cmsLang]: e.target.value },
+                            })
+                          }
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
+                          ISHANGI GROUP Mission ({cmsLang.toUpperCase()})
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={cmsDraft.groupMission?.[cmsLang] || ''}
+                          onChange={(e) =>
+                            setCmsDraft({
+                              ...cmsDraft,
+                              groupMission: { ...(cmsDraft.groupMission || { rw: '', en: '', fr: '' }), [cmsLang]: e.target.value },
+                            })
+                          }
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
+                          ISHANGI GROUP Vision ({cmsLang.toUpperCase()})
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={cmsDraft.groupVision?.[cmsLang] || ''}
+                          onChange={(e) =>
+                            setCmsDraft({
+                              ...cmsDraft,
+                              groupVision: { ...(cmsDraft.groupVision || { rw: '', en: '', fr: '' }), [cmsLang]: e.target.value },
+                            })
+                          }
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
+                          ISHANGI GROUP Objectives ({cmsLang.toUpperCase()})
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={cmsDraft.groupObjectives?.[cmsLang] || ''}
+                          onChange={(e) =>
+                            setCmsDraft({
+                              ...cmsDraft,
+                              groupObjectives: { ...(cmsDraft.groupObjectives || { rw: '', en: '', fr: '' }), [cmsLang]: e.target.value },
+                            })
+                          }
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
+                          ISHANGI GROUP Community Impact ({cmsLang.toUpperCase()})
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={cmsDraft.groupImpact?.[cmsLang] || ''}
+                          onChange={(e) =>
+                            setCmsDraft({
+                              ...cmsDraft,
+                              groupImpact: { ...(cmsDraft.groupImpact || { rw: '', en: '', fr: '' }), [cmsLang]: e.target.value },
+                            })
+                          }
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
+                          Radio Online Show Title
+                        </label>
+                        <input
+                          value={cmsDraft.radioShowTitle || ''}
+                          onChange={(e) => setCmsDraft({ ...cmsDraft, radioShowTitle: e.target.value })}
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
+                          Radio Online Stream URL (MP3/AAC/Stream)
+                        </label>
+                        <input
+                          value={cmsDraft.radioStreamUrl || ''}
+                          onChange={(e) => setCmsDraft({ ...cmsDraft, radioStreamUrl: e.target.value })}
+                          placeholder="https://..."
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
+                          ISHANGI TV Show Title
+                        </label>
+                        <input
+                          value={cmsDraft.tvShowTitle || ''}
+                          onChange={(e) => setCmsDraft({ ...cmsDraft, tvShowTitle: e.target.value })}
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
+                          ISHANGI TV Stream / Video URL (YouTube/MP4)
+                        </label>
+                        <input
+                          value={cmsDraft.tvStreamUrl || ''}
+                          onChange={(e) => setCmsDraft({ ...cmsDraft, tvStreamUrl: e.target.value })}
+                          placeholder="https://..."
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {isFullAdmin && (
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {(['facebook', 'instagram', 'youtube'] as const).map((net) => (
                       <div key={net}>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1 capitalize">
+                        <label className="block text-xs font-medium text-[#475569] mb-1 capitalize">
                           {net} URL
                         </label>
                         <input
@@ -3136,17 +3782,20 @@ export function AdminDashboard({
                             })
                           }
                           placeholder="https://..."
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                       </div>
                     ))}
                   </div>
+                  )}
                 </div>
 
                 {/* FAQ Editor */}
-                <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-4 text-sm">
+                {isFullAdmin && (
+                <>
+                <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-sm">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-base font-semibold text-[#112419]">
+                    <h3 className="text-base font-semibold text-[#002F56]">
                       {a.faqHeading} ({cmsLang.toUpperCase()})
                     </h3>
                     <button
@@ -3165,7 +3814,7 @@ export function AdminDashboard({
                           ],
                         })
                       }
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#ECF2EE] text-[#14532D] text-xs font-semibold"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F1F5F9] text-[#002F56] text-xs font-semibold"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>{a.addFaq}</span>
@@ -3173,7 +3822,7 @@ export function AdminDashboard({
                   </div>
                   <div className="space-y-3">
                     {cmsDraft.faqs.map((faq, idx) => (
-                      <div key={faq.id} className="p-4 rounded-lg border border-[#E6EDE8] bg-[#FAFBF9] space-y-2">
+                      <div key={faq.id} className="p-4 rounded-lg border border-slate-200 bg-[#F8FAFC] space-y-2">
                         <div className="flex items-center justify-between gap-2">
                           <input
                             placeholder={`${a.questionPlaceholder} (${cmsLang.toUpperCase()})`}
@@ -3186,7 +3835,7 @@ export function AdminDashboard({
                               };
                               setCmsDraft({ ...cmsDraft, faqs: next });
                             }}
-                            className="flex-1 border border-[#CBD8CE] bg-white rounded-lg px-3 py-1.5 font-medium"
+                            className="flex-1 border border-slate-200 bg-[#F8FAFC] text-[#002F56] rounded-lg px-3 py-1.5 font-medium placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                           />
                           <button
                             type="button"
@@ -3196,7 +3845,7 @@ export function AdminDashboard({
                                 faqs: cmsDraft.faqs.filter((f) => f.id !== faq.id),
                               })
                             }
-                            className="text-xs text-[#991B1B] hover:underline px-2"
+                            className="text-xs text-red-700 hover:underline px-2"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -3213,7 +3862,7 @@ export function AdminDashboard({
                             };
                             setCmsDraft({ ...cmsDraft, faqs: next });
                           }}
-                          className="w-full border border-[#CBD8CE] bg-white rounded-lg px-3 py-1.5"
+                          className="w-full border border-slate-200 bg-[#F8FAFC] text-[#002F56] rounded-lg px-3 py-1.5 placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                       </div>
                     ))}
@@ -3221,8 +3870,8 @@ export function AdminDashboard({
                 </div>
 
                 {/* Policies & Medical Disclaimer */}
-                <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-4 text-sm">
-                  <h3 className="text-base font-semibold text-[#112419]">
+                <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-sm">
+                  <h3 className="text-base font-semibold text-[#002F56]">
                     {a.policiesHeading} ({cmsLang.toUpperCase()})
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -3236,7 +3885,7 @@ export function AdminDashboard({
                       ] as const
                     ).map(([key, label]) => (
                       <div key={key} className={key === 'medicalDisclaimer' ? 'md:col-span-2' : ''}>
-                        <label className="block text-xs font-medium text-[#4C6255] mb-1">{label}</label>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">{label}</label>
                         <textarea
                           rows={3}
                           value={cmsDraft.policies[key][cmsLang]}
@@ -3249,12 +3898,14 @@ export function AdminDashboard({
                               },
                             })
                           }
-                          className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                         />
                       </div>
                     ))}
                   </div>
                 </div>
+                </>
+                )}
               </div>
             )}
 
@@ -3262,7 +3913,7 @@ export function AdminDashboard({
             {activeTab === 'doctors' && (
               <div className="space-y-6">
                 <div className="flex items-center justify-between gap-4">
-                  <h2 className="text-2xl font-semibold text-[#112419]">{a.doctorsTitle}</h2>
+                  <h2 className="text-2xl font-semibold text-[#002F56]">{a.doctorsTitle}</h2>
                   <button
                     type="button"
                     onClick={() =>
@@ -3276,12 +3927,12 @@ export function AdminDashboard({
                         availability: 'Mon – Sat · 08:30 – 17:00',
                         phone: '+250 785 402 252',
                         email: 'ishangicompony@gmail.com',
-                        photoUrl: '/assets/aistudio/WhatsApp_Image_2026-11-22_at_02.05.11_3f97b15d.jpeg',
+                        photoUrl: '',
                         status: 'active',
                         featured: true,
                       })
                     }
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
                   >
                     <Plus className="w-4 h-4" />
                     <span>{a.addDoctor}</span>
@@ -3289,7 +3940,7 @@ export function AdminDashboard({
                 </div>
 
                 {editingDoctor && (
-                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-4 text-sm">
+                  <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-sm">
                     <h3 className="text-lg font-semibold">
                       {editingDoctor.id ? `${a.editDoctor}: ${editingDoctor.fullName}` : a.addDoctorProfile}
                     </h3>
@@ -3299,13 +3950,13 @@ export function AdminDashboard({
                         placeholder={a.doctorFullName}
                         value={editingDoctor.fullName || ''}
                         onChange={(e) => setEditingDoctor({ ...editingDoctor, fullName: e.target.value })}
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                       <input
                         placeholder={a.qualificationsLabel}
                         value={editingDoctor.qualifications || ''}
                         onChange={(e) => setEditingDoctor({ ...editingDoctor, qualifications: e.target.value })}
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                       <input
                         placeholder={`${a.specialtyLabel} (${langTag})`}
@@ -3319,19 +3970,19 @@ export function AdminDashboard({
                             },
                           })
                         }
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                       <input
                         placeholder={a.phonePlaceholder}
                         value={editingDoctor.phone || ''}
                         onChange={(e) => setEditingDoctor({ ...editingDoctor, phone: e.target.value })}
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                       <input
                         placeholder={a.availabilityLabel}
                         value={editingDoctor.availability || ''}
                         onChange={(e) => setEditingDoctor({ ...editingDoctor, availability: e.target.value })}
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                       <input
                         type="number"
@@ -3343,23 +3994,42 @@ export function AdminDashboard({
                             consultationFeeRwf: e.target.value === '' ? null : Number(e.target.value),
                           })
                         }
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 font-mono-num"
+                        className="border border-slate-200 rounded-lg px-3 py-2 font-mono-num bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
-                      <label className="inline-flex items-center gap-2 border border-[#CBD8CE] rounded-lg px-3 py-2 cursor-pointer md:col-span-2">
-                        <Upload className="w-4 h-4 text-[#14532D]" />
-                        <span className="text-xs">{a.uploadDoctorPhoto}</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            if (f) {
-                              handleFileUpload(f, (url) => setEditingDoctor({ ...editingDoctor, photoUrl: url }));
-                            }
-                          }}
-                        />
-                      </label>
+                      <div className="md:col-span-2 flex flex-wrap items-center gap-3">
+                        {editingDoctor.photoUrl && (
+                          <img
+                            src={editingDoctor.photoUrl}
+                            alt={editingDoctor.fullName || ''}
+                            className="w-14 h-14 rounded-lg object-cover border border-slate-200 bg-white shrink-0"
+                          />
+                        )}
+                        <label className="inline-flex items-center gap-2 border border-slate-200 rounded-lg px-3 py-2 cursor-pointer hover:bg-[#F8FAFC]">
+                          <Upload className="w-4 h-4 text-[#002F56]" />
+                          <span className="text-xs">{a.uploadDoctorPhoto}</span>
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) {
+                                handleFileUpload(f, (url) => setEditingDoctor({ ...editingDoctor, photoUrl: url }));
+                              }
+                            }}
+                          />
+                        </label>
+                        {editingDoctor.photoUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setEditingDoctor({ ...editingDoctor, photoUrl: '' })}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-red-200 text-red-700 text-xs font-semibold hover:bg-red-50"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>{a.removeImageLabel}</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
                     <textarea
                       rows={3}
@@ -3371,7 +4041,7 @@ export function AdminDashboard({
                           bio: { ...(editingDoctor.bio || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
                         })
                       }
-                      className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                     />
                     <div className="flex gap-2">
                       <button
@@ -3390,14 +4060,14 @@ export function AdminDashboard({
                             notify('err', localizeError(err?.message, language));
                           }
                         }}
-                        className="px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                        className="px-4 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
                       >
                         {a.saveDoctor}
                       </button>
                       <button
                         type="button"
                         onClick={() => setEditingDoctor(null)}
-                        className="px-4 py-2 rounded-lg border border-[#CBD8CE] text-xs"
+                        className="px-4 py-2 rounded-lg border border-slate-200 text-xs"
                       >
                         {a.cancel}
                       </button>
@@ -3407,13 +4077,19 @@ export function AdminDashboard({
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {data.doctors.map((doc) => (
-                    <div key={doc.id} className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-3">
+                    <div key={doc.id} className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <img src={doc.photoUrl} alt={doc.fullName} className="w-12 h-12 rounded-lg object-cover border" />
+                          {doc.photoUrl && (
+                            <img
+                              src={doc.photoUrl}
+                              alt={doc.fullName}
+                              className="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0"
+                            />
+                          )}
                           <div>
-                            <div className="font-semibold text-[#112419]">{doc.fullName}</div>
-                            <div className="text-xs text-[#0284C7]">{getStrictText(doc.specialty, language, true)}</div>
+                            <div className="font-semibold text-[#002F56]">{doc.fullName}</div>
+                            <div className="text-xs text-[#002F56]">{getStrictText(doc.specialty, language, true)}</div>
                           </div>
                         </div>
                         <button
@@ -3427,13 +4103,13 @@ export function AdminDashboard({
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
-                      <div className="text-xs text-[#4C6255]">
+                      <div className="text-xs text-[#475569]">
                         {doc.availability} · {doc.phone}
                       </div>
                       <button
                         type="button"
                         onClick={() => setEditingDoctor(structuredClone(doc))}
-                        className="text-xs font-semibold text-[#14532D] hover:underline"
+                        className="text-xs font-semibold text-[#002F56] hover:underline"
                       >
                         {a.editDoctor}
                       </button>
@@ -3447,11 +4123,11 @@ export function AdminDashboard({
             {activeTab === 'appointments' && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="text-2xl font-semibold text-[#112419]">{a.appointmentsTitle}</h2>
+                  <h2 className="text-2xl font-semibold text-[#002F56]">{a.appointmentsTitle}</h2>
                   <select
                     value={appointmentStatusFilter}
                     onChange={(e) => setAppointmentStatusFilter(e.target.value)}
-                    className="border border-[#CBD8CE] rounded-lg px-3 py-2 text-xs bg-white"
+                    className="border border-slate-200 rounded-lg px-3 py-2 text-xs bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                   >
                     <option value="">{a.allStatuses}</option>
                     {APPOINTMENT_STATUSES.map((s) => (
@@ -3462,9 +4138,9 @@ export function AdminDashboard({
                   </select>
                 </div>
 
-                <div className="bg-white border border-[#DCE6DF] rounded-xl overflow-x-auto">
+                <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
                   <table className="w-full text-sm text-left">
-                    <thead className="bg-[#F6F9F7] border-b border-[#DCE6DF] text-xs text-[#4C6255]">
+                    <thead className="bg-[#F1F5F9] border-b border-slate-200 text-xs text-[#475569]">
                       <tr>
                         <th className="py-3 px-4">{a.thReference}</th>
                         <th className="py-3 px-4">{a.thPatient}</th>
@@ -3473,22 +4149,22 @@ export function AdminDashboard({
                         <th className="py-3 px-4">{a.status}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E6EDE8]">
+                    <tbody className="divide-y divide-slate-200">
                       {data.appointments
                         .filter((apt) => !appointmentStatusFilter || apt.status === appointmentStatusFilter)
                         .map((apt) => (
                           <tr key={apt.id}>
-                            <td className="py-3 px-4 font-mono-num font-semibold text-[#14532D]">
+                            <td className="py-3 px-4 font-mono-num font-semibold text-[#002F56]">
                               {apt.referenceNumber}
                             </td>
                             <td className="py-3 px-4">
-                              <div className="font-semibold text-[#112419]">{apt.patientName}</div>
-                              <div className="text-xs text-[#4C6255] font-mono-num">{apt.phone}</div>
-                              {apt.concern && <div className="text-xs text-[#364A3E] mt-1">{apt.concern}</div>}
+                              <div className="font-semibold text-[#002F56]">{apt.patientName}</div>
+                              <div className="text-xs text-[#475569] font-mono-num">{apt.phone}</div>
+                              {apt.concern && <div className="text-xs text-[#475569] mt-1">{apt.concern}</div>}
                             </td>
                             <td className="py-3 px-4 text-xs">
                               <div className="font-semibold">{apt.doctorName}</div>
-                              <div className="text-[#4C6255]">{localizeServiceName(apt.serviceName, language)}</div>
+                              <div className="text-[#475569]">{localizeServiceName(apt.serviceName, language)}</div>
                             </td>
                             <td className="py-3 px-4 text-xs font-mono-num">
                               {apt.preferredDate} · {apt.preferredTime}
@@ -3501,7 +4177,7 @@ export function AdminDashboard({
                                   notify('ok', a.toastAppointmentUpdated);
                                   await syncAll();
                                 }}
-                                className="border border-[#CBD8CE] rounded px-2 py-1 text-xs bg-white"
+                                className="border border-slate-200 rounded px-2 py-1 text-xs bg-white"
                               >
                                 {APPOINTMENT_STATUSES.map((s) => (
                                   <option key={s} value={s}>
@@ -3521,10 +4197,10 @@ export function AdminDashboard({
             {/* TAB: WHOLESALE PARTNERS */}
             {activeTab === 'wholesale' && (
               <div className="space-y-6">
-                <h2 className="text-2xl font-semibold text-[#112419]">{a.wholesaleTitle}</h2>
-                <div className="bg-white border border-[#DCE6DF] rounded-xl overflow-x-auto">
+                <h2 className="text-2xl font-semibold text-[#002F56]">{a.wholesaleTitle}</h2>
+                <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
                   <table className="w-full text-sm text-left">
-                    <thead className="bg-[#F6F9F7] border-b border-[#DCE6DF] text-xs text-[#4C6255]">
+                    <thead className="bg-[#F1F5F9] border-b border-slate-200 text-xs text-[#475569]">
                       <tr>
                         <th className="py-3 px-4">{a.thBusiness}</th>
                         <th className="py-3 px-4">{a.thContact}</th>
@@ -3533,16 +4209,16 @@ export function AdminDashboard({
                         <th className="py-3 px-4">{a.status}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E6EDE8]">
+                    <tbody className="divide-y divide-slate-200">
                       {data.wholesalePartners.map((wp) => (
                         <tr key={wp.id}>
                           <td className="py-3 px-4">
-                            <div className="font-semibold text-[#112419]">{wp.businessName}</div>
-                            <div className="text-xs text-[#0284C7]">{localizeBusinessType(wp.businessType, language)}</div>
+                            <div className="font-semibold text-[#002F56]">{wp.businessName}</div>
+                            <div className="text-xs text-[#002F56]">{localizeBusinessType(wp.businessType, language)}</div>
                           </td>
                           <td className="py-3 px-4 text-xs">
                             <div>{wp.contactPerson}</div>
-                            <div className="font-mono-num text-[#4C6255]">{wp.phone}</div>
+                            <div className="font-mono-num text-[#475569]">{wp.phone}</div>
                           </td>
                           <td className="py-3 px-4 text-xs">
                             {localizeProvince(wp.province, language)} · {wp.district}
@@ -3560,7 +4236,7 @@ export function AdminDashboard({
                                 notify('ok', a.toastPartnerUpdated);
                                 await syncAll();
                               }}
-                              className="w-20 border border-[#CBD8CE] rounded px-2 py-1 text-xs font-mono-num"
+                              className="w-20 border border-slate-200 rounded px-2 py-1 text-xs font-mono-num"
                             />
                           </td>
                           <td className="py-3 px-4">
@@ -3571,7 +4247,7 @@ export function AdminDashboard({
                                 notify('ok', a.toastPartnerUpdated);
                                 await syncAll();
                               }}
-                              className="border border-[#CBD8CE] rounded px-2 py-1 text-xs bg-white"
+                              className="border border-slate-200 rounded px-2 py-1 text-xs bg-white"
                             >
                               <option value="pending">{localizePartnerStatus('pending', language)}</option>
                               <option value="approved">{localizePartnerStatus('approved', language)}</option>
@@ -3590,7 +4266,7 @@ export function AdminDashboard({
             {activeTab === 'media' && (
               <div className="space-y-8">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="text-2xl font-semibold text-[#112419]">{a.mediaTitle}</h2>
+                  <h2 className="text-2xl font-semibold text-[#002F56]">{a.mediaTitle}</h2>
                   <div className="flex gap-2">
                     <button
                       type="button"
@@ -3601,12 +4277,13 @@ export function AdminDashboard({
                           category: 'healthcare_education',
                           sourceType: 'youtube',
                           videoUrl: '',
-                          thumbnailUrl: '/src/assets/images/hero_botanical_wellness_1795306366749.jpg',
+                          thumbnailUrl: '',
+                          targetSite: 'both',
                           featured: true,
                           status: 'published',
                         })
                       }
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
                     >
                       <Plus className="w-4 h-4" />
                       <span>{a.addVideo}</span>
@@ -3619,11 +4296,12 @@ export function AdminDashboard({
                           summary: { rw: '', en: '', fr: '' },
                           content: { rw: '', en: '', fr: '' },
                           category: 'Healthcare',
-                          imageUrl: '/src/assets/images/about_botanical_craft_1795306366548.jpg',
+                          imageUrl: '',
+                          targetSite: 'both',
                           status: 'published',
                         })
                       }
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0284C7] text-white text-xs font-semibold"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
                     >
                       <Plus className="w-4 h-4" />
                       <span>{a.publishNews}</span>
@@ -3632,7 +4310,7 @@ export function AdminDashboard({
                 </div>
 
                 {editingVideo && (
-                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-4 text-sm">
+                  <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-sm">
                     <h3 className="text-lg font-semibold">{a.addEditVideoHeading}</h3>
                     <FormLanguageSelector label={a.langTabHint} value={formLang} onChange={setFormLang} />
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -3645,12 +4323,12 @@ export function AdminDashboard({
                             title: { ...(editingVideo.title || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
                           })
                         }
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 md:col-span-2"
+                        className="border border-slate-200 rounded-lg px-3 py-2 md:col-span-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
                       <select
                         value={editingVideo.category || 'healthcare_education'}
                         onChange={(e) => setEditingVideo({ ...editingVideo, category: e.target.value as any })}
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       >
                         <option value="healthcare_education">{localizeVideoCategory('healthcare_education', language)}</option>
                         <option value="medicine_info">{localizeVideoCategory('medicine_info', language)}</option>
@@ -3662,7 +4340,7 @@ export function AdminDashboard({
                       <select
                         value={editingVideo.sourceType || 'youtube'}
                         onChange={(e) => setEditingVideo({ ...editingVideo, sourceType: e.target.value as any })}
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       >
                         <option value="youtube">{a.srcYoutube}</option>
                         <option value="vimeo">{a.srcVimeo}</option>
@@ -3672,10 +4350,10 @@ export function AdminDashboard({
                         placeholder={a.videoUrlLabel}
                         value={editingVideo.videoUrl || ''}
                         onChange={(e) => setEditingVideo({ ...editingVideo, videoUrl: e.target.value })}
-                        className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                       />
-                      <label className="inline-flex items-center gap-2 border border-[#CBD8CE] rounded-lg px-3 py-2 cursor-pointer">
-                        <Upload className="w-4 h-4 text-[#0284C7]" />
+                      <label className="inline-flex items-center gap-2 border border-slate-200 rounded-lg px-3 py-2 cursor-pointer">
+                        <Upload className="w-4 h-4 text-[#002F56]" />
                         <span className="text-xs">{videoUploading ? a.uploadingVideo : a.uploadVideoFile}</span>
                         <input
                           type="file"
@@ -3703,6 +4381,51 @@ export function AdminDashboard({
                           }}
                         />
                       </label>
+                      <select
+                        value={editingVideo.targetSite || 'both'}
+                        onChange={(e) => setEditingVideo({ ...editingVideo, targetSite: e.target.value as any })}
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                      >
+                        <option value="both">{localizeTargetSiteLabel('both', language)}</option>
+                        <option value="company">{localizeTargetSiteLabel('company', language)}</option>
+                        <option value="group">{localizeTargetSiteLabel('group', language)}</option>
+                      </select>
+                      <div className="md:col-span-2 flex flex-wrap items-center gap-3">
+                        {editingVideo.thumbnailUrl && (
+                          <img
+                            src={editingVideo.thumbnailUrl}
+                            alt=""
+                            className="w-16 h-12 rounded-lg object-cover border border-slate-200 bg-white shrink-0"
+                          />
+                        )}
+                        <label className="inline-flex items-center gap-2 border border-slate-200 rounded-lg px-3 py-2 cursor-pointer hover:bg-[#F8FAFC]">
+                          <Upload className="w-4 h-4 text-[#002F56]" />
+                          <span className="text-xs">{a.uploadVideoThumb}</span>
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) {
+                                handleFileUpload(f, (url) =>
+                                  setEditingVideo((prev) => (prev ? { ...prev, thumbnailUrl: url } : prev))
+                                );
+                              }
+                            }}
+                          />
+                        </label>
+                        {editingVideo.thumbnailUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setEditingVideo({ ...editingVideo, thumbnailUrl: '' })}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-red-200 text-red-700 text-xs font-semibold hover:bg-red-50"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>{a.removeImageLabel}</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
                     <textarea
                       rows={2}
@@ -3717,14 +4440,18 @@ export function AdminDashboard({
                           },
                         })
                       }
-                      className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                     />
                     <div className="flex gap-2">
                       <button
                         type="button"
                         onClick={async () => {
                           try {
-                            await api.createVideo(editingVideo);
+                            if (editingVideo.id) {
+                              await api.updateVideo(editingVideo.id, editingVideo);
+                            } else {
+                              await api.createVideo(editingVideo);
+                            }
                             setEditingVideo(null);
                             notify('ok', a.toastVideoPublished);
                             await syncAll();
@@ -3732,14 +4459,14 @@ export function AdminDashboard({
                             notify('err', localizeError(err?.message, language));
                           }
                         }}
-                        className="px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                        className="px-4 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
                       >
                         {a.saveVideo}
                       </button>
                       <button
                         type="button"
                         onClick={() => setEditingVideo(null)}
-                        className="px-4 py-2 rounded-lg border border-[#CBD8CE] text-xs"
+                        className="px-4 py-2 rounded-lg border border-slate-200 text-xs"
                       >
                         {a.cancel}
                       </button>
@@ -3748,7 +4475,7 @@ export function AdminDashboard({
                 )}
 
                 {editingNews && (
-                  <div className="bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-4 text-sm">
+                  <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-sm">
                     <h3 className="text-lg font-semibold">{a.publishNewsHeading}</h3>
                     <FormLanguageSelector label={a.langTabHint} value={formLang} onChange={setFormLang} />
                     <input
@@ -3760,7 +4487,7 @@ export function AdminDashboard({
                           title: { ...(editingNews.title || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
                         })
                       }
-                      className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                     />
                     <textarea
                       rows={2}
@@ -3772,7 +4499,7 @@ export function AdminDashboard({
                           summary: { ...(editingNews.summary || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
                         })
                       }
-                      className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                     />
                     <textarea
                       rows={4}
@@ -3784,14 +4511,76 @@ export function AdminDashboard({
                           content: { ...(editingNews.content || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
                         })
                       }
-                      className="w-full border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                     />
+                    <div className="flex flex-wrap items-center gap-3">
+                      {editingNews.imageUrl && (
+                        <img
+                          src={editingNews.imageUrl}
+                          alt=""
+                          className="w-16 h-12 rounded-lg object-cover border border-slate-200 bg-white shrink-0"
+                        />
+                      )}
+                      <label className="inline-flex items-center gap-2 border border-slate-200 rounded-lg px-3 py-2 cursor-pointer hover:bg-[#F8FAFC]">
+                        <Upload className="w-4 h-4 text-[#002F56]" />
+                        <span className="text-xs">{a.uploadNewsImage}</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              handleFileUpload(f, (url) =>
+                                setEditingNews((prev) => (prev ? { ...prev, imageUrl: url } : prev))
+                              );
+                            }
+                          }}
+                        />
+                      </label>
+                      {editingNews.imageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setEditingNews({ ...editingNews, imageUrl: '' })}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-red-200 text-red-700 text-xs font-semibold hover:bg-red-50"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>{a.removeImageLabel}</span>
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <select
+                        value={editingNews.category || 'Healthcare'}
+                        onChange={(e) => setEditingNews({ ...editingNews, category: e.target.value })}
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                      >
+                        <option value="Healthcare">Healthcare / Pharmacy</option>
+                        <option value="Training">Training &amp; Certificates</option>
+                        <option value="Media">ISHANGI GROUP Media</option>
+                        <option value="Sports">Sports &amp; Football</option>
+                        <option value="Outreach">Community Outreach</option>
+                      </select>
+                      <select
+                        value={editingNews.targetSite || 'both'}
+                        onChange={(e) => setEditingNews({ ...editingNews, targetSite: e.target.value as any })}
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                      >
+                        <option value="both">{localizeTargetSiteLabel('both', language)}</option>
+                        <option value="company">{localizeTargetSiteLabel('company', language)}</option>
+                        <option value="group">{localizeTargetSiteLabel('group', language)}</option>
+                      </select>
+                    </div>
                     <div className="flex gap-2">
                       <button
                         type="button"
                         onClick={async () => {
                           try {
-                            await api.createNews(editingNews);
+                            if (editingNews.id) {
+                              await api.updateNews(editingNews.id, editingNews);
+                            } else {
+                              await api.createNews(editingNews);
+                            }
                             setEditingNews(null);
                             notify('ok', a.toastNewsPublished);
                             await syncAll();
@@ -3799,14 +4588,14 @@ export function AdminDashboard({
                             notify('err', localizeError(err?.message, language));
                           }
                         }}
-                        className="px-4 py-2 rounded-lg bg-[#0284C7] text-white text-xs font-semibold"
+                        className="px-4 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
                       >
                         {a.publishArticle}
                       </button>
                       <button
                         type="button"
                         onClick={() => setEditingNews(null)}
-                        className="px-4 py-2 rounded-lg border border-[#CBD8CE] text-xs"
+                        className="px-4 py-2 rounded-lg border border-slate-200 text-xs"
                       >
                         {a.cancel}
                       </button>
@@ -3816,46 +4605,70 @@ export function AdminDashboard({
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {data.videos.map((v) => (
-                    <div key={v.id} className="bg-white border border-[#DCE6DF] rounded-xl p-4 space-y-2">
+                    <div key={v.id} className="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
                       <div className="flex justify-between items-start gap-2">
-                        <div className="font-semibold text-sm text-[#112419]">
+                        <div className="font-semibold text-sm text-[#002F56]">
                           {getStrictText(v.title, language, true)}
                         </div>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await api.deleteVideo(v.id);
-                            await syncAll();
-                          }}
-                          className="text-red-700"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setEditingVideo(v)}
+                            className="text-xs font-semibold text-[#002F56] hover:underline"
+                          >
+                            {a.edit}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await api.deleteVideo(v.id);
+                              await syncAll();
+                            }}
+                            className="text-red-700"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
-                      <div className="text-xs text-[#0284C7]">
-                        {v.sourceType.toUpperCase()} · {localizeVideoCategory(v.category, language)}
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#002F56]">
+                        <span>{v.sourceType.toUpperCase()} · {localizeVideoCategory(v.category, language)}</span>
+                        <span className="px-2 py-0.5 rounded bg-[#F1F5F9] text-[10px] font-semibold">
+                          {localizeTargetSiteLabel(v.targetSite, language)}
+                        </span>
                       </div>
                     </div>
                   ))}
                   {data.news.map((n) => (
-                    <div key={n.id} className="bg-white border border-[#DCE6DF] rounded-xl p-4 space-y-2">
+                    <div key={n.id} className="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
                       <div className="flex justify-between items-start gap-2">
-                        <div className="font-semibold text-sm text-[#112419]">
+                        <div className="font-semibold text-sm text-[#002F56]">
                           {getStrictText(n.title, language, true)}
                         </div>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await api.deleteNews(n.id);
-                            await syncAll();
-                          }}
-                          className="text-red-700"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setEditingNews(n)}
+                            className="text-xs font-semibold text-[#002F56] hover:underline"
+                          >
+                            {a.edit}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await api.deleteNews(n.id);
+                              await syncAll();
+                            }}
+                            className="text-red-700"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
-                      <div className="text-xs text-[#4C6255]">
-                        {a.newsLabel} · {n.publishedAt}
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569]">
+                        <span>{a.newsLabel} · {n.publishedAt}</span>
+                        <span className="px-2 py-0.5 rounded bg-[#F1F5F9] text-[#002F56] text-[10px] font-semibold">
+                          {localizeTargetSiteLabel(n.targetSite, language)}
+                        </span>
                       </div>
                     </div>
                   ))}
@@ -3866,10 +4679,10 @@ export function AdminDashboard({
             {/* TAB: CUSTOMERS DIRECTORY */}
             {activeTab === 'customers' && (
               <div className="space-y-6">
-                <h2 className="text-2xl font-semibold text-[#112419]">{a.customersTitle}</h2>
-                <div className="bg-white border border-[#DCE6DF] rounded-xl overflow-x-auto">
+                <h2 className="text-2xl font-semibold text-[#002F56]">{a.customersTitle}</h2>
+                <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
                   <table className="w-full text-sm text-left">
-                    <thead className="bg-[#F6F9F7] border-b border-[#DCE6DF] text-xs text-[#4C6255]">
+                    <thead className="bg-[#F1F5F9] border-b border-slate-200 text-xs text-[#475569]">
                       <tr>
                         <th className="py-3 px-4">{a.thCustomer}</th>
                         <th className="py-3 px-4">{a.thContact}</th>
@@ -3877,16 +4690,16 @@ export function AdminDashboard({
                         <th className="py-3 px-4">{a.thJoined}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E6EDE8]">
+                    <tbody className="divide-y divide-slate-200">
                       {data.users
                         .filter((u) => u.role === 'Customer' || u.role === 'Wholesale Customer')
                         .map((u) => (
                           <tr key={u.id}>
                             <td className="py-3 px-4 font-semibold">{u.name}</td>
-                            <td className="py-3 px-4 text-xs text-[#4C6255]">
+                            <td className="py-3 px-4 text-xs text-[#475569]">
                               {u.email} {u.phone ? `· ${u.phone}` : ''}
                             </td>
-                            <td className="py-3 px-4 text-xs text-[#0284C7] font-semibold">
+                            <td className="py-3 px-4 text-xs text-[#002F56] font-semibold">
                               {localizeAdminRole(u.role, language)}
                             </td>
                             <td className="py-3 px-4 text-xs font-mono-num">{u.createdAt.slice(0, 10)}</td>
@@ -3901,11 +4714,11 @@ export function AdminDashboard({
             {/* TAB 11: USERS, RBAC & AUDIT LOGS */}
             {activeTab === 'users' && (
               <div className="space-y-6">
-                <h2 className="text-2xl font-semibold text-[#112419]">{a.usersTitle}</h2>
+                <h2 className="text-2xl font-semibold text-[#002F56]">{a.usersTitle}</h2>
 
-                <div className="bg-white border border-[#DCE6DF] rounded-xl p-5 space-y-4">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-[#112419]">
-                    <Shield className="w-4 h-4 text-[#14532D]" />
+                <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-[#002F56]">
+                    <Shield className="w-4 h-4 text-[#002F56]" />
                     <span>{a.addStaffTitle}</span>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-5 gap-3 text-sm">
@@ -3913,19 +4726,19 @@ export function AdminDashboard({
                       placeholder={a.fullName}
                       value={newUserName}
                       onChange={(e) => setNewUserName(e.target.value)}
-                      className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                     />
                     <input
                       placeholder={a.emailLabel}
                       type="email"
                       value={newUserEmail}
                       onChange={(e) => setNewUserEmail(e.target.value)}
-                      className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                     />
                     <select
                       value={newUserRole}
                       onChange={(e) => setNewUserRole(e.target.value as AdminRole)}
-                      className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
+                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                     >
                       {ROLES.map((r) => (
                         <option key={r} value={r}>
@@ -3936,7 +4749,7 @@ export function AdminDashboard({
                     <select
                       value={newUserBranchId}
                       onChange={(e) => setNewUserBranchId(e.target.value)}
-                      className="border border-[#CBD8CE] rounded-lg px-3 py-2 bg-white"
+                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                     >
                       <option value="">{a.allBranches}</option>
                       {data.branches.map((b) => (
@@ -3950,7 +4763,7 @@ export function AdminDashboard({
                       type="password"
                       value={newUserPassword}
                       onChange={(e) => setNewUserPassword(e.target.value)}
-                      className="border border-[#CBD8CE] rounded-lg px-3 py-2"
+                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
                     />
                   </div>
                   <button
@@ -3973,15 +4786,15 @@ export function AdminDashboard({
                         notify('err', localizeError(err?.message, language));
                       }
                     }}
-                    className="px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold"
+                    className="px-4 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
                   >
                     {a.createStaffAccount}
                   </button>
                 </div>
 
-                <div className="bg-white border border-[#DCE6DF] rounded-xl overflow-x-auto">
+                <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
                   <table className="w-full text-sm text-left">
-                    <thead className="bg-[#F6F9F7] border-b border-[#DCE6DF] text-xs text-[#4C6255]">
+                    <thead className="bg-[#F1F5F9] border-b border-slate-200 text-xs text-[#475569]">
                       <tr>
                         <th className="py-2.5 px-4">{a.thName}</th>
                         <th className="py-2.5 px-4">{a.thEmail}</th>
@@ -3991,13 +4804,13 @@ export function AdminDashboard({
                         <th className="py-2.5 px-4 text-right">{a.thAction}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E6EDE8]">
+                    <tbody className="divide-y divide-slate-200">
                       {data.users
                         .filter((u) => u.role !== 'Customer' && u.role !== 'Wholesale Customer')
                         .map((u) => (
                           <tr key={u.id}>
                             <td className="py-2.5 px-4 font-medium">{u.name}</td>
-                            <td className="py-2.5 px-4 text-xs text-[#4C6255]">{u.email}</td>
+                            <td className="py-2.5 px-4 text-xs text-[#475569]">{u.email}</td>
                             <td className="py-2.5 px-4 text-xs">
                               <select
                                 value={u.role}
@@ -4010,7 +4823,7 @@ export function AdminDashboard({
                                     notify('err', localizeError(err?.message, language));
                                   }
                                 }}
-                                className="border border-[#CBD8CE] rounded px-2 py-1 text-xs bg-white"
+                                className="border border-slate-200 rounded px-2 py-1 text-xs bg-white"
                               >
                                 {ROLES.map((r) => (
                                   <option key={r} value={r}>
@@ -4031,7 +4844,7 @@ export function AdminDashboard({
                                     notify('err', localizeError(err?.message, language));
                                   }
                                 }}
-                                className="border border-[#CBD8CE] rounded px-2 py-1 text-xs bg-white"
+                                className="border border-slate-200 rounded px-2 py-1 text-xs bg-white"
                               >
                                 <option value="">{a.allBranches}</option>
                                 {data.branches.map((b) => (
@@ -4049,7 +4862,7 @@ export function AdminDashboard({
                                   await api.updateAdminUser(u.id, { active: !u.active });
                                   await syncAll();
                                 }}
-                                className="text-xs text-[#1D4ED8] hover:underline"
+                                className="text-xs text-[#002F56] hover:underline"
                               >
                                 {u.active ? a.suspend : a.activate}
                               </button>
@@ -4060,12 +4873,12 @@ export function AdminDashboard({
                   </table>
                 </div>
 
-                <div className="bg-white border border-[#DCE6DF] rounded-xl overflow-x-auto">
-                  <div className="px-5 py-3 border-b border-[#E6EDE8] font-semibold text-sm text-[#112419]">
+                <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+                  <div className="px-5 py-3 border-b border-slate-200 font-semibold text-sm text-[#002F56]">
                     {a.auditLogTitle}
                   </div>
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-[#F6F9F7] text-[#4C6255]">
+                    <thead className="bg-[#F1F5F9] text-[#475569]">
                       <tr>
                         <th className="py-2 px-4">{a.thTimestamp}</th>
                         <th className="py-2 px-4">{a.thActor}</th>
@@ -4073,21 +4886,1471 @@ export function AdminDashboard({
                         <th className="py-2 px-4">{a.thDetails}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E6EDE8]">
+                    <tbody className="divide-y divide-slate-200">
                       {data.auditLogs.slice(0, 30).map((log) => (
                         <tr key={log.id}>
-                          <td className="py-2 px-4 font-mono-num text-[#5B7063]">
+                          <td className="py-2 px-4 font-mono-num text-[#475569]">
                             {new Date(log.createdAt).toLocaleString()}
                           </td>
                           <td className="py-2 px-4 font-medium">
                             {log.actorName} ({localizeAdminRole(log.actorRole, language)})
                           </td>
                           <td className="py-2 px-4 font-mono-num">{log.action}</td>
-                          <td className="py-2 px-4 text-[#4C6255]">{log.details}</td>
+                          <td className="py-2 px-4 text-[#475569]">{log.details}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
+                </div>
+              </div>
+            )}
+
+            {/* TAB: PROMOTIONS & DOCTOR ANNOUNCEMENTS */}
+            {activeTab === 'promotions' && (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <h2 className="text-2xl font-semibold text-[#002F56]">{a.tabPromotions}</h2>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingPromotion({
+                        title: { en: '', rw: '', fr: '' },
+                        description: { en: '', rw: '', fr: '' },
+                        discountText: '',
+                        startDate: new Date().toISOString().slice(0, 10),
+                        endDate: '',
+                        relatedProductId: null,
+                        relatedService: '',
+                        announcedBy: currentUser.name,
+                        imageUrl: '',
+                        targetSite: 'company',
+                        status: 'active',
+                      })
+                    }
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold hover:bg-[#FCD34D]"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>{a.addProduct.replace('Product', 'Promotion').replace('Umuti', 'Poromosiyo')}</span>
+                  </button>
+                </div>
+
+                {editingPromotion && (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      try {
+                        if (editingPromotion.id) {
+                          await api.updatePromotion(editingPromotion.id, editingPromotion);
+                        } else {
+                          await api.createPromotion(editingPromotion);
+                        }
+                        setEditingPromotion(null);
+                        notify('ok', a.toastCmsPublished);
+                        await syncAll();
+                      } catch (err: any) {
+                        notify('err', localizeError(err?.message, language));
+                      }
+                    }}
+                    className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-sm"
+                  >
+                    <FormLanguageSelector label={a.langTabHint} value={formLang} onChange={setFormLang} />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
+                          Title ({langTag}) *
+                        </label>
+                        <input
+                          required
+                          value={editingPromotion.title?.[formLang] || ''}
+                          onChange={(e) =>
+                            setEditingPromotion({
+                              ...editingPromotion,
+                              title: { ...(editingPromotion.title || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
+                            })
+                          }
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">Discount / Offer Badge</label>
+                        <input
+                          value={editingPromotion.discountText || ''}
+                          onChange={(e) => setEditingPromotion({ ...editingPromotion, discountText: e.target.value })}
+                          placeholder="e.g. -15% / Free Doctor Follow-up"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">Announced By (Doctor/Admin)</label>
+                        <input
+                          value={editingPromotion.announcedBy || ''}
+                          onChange={(e) => setEditingPromotion({ ...editingPromotion, announcedBy: e.target.value })}
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">Related Medicine</label>
+                        <select
+                          value={editingPromotion.relatedProductId || ''}
+                          onChange={(e) =>
+                            setEditingPromotion({
+                              ...editingPromotion,
+                              relatedProductId: e.target.value || null,
+                            })
+                          }
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        >
+                          <option value="">—</option>
+                          {data.products.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {getStrictText(p.name, language, true)} ({p.sku})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">Start Date</label>
+                        <input
+                          type="date"
+                          value={editingPromotion.startDate || ''}
+                          onChange={(e) => setEditingPromotion({ ...editingPromotion, startDate: e.target.value })}
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">End Date</label>
+                        <input
+                          type="date"
+                          value={editingPromotion.endDate || ''}
+                          onChange={(e) => setEditingPromotion({ ...editingPromotion, endDate: e.target.value })}
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">{a.status}</label>
+                        <select
+                          value={editingPromotion.status || 'active'}
+                          onChange={(e) =>
+                            setEditingPromotion({
+                              ...editingPromotion,
+                              status: e.target.value as Promotion['status'],
+                            })
+                          }
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        >
+                          {(['active', 'upcoming', 'ended', 'draft'] as const).map((s) => (
+                            <option key={s} value={s}>
+                              {localizePromotionStatus(s, language)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">Related Service</label>
+                        <input
+                          value={editingPromotion.relatedService || ''}
+                          onChange={(e) => setEditingPromotion({ ...editingPromotion, relatedService: e.target.value })}
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
+                          Display on Website
+                        </label>
+                        <select
+                          value={editingPromotion.targetSite || 'company'}
+                          onChange={(e) =>
+                            setEditingPromotion({
+                              ...editingPromotion,
+                              targetSite: e.target.value as Promotion['targetSite'],
+                            })
+                          }
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        >
+                          <option value="company">{localizeTargetSiteLabel('company', language)}</option>
+                          <option value="group">{localizeTargetSiteLabel('group', language)}</option>
+                          <option value="both">{localizeTargetSiteLabel('both', language)}</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-[#475569] mb-1">
+                        Description ({langTag})
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={editingPromotion.description?.[formLang] || ''}
+                        onChange={(e) =>
+                          setEditingPromotion({
+                            ...editingPromotion,
+                            description: {
+                              ...(editingPromotion.description || { en: '', rw: '', fr: '' }),
+                              [formLang]: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 text-xs font-medium cursor-pointer hover:bg-[#F1F5F9]">
+                        <Upload className="w-4 h-4 text-[#002F56]" />
+                        <span>{a.uploadImage}</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              handleFileUpload(f, (url) =>
+                                setEditingPromotion((prev) => (prev ? { ...prev, imageUrl: url } : prev))
+                              );
+                            }
+                          }}
+                        />
+                      </label>
+                      {editingPromotion.imageUrl && (
+                        <img
+                          src={editingPromotion.imageUrl}
+                          alt=""
+                          className="h-14 w-20 object-contain rounded border border-slate-200"
+                        />
+                      )}
+                    </div>
+
+                    <div className="flex gap-2 justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setEditingPromotion(null)}
+                        className="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold"
+                      >
+                        {a.cancel}
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-5 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
+                      >
+                        {a.save}
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {data.promotions.map((promo) => (
+                    <div key={promo.id} className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-3">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <div className="flex items-center gap-1.5">
+                            <span className="px-2 py-0.5 rounded bg-[#F1F5F9] text-[#002F56] font-semibold">
+                              {localizePromotionStatus(promo.status, language)}
+                            </span>
+                            <span className="px-2 py-0.5 rounded bg-[#F1F5F9] text-[#475569] text-[10px] font-semibold">
+                              {localizeTargetSiteLabel(promo.targetSite || 'company', language)}
+                            </span>
+                          </div>
+                          {promo.discountText && (
+                            <span className="font-mono-num font-bold text-[#A16207]">{promo.discountText}</span>
+                          )}
+                        </div>
+                        {promo.imageUrl && (
+                          <img
+                            src={promo.imageUrl}
+                            alt={getStrictText(promo.title, language, true)}
+                            className="w-full h-36 object-contain rounded-lg border border-slate-200 bg-[#F8FAFC]"
+                          />
+                        )}
+                        <h3 className="font-semibold text-[#002F56]">{getStrictText(promo.title, language, true)}</h3>
+                        <p className="text-xs text-[#475569] line-clamp-3">
+                          {getStrictText(promo.description, language)}
+                        </p>
+                        <div className="text-[11px] text-[#475569]">
+                          {promo.announcedBy} · {promo.startDate} → {promo.endDate || '—'}
+                        </div>
+                      </div>
+                      <div className="flex gap-2 pt-2 border-t border-slate-200 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => setEditingPromotion(promo)}
+                          className="text-[#002F56] font-semibold hover:underline"
+                        >
+                          {a.edit}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await api.deletePromotion(promo.id);
+                            notify('ok', a.toastProductDeleted);
+                            await syncAll();
+                          }}
+                          className="text-red-700 font-semibold hover:underline"
+                        >
+                          {a.del}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* TAB: PRACTICAL TRAINING PROGRAMS & SCHEDULES */}
+            {activeTab === 'training' && (
+              <div className="space-y-8">
+                <h2 className="text-2xl font-semibold text-[#002F56]">{a.tabTraining}</h2>
+
+                {/* 3 Mandatory Practical Programs */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                  {data.trainingPrograms.map((prog) => (
+                    <div key={prog.id} className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-4">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-semibold text-[#002F56]">{localizeTrainingTrack(prog.key, language)}</span>
+                          <span className="text-[#A16207] font-mono-num">{prog.durationText}</span>
+                        </div>
+                        <h3 className="font-semibold text-base text-[#002F56]">
+                          {getStrictText(prog.title, language, true)}
+                        </h3>
+                        <p className="text-xs text-[#475569] line-clamp-3">
+                          {getStrictText(prog.shortSummary, language)}
+                        </p>
+                        {prog.images[0] && (
+                          <img
+                            src={prog.images[0]}
+                            alt={getStrictText(prog.title, language, true)}
+                            className="w-full h-32 object-contain rounded-lg border border-slate-200 bg-[#F8FAFC]"
+                          />
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setEditingProgram(structuredClone(prog))}
+                        className="w-full py-2 rounded-lg bg-[#F1F5F9] text-[#002F56] text-xs font-semibold hover:bg-[#E2E8F0]"
+                      >
+                        {a.edit}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                {editingProgram && (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      try {
+                        await api.updateTrainingProgram(editingProgram.id, editingProgram);
+                        setEditingProgram(null);
+                        notify('ok', a.toastCmsPublished);
+                        await syncAll();
+                      } catch (err: any) {
+                        notify('err', localizeError(err?.message, language));
+                      }
+                    }}
+                    className="bg-white border border-[#002F56] rounded-xl p-6 space-y-4 text-sm"
+                  >
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-semibold text-[#002F56]">
+                        {a.edit}: {localizeTrainingTrack(editingProgram.key, language)}
+                      </h3>
+                      <FormLanguageSelector label={a.langTabHint} value={formLang} onChange={setFormLang} />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">Title ({langTag})</label>
+                        <input
+                          value={editingProgram.title[formLang]}
+                          onChange={(e) =>
+                            setEditingProgram({
+                              ...editingProgram,
+                              title: { ...editingProgram.title, [formLang]: e.target.value },
+                            })
+                          }
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">Duration</label>
+                        <input
+                          value={editingProgram.durationText}
+                          onChange={(e) => setEditingProgram({ ...editingProgram, durationText: e.target.value })}
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">Short Summary ({langTag})</label>
+                        <textarea
+                          rows={2}
+                          value={editingProgram.shortSummary[formLang]}
+                          onChange={(e) =>
+                            setEditingProgram({
+                              ...editingProgram,
+                              shortSummary: { ...editingProgram.shortSummary, [formLang]: e.target.value },
+                            })
+                          }
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">Full Description ({langTag})</label>
+                        <textarea
+                          rows={2}
+                          value={editingProgram.description[formLang]}
+                          onChange={(e) =>
+                            setEditingProgram({
+                              ...editingProgram,
+                              description: { ...editingProgram.description, [formLang]: e.target.value },
+                            })
+                          }
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">Benefits ({langTag})</label>
+                        <textarea
+                          rows={2}
+                          value={editingProgram.benefits[formLang]}
+                          onChange={(e) =>
+                            setEditingProgram({
+                              ...editingProgram,
+                              benefits: { ...editingProgram.benefits, [formLang]: e.target.value },
+                            })
+                          }
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">Training Process ({langTag})</label>
+                        <textarea
+                          rows={2}
+                          value={editingProgram.trainingProcess[formLang]}
+                          onChange={(e) =>
+                            setEditingProgram({
+                              ...editingProgram,
+                              trainingProcess: { ...editingProgram.trainingProcess, [formLang]: e.target.value },
+                            })
+                          }
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">Requirements ({langTag})</label>
+                        <textarea
+                          rows={2}
+                          value={editingProgram.requirements[formLang]}
+                          onChange={(e) =>
+                            setEditingProgram({
+                              ...editingProgram,
+                              requirements: { ...editingProgram.requirements, [formLang]: e.target.value },
+                            })
+                          }
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569] mb-1">Trainer Announcement ({langTag})</label>
+                        <textarea
+                          rows={2}
+                          value={editingProgram.announcement[formLang]}
+                          onChange={(e) =>
+                            setEditingProgram({
+                              ...editingProgram,
+                              announcement: { ...editingProgram.announcement, [formLang]: e.target.value },
+                            })
+                          }
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 text-xs font-medium cursor-pointer hover:bg-[#F1F5F9]">
+                        <Upload className="w-4 h-4 text-[#002F56]" />
+                        <span>{a.uploadImage}</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              handleFileUpload(f, (url) =>
+                                setEditingProgram((prev) =>
+                                  prev ? { ...prev, images: [...prev.images, url] } : prev
+                                )
+                              );
+                            }
+                          }}
+                        />
+                      </label>
+                      {editingProgram.images.map((img, i) => (
+                        <div key={img + i} className="relative">
+                          <img src={img} alt="" className="h-14 w-16 object-contain rounded border border-slate-200" />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditingProgram({
+                                ...editingProgram,
+                                images: editingProgram.images.filter((_, idx) => idx !== i),
+                              })
+                            }
+                            className="absolute -top-1 -right-1 bg-[#EDA100] text-[#001631] rounded-full w-4 h-4 text-[10px]"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex gap-2 justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setEditingProgram(null)}
+                        className="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold"
+                      >
+                        {a.cancel}
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-5 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
+                      >
+                        {a.save}
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {/* Training Schedules */}
+                <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="text-lg font-semibold text-[#002F56]">Training Cohort Schedules</h3>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingSchedule({
+                          programKey: 'all_programs',
+                          title: { en: '', rw: '', fr: '' },
+                          startDate: new Date().toISOString().slice(0, 10),
+                          endDate: '',
+                          location: 'Ruhango Headquarters',
+                          trainerName: currentUser.name,
+                          announcement: { en: '', rw: '', fr: '' },
+                          capacity: 30,
+                          status: 'upcoming',
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Add Schedule</span>
+                    </button>
+                  </div>
+
+                  {editingSchedule && (
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        try {
+                          if (editingSchedule.id) {
+                            await api.updateTrainingSchedule(editingSchedule.id, editingSchedule);
+                          } else {
+                            await api.createTrainingSchedule(editingSchedule);
+                          }
+                          setEditingSchedule(null);
+                          notify('ok', a.toastCmsPublished);
+                          await syncAll();
+                        } catch (err: any) {
+                          notify('err', localizeError(err?.message, language));
+                        }
+                      }}
+                      className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-3 text-sm"
+                    >
+                      <FormLanguageSelector label={a.langTabHint} value={formLang} onChange={setFormLang} />
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <input
+                          required
+                          placeholder={`Cohort Title (${langTag}) *`}
+                          value={editingSchedule.title?.[formLang] || ''}
+                          onChange={(e) =>
+                            setEditingSchedule({
+                              ...editingSchedule,
+                              title: { ...(editingSchedule.title || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
+                            })
+                          }
+                          className="border border-slate-200 bg-[#F8FAFC] text-[#002F56] rounded-lg px-3 py-2 placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                        <select
+                          value={editingSchedule.programKey || 'all_programs'}
+                          onChange={(e) =>
+                            setEditingSchedule({
+                              ...editingSchedule,
+                              programKey: e.target.value as TrainingSchedule['programKey'],
+                            })
+                          }
+                          className="border border-slate-200 bg-[#F8FAFC] text-[#002F56] rounded-lg px-3 py-2 placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        >
+                          <option value="all_programs">{localizeTrainingTrack('all_programs', language)}</option>
+                          <option value="soap_making">{localizeTrainingTrack('soap_making', language)}</option>
+                          <option value="mushroom_cultivation">{localizeTrainingTrack('mushroom_cultivation', language)}</option>
+                          <option value="juice_making">{localizeTrainingTrack('juice_making', language)}</option>
+                        </select>
+                        <input
+                          placeholder="Location"
+                          value={editingSchedule.location || ''}
+                          onChange={(e) => setEditingSchedule({ ...editingSchedule, location: e.target.value })}
+                          className="border border-slate-200 bg-[#F8FAFC] text-[#002F56] rounded-lg px-3 py-2 placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                        <input
+                          type="date"
+                          value={editingSchedule.startDate || ''}
+                          onChange={(e) => setEditingSchedule({ ...editingSchedule, startDate: e.target.value })}
+                          className="border border-slate-200 bg-[#F8FAFC] text-[#002F56] rounded-lg px-3 py-2 placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                        <input
+                          type="date"
+                          value={editingSchedule.endDate || ''}
+                          onChange={(e) => setEditingSchedule({ ...editingSchedule, endDate: e.target.value })}
+                          className="border border-slate-200 bg-[#F8FAFC] text-[#002F56] rounded-lg px-3 py-2 placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                        <input
+                          placeholder="Trainer Name"
+                          value={editingSchedule.trainerName || ''}
+                          onChange={(e) => setEditingSchedule({ ...editingSchedule, trainerName: e.target.value })}
+                          className="border border-slate-200 bg-[#F8FAFC] text-[#002F56] rounded-lg px-3 py-2 placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                      <textarea
+                        rows={2}
+                        placeholder={`Schedule Notice (${langTag})`}
+                        value={editingSchedule.announcement?.[formLang] || ''}
+                        onChange={(e) =>
+                          setEditingSchedule({
+                            ...editingSchedule,
+                            announcement: {
+                              ...(editingSchedule.announcement || { en: '', rw: '', fr: '' }),
+                              [formLang]: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full border border-slate-200 bg-[#F8FAFC] text-[#002F56] rounded-lg px-3 py-2 placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                      />
+                      <div className="flex gap-2 justify-end">
+                        <button
+                          type="button"
+                          onClick={() => setEditingSchedule(null)}
+                          className="px-4 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold"
+                        >
+                          {a.cancel}
+                        </button>
+                        <button
+                          type="submit"
+                          className="px-4 py-1.5 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
+                        >
+                          {a.save}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
+                  <div className="divide-y divide-slate-200">
+                    {data.trainingSchedules.map((sched) => (
+                      <div key={sched.id} className="py-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+                        <div>
+                          <div className="font-semibold text-[#002F56]">
+                            {getStrictText(sched.title, language, true)}
+                          </div>
+                          <div className="text-xs text-[#475569]">
+                            {localizeTrainingTrack(sched.programKey, language)} · {sched.startDate} → {sched.endDate || '—'} · {sched.location} ({sched.trainerName})
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3 text-xs">
+                          <button
+                            type="button"
+                            onClick={() => setEditingSchedule(sched)}
+                            className="text-[#002F56] font-semibold hover:underline"
+                          >
+                            {a.edit}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await api.deleteTrainingSchedule(sched.id);
+                              await syncAll();
+                            }}
+                            className="text-red-700 font-semibold hover:underline"
+                          >
+                            {a.del}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB: TRAINING REGISTRATIONS & STRICT 3-PROGRAM CERTIFICATES */}
+            {activeTab === 'certificates' && (
+              <div className="space-y-8">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-2xl font-semibold text-[#002F56]">{a.tabCertificates}</h2>
+                    <p className="text-xs text-[#475569]">
+                      Certificate issuance is strictly locked until all 3 mandatory tracks (Soap Making, Mushroom Cultivation, Juice Making) are checked as completed.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => api.downloadCsv('registrations')}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold hover:bg-[#F1F5F9]"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{a.exportRegistrations}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => api.downloadCsv('certificates')}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold hover:bg-[#F1F5F9]"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{a.exportCertificates}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Participant Progress & Strict 3/3 Certificate Lock Table */}
+                <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+                  <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="font-semibold text-[#002F56] text-sm">
+                      Training Registrations ({data.trainingRegistrations.length})
+                    </h3>
+                    <input
+                      type="text"
+                      value={regSearch}
+                      onChange={(e) => setRegSearch(e.target.value)}
+                      placeholder="Search TRN code, name, phone..."
+                      className="border border-slate-200 rounded-lg px-3 py-1.5 text-xs w-64 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                    />
+                  </div>
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-[#F1F5F9] text-[#475569]">
+                      <tr>
+                        <th className="py-2.5 px-4">Code / Participant</th>
+                        <th className="py-2.5 px-4">30,000 RWF Fee</th>
+                        <th className="py-2.5 px-4">1. Soap Making</th>
+                        <th className="py-2.5 px-4">2. Mushrooms</th>
+                        <th className="py-2.5 px-4">3. Juice Making</th>
+                        <th className="py-2.5 px-4 text-right">Certificate Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {data.trainingRegistrations
+                        .filter((r) => {
+                          const q = regSearch.trim().toLowerCase();
+                          if (!q) return true;
+                          return `${r.registrationCode} ${r.fullName} ${r.phone} ${r.district}`.toLowerCase().includes(q);
+                        })
+                        .map((reg) => {
+                          const completedCount = [reg.soapCompleted, reg.mushroomCompleted, reg.juiceCompleted].filter(Boolean).length;
+                          const allThreeDone = completedCount === 3;
+                          return (
+                            <tr key={reg.id}>
+                              <td className="py-3 px-4">
+                                <div className="font-mono-num font-bold text-[#002F56]">{reg.registrationCode}</div>
+                                <div className="font-semibold text-[#002F56]">{reg.fullName}</div>
+                                <div className="text-[#475569]">{reg.phone} · {reg.district}</div>
+                              </td>
+                              <td className="py-3 px-4">
+                                <select
+                                  value={reg.paymentStatus}
+                                  onChange={async (e) => {
+                                    await api.updateTrainingRegistration(reg.id, { paymentStatus: e.target.value });
+                                    await syncAll();
+                                  }}
+                                  className="border border-slate-200 rounded px-2 py-1 bg-white font-semibold"
+                                >
+                                  <option value="pending">Pending ({reg.feeRwf.toLocaleString()} RWF)</option>
+                                  <option value="paid">Paid ({reg.feeRwf.toLocaleString()} RWF)</option>
+                                  <option value="waived">Waived</option>
+                                </select>
+                              </td>
+                              <td className="py-3 px-4">
+                                <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={reg.soapCompleted}
+                                    onChange={async (e) => {
+                                      await api.updateTrainingRegistration(reg.id, { soapCompleted: e.target.checked });
+                                      await syncAll();
+                                    }}
+                                  />
+                                  <span>{reg.soapCompleted ? 'Done' : 'Pending'}</span>
+                                </label>
+                              </td>
+                              <td className="py-3 px-4">
+                                <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={reg.mushroomCompleted}
+                                    onChange={async (e) => {
+                                      await api.updateTrainingRegistration(reg.id, { mushroomCompleted: e.target.checked });
+                                      await syncAll();
+                                    }}
+                                  />
+                                  <span>{reg.mushroomCompleted ? 'Done' : 'Pending'}</span>
+                                </label>
+                              </td>
+                              <td className="py-3 px-4">
+                                <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={reg.juiceCompleted}
+                                    onChange={async (e) => {
+                                      await api.updateTrainingRegistration(reg.id, { juiceCompleted: e.target.checked });
+                                      await syncAll();
+                                    }}
+                                  />
+                                  <span>{reg.juiceCompleted ? 'Done' : 'Pending'}</span>
+                                </label>
+                              </td>
+                              <td className="py-3 px-4 text-right">
+                                {reg.certificateNumber ? (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F1F5F9] text-[#002F56] font-mono-num font-bold">
+                                    <Award className="w-3.5 h-3.5" />
+                                    {reg.certificateNumber}
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={!allThreeDone}
+                                    onClick={async () => {
+                                      try {
+                                        await api.issueCertificate(reg.id);
+                                        notify('ok', a.toastCmsPublished);
+                                        await syncAll();
+                                      } catch (err: any) {
+                                        notify('err', localizeError(err?.message, language));
+                                      }
+                                    }}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold ${
+                                      allThreeDone
+                                        ? 'bg-[#EDA100] text-[#001631] hover:bg-[#FCD34D]'
+                                        : 'bg-[#F1F5F9] text-[#475569] border border-slate-200 cursor-not-allowed'
+                                    }`}
+                                  >
+                                    {!allThreeDone && <Lock className="w-3 h-3" />}
+                                    <span>{allThreeDone ? a.issueCertBtn : `Locked (${completedCount}/3)`}</span>
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Issued Certificates Registry */}
+                <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+                  <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="font-semibold text-[#002F56] text-sm">
+                      Issued Certificates Registry ({data.certificates.length})
+                    </h3>
+                    <select
+                      value={certFilterStatus}
+                      onChange={(e) => setCertFilterStatus(e.target.value)}
+                      className="border border-slate-200 rounded-lg px-3 py-1.5 text-xs bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                    >
+                      <option value="">{a.allStatuses}</option>
+                      <option value="valid">{localizeCertificateStatus('valid', language)}</option>
+                      <option value="revoked">{localizeCertificateStatus('revoked', language)}</option>
+                    </select>
+                  </div>
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-[#F1F5F9] text-[#475569]">
+                      <tr>
+                        <th className="py-2.5 px-4">Certificate #</th>
+                        <th className="py-2.5 px-4">Participant</th>
+                        <th className="py-2.5 px-4">Issued Date</th>
+                        <th className="py-2.5 px-4">{a.status}</th>
+                        <th className="py-2.5 px-4 text-right">{a.actions}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {data.certificates
+                        .filter((c) => !certFilterStatus || c.status === certFilterStatus)
+                        .map((cert) => (
+                          <tr key={cert.id}>
+                            <td className="py-2.5 px-4 font-mono-num font-bold text-[#002F56]">{cert.certificateNumber}</td>
+                            <td className="py-2.5 px-4">
+                              <div className="font-semibold text-[#002F56]">{cert.participantName}</div>
+                              <div className="text-[#475569]">{cert.district}</div>
+                            </td>
+                            <td className="py-2.5 px-4 font-mono-num">{new Date(cert.issuedAt).toLocaleDateString()}</td>
+                            <td className="py-2.5 px-4">
+                              <span
+                                className={`px-2 py-0.5 rounded font-semibold ${
+                                  cert.status === 'valid'
+                                    ? 'bg-[#F1F5F9] text-[#002F56]'
+                                    : 'bg-red-50 text-red-700'
+                                }`}
+                              >
+                                {localizeCertificateStatus(cert.status, language)}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-4 text-right space-x-3">
+                              <button
+                                type="button"
+                                onClick={() => downloadCertificatePdf(cert, language)}
+                                className="text-[#002F56] font-semibold hover:underline"
+                              >
+                                PDF
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await api.updateCertificateStatus(cert.id, {
+                                    status: cert.status === 'valid' ? 'revoked' : 'valid',
+                                  });
+                                  await syncAll();
+                                }}
+                                className="text-[#A16207] font-semibold hover:underline"
+                              >
+                                {cert.status === 'valid' ? a.revokeCertBtn : a.activate}
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* TAB: ISHANGI GROUP RADIO & TV MEDIA PROGRAMS */}
+            {activeTab === 'group_media' && (
+              <div className="space-y-6">
+                <h2 className="text-2xl font-semibold text-[#002F56]">{a.tabGroupMedia}</h2>
+
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    try {
+                      await api.createGroupMedia(newGroupMedia);
+                      setNewGroupMedia({
+                        kind: 'radio',
+                        title: { en: '', rw: '', fr: '' },
+                        description: { en: '', rw: '', fr: '' },
+                        hostName: '',
+                        scheduleDayTime: '',
+                        streamOrVideoUrl: '',
+                        thumbnailUrl: '',
+                        isLive: false,
+                        status: 'published',
+                      });
+                      notify('ok', a.toastVideoPublished);
+                      await syncAll();
+                    } catch (err: any) {
+                      notify('err', localizeError(err?.message, language));
+                    }
+                  }}
+                  className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-sm"
+                >
+                  <FormLanguageSelector label={a.langTabHint} value={formLang} onChange={setFormLang} />
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <select
+                      value={newGroupMedia.kind || 'radio'}
+                      onChange={(e) =>
+                        setNewGroupMedia({ ...newGroupMedia, kind: e.target.value as GroupMediaProgram['kind'] })
+                      }
+                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                    >
+                      <option value="radio">Radio Online</option>
+                      <option value="tv">ISHANGI TV</option>
+                      <option value="interview">Interview</option>
+                      <option value="recorded">Recorded Episode</option>
+                    </select>
+                    <input
+                      required
+                      placeholder={`Program Title (${langTag}) *`}
+                      value={newGroupMedia.title?.[formLang] || ''}
+                      onChange={(e) =>
+                        setNewGroupMedia({
+                          ...newGroupMedia,
+                          title: { ...(newGroupMedia.title || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
+                        })
+                      }
+                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                    />
+                    <input
+                      placeholder="Host / Presenter Name"
+                      value={newGroupMedia.hostName || ''}
+                      onChange={(e) => setNewGroupMedia({ ...newGroupMedia, hostName: e.target.value })}
+                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                    />
+                    <input
+                      placeholder="Schedule (e.g. Mon & Thu · 18:00)"
+                      value={newGroupMedia.scheduleDayTime || ''}
+                      onChange={(e) => setNewGroupMedia({ ...newGroupMedia, scheduleDayTime: e.target.value })}
+                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                    />
+                    <input
+                      placeholder="Stream, Audio, YouTube, or Uploaded Video URL"
+                      value={newGroupMedia.streamOrVideoUrl || ''}
+                      onChange={(e) => setNewGroupMedia({ ...newGroupMedia, streamOrVideoUrl: e.target.value })}
+                      className="md:col-span-2 border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                    />
+                  </div>
+                  <textarea
+                    rows={2}
+                    placeholder={`Description (${langTag})`}
+                    value={newGroupMedia.description?.[formLang] || ''}
+                    onChange={(e) =>
+                      setNewGroupMedia({
+                        ...newGroupMedia,
+                        description: {
+                          ...(newGroupMedia.description || { en: '', rw: '', fr: '' }),
+                          [formLang]: e.target.value,
+                        },
+                      })
+                    }
+                    className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <label className="inline-flex items-center gap-2 text-xs font-medium">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(newGroupMedia.isLive)}
+                        onChange={(e) => setNewGroupMedia({ ...newGroupMedia, isLive: e.target.checked })}
+                      />
+                      <span>Mark as Live Broadcast</span>
+                    </label>
+                    <button type="submit" className="px-5 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold">
+                      {a.save}
+                    </button>
+                  </div>
+                </form>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {data.groupMediaPrograms.map((gm) => (
+                    <div key={gm.id} className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-3">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="uppercase font-bold text-[#002F56]">{gm.kind}</span>
+                          {gm.isLive && <span className="px-2 py-0.5 rounded bg-[#EDA100] text-[#001631] font-bold">LIVE</span>}
+                        </div>
+                        <h3 className="font-semibold text-[#002F56]">{getStrictText(gm.title, language, true)}</h3>
+                        <p className="text-xs text-[#475569] line-clamp-2">{getStrictText(gm.description, language)}</p>
+                        <div className="text-[11px] text-[#475569]">{gm.hostName} · {gm.scheduleDayTime}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await api.deleteGroupMedia(gm.id);
+                          await syncAll();
+                        }}
+                        className="text-left text-xs text-red-700 font-semibold hover:underline"
+                      >
+                        {a.del}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* TAB: ISHANGI GROUP ACTIVITIES & GALLERY */}
+            {activeTab === 'group_activities' && (
+              <div className="space-y-8">
+                <h2 className="text-2xl font-semibold text-[#002F56]">{a.tabGroupActivities}</h2>
+
+                {/* Create Group Activity */}
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    try {
+                      await api.createGroupActivity(newGroupActivity);
+                      setNewGroupActivity({
+                        section: 'entertainment',
+                        title: { en: '', rw: '', fr: '' },
+                        description: { en: '', rw: '', fr: '' },
+                        eventDate: new Date().toISOString().slice(0, 10),
+                        location: '',
+                        statusLabel: 'upcoming',
+                        matchTeams: '',
+                        matchScore: '',
+                        participantsInfo: '',
+                        winnerInfo: '',
+                        castInfo: '',
+                        beneficiariesInfo: '',
+                        impactSummary: { en: '', rw: '', fr: '' },
+                        imageUrl: '',
+                        videoUrl: '',
+                        publishedStatus: 'published',
+                      });
+                      notify('ok', a.toastCmsPublished);
+                      await syncAll();
+                    } catch (err: any) {
+                      notify('err', localizeError(err?.message, language));
+                    }
+                  }}
+                  className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-sm"
+                >
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-semibold text-[#002F56]">Add ISHANGI GROUP Activity / Event</h3>
+                    <FormLanguageSelector label={a.langTabHint} value={formLang} onChange={setFormLang} />
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <select
+                      value={newGroupActivity.section || 'entertainment'}
+                      onChange={(e) =>
+                        setNewGroupActivity({
+                          ...newGroupActivity,
+                          section: e.target.value as GroupActivityItem['section'],
+                        })
+                      }
+                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                    >
+                      {(['entertainment', 'sports', 'talent_show', 'film', 'outreach'] as const).map((sec) => (
+                        <option key={sec} value={sec}>
+                          {localizeGroupSection(sec, language)}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      required
+                      placeholder={`Activity Title (${langTag}) *`}
+                      value={newGroupActivity.title?.[formLang] || ''}
+                      onChange={(e) =>
+                        setNewGroupActivity({
+                          ...newGroupActivity,
+                          title: {
+                            ...(newGroupActivity.title || { en: '', rw: '', fr: '' }),
+                            [formLang]: e.target.value,
+                          },
+                        })
+                      }
+                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                    />
+                    <input
+                      type="date"
+                      value={newGroupActivity.eventDate || ''}
+                      onChange={(e) => setNewGroupActivity({ ...newGroupActivity, eventDate: e.target.value })}
+                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                    />
+                    <input
+                      placeholder="Location"
+                      value={newGroupActivity.location || ''}
+                      onChange={(e) => setNewGroupActivity({ ...newGroupActivity, location: e.target.value })}
+                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                    />
+                    <input
+                      placeholder="Teams / Cast / Beneficiaries / Participants"
+                      value={newGroupActivity.matchTeams || ''}
+                      onChange={(e) => setNewGroupActivity({ ...newGroupActivity, matchTeams: e.target.value })}
+                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                    />
+                    <input
+                      placeholder="Match Score / Winners (optional)"
+                      value={newGroupActivity.matchScore || ''}
+                      onChange={(e) => setNewGroupActivity({ ...newGroupActivity, matchScore: e.target.value })}
+                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                    />
+                  </div>
+                  <textarea
+                    rows={2}
+                    placeholder={`Description (${langTag})`}
+                    value={newGroupActivity.description?.[formLang] || ''}
+                    onChange={(e) =>
+                      setNewGroupActivity({
+                        ...newGroupActivity,
+                        description: {
+                          ...(newGroupActivity.description || { en: '', rw: '', fr: '' }),
+                          [formLang]: e.target.value,
+                        },
+                      })
+                    }
+                    className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 text-xs font-medium cursor-pointer hover:bg-[#F1F5F9]">
+                        <Upload className="w-4 h-4 text-[#002F56]" />
+                        <span>{a.uploadImage}</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) handleFileUpload(f, (url) => setNewGroupActivity((p) => ({ ...p, imageUrl: url })));
+                          }}
+                        />
+                      </label>
+                      {newGroupActivity.imageUrl && (
+                        <img src={newGroupActivity.imageUrl} alt="" className="h-12 w-16 object-contain rounded border" />
+                      )}
+                    </div>
+                    <button type="submit" className="px-5 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold">
+                      {a.save}
+                    </button>
+                  </div>
+                </form>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {data.groupActivities.map((act) => (
+                    <div key={act.id} className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3">
+                      <div className="space-y-1.5">
+                        <div className="text-xs font-semibold text-[#002F56]">{localizeGroupSection(act.section, language)}</div>
+                        <h4 className="font-semibold text-[#002F56]">{getStrictText(act.title, language, true)}</h4>
+                        <p className="text-xs text-[#475569] line-clamp-2">{getStrictText(act.description, language)}</p>
+                        <div className="text-[11px] text-[#475569]">{act.eventDate} · {act.location}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await api.deleteGroupActivity(act.id);
+                          await syncAll();
+                        }}
+                        className="text-left text-xs text-red-700 font-semibold hover:underline"
+                      >
+                        {a.del}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                {/* ISHANGI GROUP Photo & Video Gallery Manager */}
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    try {
+                      await api.createGalleryItem(newGalleryItem);
+                      setNewGalleryItem({
+                        category: 'events',
+                        mediaType: 'photo',
+                        title: { en: '', rw: '', fr: '' },
+                        caption: { en: '', rw: '', fr: '' },
+                        mediaUrl: '',
+                        thumbnailUrl: '',
+                        eventDate: new Date().toISOString().slice(0, 10),
+                        status: 'published',
+                      });
+                      notify('ok', a.toastImageUploaded);
+                      await syncAll();
+                    } catch (err: any) {
+                      notify('err', localizeError(err?.message, language));
+                    }
+                  }}
+                  className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-sm"
+                >
+                  <h3 className="font-semibold text-[#002F56]">Add Photo or Video to ISHANGI GROUP Gallery</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <select
+                      value={newGalleryItem.category || 'events'}
+                      onChange={(e) =>
+                        setNewGalleryItem({
+                          ...newGalleryItem,
+                          category: e.target.value as GalleryItem['category'],
+                        })
+                      }
+                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                    >
+                      {(['entertainment', 'football', 'talent_shows', 'films', 'outreach', 'events', 'other'] as const).map(
+                        (c) => (
+                          <option key={c} value={c}>
+                            {localizeGalleryCategory(c, language)}
+                          </option>
+                        )
+                      )}
+                    </select>
+                    <select
+                      value={newGalleryItem.mediaType || 'photo'}
+                      onChange={(e) =>
+                        setNewGalleryItem({ ...newGalleryItem, mediaType: e.target.value as 'photo' | 'video' })
+                      }
+                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                    >
+                      <option value="photo">Photo</option>
+                      <option value="video">Video</option>
+                    </select>
+                    <input
+                      required
+                      placeholder={`Gallery Title (${langTag}) *`}
+                      value={newGalleryItem.title?.[formLang] || ''}
+                      onChange={(e) =>
+                        setNewGalleryItem({
+                          ...newGalleryItem,
+                          title: { ...(newGalleryItem.title || { en: '', rw: '', fr: '' }), [formLang]: e.target.value },
+                        })
+                      }
+                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 text-xs font-medium cursor-pointer hover:bg-[#F1F5F9]">
+                        <Upload className="w-4 h-4 text-[#002F56]" />
+                        <span>{a.uploadImage}</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) handleFileUpload(f, (url) => setNewGalleryItem((p) => ({ ...p, mediaUrl: url })));
+                          }}
+                        />
+                      </label>
+                      <input
+                        required
+                        placeholder="Media URL or uploaded file path *"
+                        value={newGalleryItem.mediaUrl || ''}
+                        onChange={(e) => setNewGalleryItem({ ...newGalleryItem, mediaUrl: e.target.value })}
+                        className="border border-slate-200 rounded-lg px-3 py-2 w-72 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                      />
+                    </div>
+                    <button type="submit" className="px-5 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold">
+                      {a.save}
+                    </button>
+                  </div>
+                </form>
+
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {data.galleryItems.map((g) => (
+                    <div key={g.id} className="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
+                      {g.mediaType === 'photo' && g.mediaUrl && (
+                        <img
+                          src={g.mediaUrl}
+                          alt={getStrictText(g.title, language, true)}
+                          className="w-full h-32 object-cover rounded-lg"
+                        />
+                      )}
+                      <div className="text-xs font-semibold text-[#002F56] truncate">
+                        {getStrictText(g.title, language, true)}
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-[#475569]">
+                        <span>{localizeGalleryCategory(g.category, language)}</span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await api.deleteGalleryItem(g.id);
+                            await syncAll();
+                          }}
+                          className="text-red-700 font-semibold hover:underline"
+                        >
+                          {a.del}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* TAB: REPORTS & ANALYTICS */}
+            {activeTab === 'reports' && (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <h2 className="text-2xl font-semibold text-[#002F56]">{a.tabReports}</h2>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => api.downloadCsv('orders')}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold hover:bg-[#F1F5F9]"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{a.exportOrders}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => api.downloadCsv('inventory')}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold hover:bg-[#F1F5F9]"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{a.exportInventory}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => api.downloadCsv('inquiries')}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold hover:bg-[#F1F5F9]"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{a.exportInquiries}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => api.downloadCsv('registrations')}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold hover:bg-[#F1F5F9]"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{a.exportRegistrations}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => api.downloadCsv('certificates')}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold hover:bg-[#F1F5F9]"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{a.exportCertificates}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {[
+                    { label: 'Active Promotions', val: `${data.stats.activePromotions ?? 0} / ${data.stats.totalPromotions ?? data.promotions.length}` },
+                    { label: 'Training Registrations (Paid)', val: `${data.stats.paidRegistrations ?? 0} / ${data.stats.totalTrainingRegistrations ?? data.trainingRegistrations.length}` },
+                    { label: '3/3 Graduates / Certificates', val: `${data.stats.completedTrainingParticipants ?? 0} / ${data.stats.totalCertificatesIssued ?? data.certificates.length}` },
+                    { label: 'ISHANGI GROUP Activities & Gallery', val: `${data.stats.totalGroupActivities ?? data.groupActivities.length} · ${data.stats.totalGalleryItems ?? data.galleryItems.length}` },
+                  ].map((card) => (
+                    <div key={card.label} className="bg-white border border-slate-200 rounded-xl p-4">
+                      <div className="text-xs text-[#475569]">{card.label}</div>
+                      <div className="text-xl font-bold font-mono-num text-[#002F56] mt-1">{card.val}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                    <h3 className="font-semibold text-sm text-[#002F56]">Training Completion Funnel</h3>
+                    {[
+                      {
+                        label: localizeTrainingTrack('soap_making', language),
+                        count: data.trainingRegistrations.filter((r) => r.soapCompleted).length,
+                      },
+                      {
+                        label: localizeTrainingTrack('mushroom_cultivation', language),
+                        count: data.trainingRegistrations.filter((r) => r.mushroomCompleted).length,
+                      },
+                      {
+                        label: localizeTrainingTrack('juice_making', language),
+                        count: data.trainingRegistrations.filter((r) => r.juiceCompleted).length,
+                      },
+                    ].map((row) => (
+                      <div key={row.label} className="flex items-center justify-between text-xs border-b border-slate-200 pb-2 last:border-0">
+                        <span className="text-[#475569]">{row.label}</span>
+                        <span className="font-mono-num font-bold text-[#002F56]">
+                          {row.count} / {data.trainingRegistrations.length}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                    <h3 className="font-semibold text-sm text-[#002F56]">Payment Methods Breakdown</h3>
+                    {(['mtn_momo', 'airtel_money', 'cash_on_delivery', 'bank_transfer'] as const).map((pm) => {
+                      const matches = data.orders.filter((o) => (o.paymentMethod || 'mtn_momo') === pm && o.status !== 'Cancelled');
+                      const sum = matches.reduce((acc, o) => acc + o.totalAmountRwf, 0);
+                      return (
+                        <div key={pm} className="flex items-center justify-between text-xs border-b border-slate-200 pb-2 last:border-0">
+                          <span className="text-[#475569]">{localizePaymentMethod(pm, language)} ({matches.length})</span>
+                          <span className="font-mono-num font-bold text-[#002F56]">{formatMoney(sum, 'RWF')}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             )}

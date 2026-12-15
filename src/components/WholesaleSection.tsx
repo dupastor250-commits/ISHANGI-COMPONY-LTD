@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Building2, CheckCircle2, Plus, Trash2 } from 'lucide-react';
+import { CheckCircle2, Plus, Trash2 } from 'lucide-react';
 import type { Currency, CustomerType, DiscountRule, Language, WholesalePartner } from '../types.ts';
 import type { PublicProduct } from '../lib/api.ts';
 import { api } from '../lib/api.ts';
@@ -126,6 +126,9 @@ const COPY: Record<
   },
 };
 
+const inputCls =
+  'w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-sm text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]';
+
 export function WholesaleSection({
   products,
   discountRules,
@@ -210,28 +213,23 @@ export function WholesaleSection({
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 text-[#002F56]">
       <div>
-        <h2 className="text-2xl sm:text-3xl font-semibold text-[#112419]">{t.wholesaleTitle}</h2>
-        <p className="text-sm sm:text-base text-[#4C6255] mt-2 max-w-2xl">{t.wholesaleSubtitle}</p>
+        <h2 className="text-3xl sm:text-4xl font-semibold text-[#002F56]">{t.wholesaleTitle}</h2>
+        <p className="text-sm sm:text-base text-[#475569] mt-2 max-w-2xl">{t.wholesaleSubtitle}</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-5 bg-white border border-[#DCE6DF] rounded-xl p-6 space-y-5">
-          <div className="flex items-center gap-2 text-base font-semibold text-[#112419]">
-            <Building2 className="w-5 h-5 text-[#14532D]" />
-            <span>{copy.calcTitle}</span>
-          </div>
+        <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 space-y-5 shadow-xs">
+          <h3 className="text-lg font-semibold text-[#002F56]">{copy.calcTitle}</h3>
 
           <div className="space-y-3">
             <div>
-              <label className="block text-xs font-medium text-[#4C6255] mb-1">
-                {t.customerTypeLabel}
-              </label>
+              <label className="block text-xs font-medium text-[#475569] mb-1">{t.customerTypeLabel}</label>
               <select
                 value={customerType === 'retail' ? 'wholesale' : customerType}
                 onChange={(e) => onChangeCustomerType(e.target.value as CustomerType)}
-                className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm bg-white"
+                className={inputCls}
               >
                 <option value="wholesale">{t.typeWholesale}</option>
                 <option value="pharmacy">{t.typePharmacy}</option>
@@ -240,72 +238,84 @@ export function WholesaleSection({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#4C6255] mb-1">{copy.selectMed}</label>
+              <label className="block text-xs font-medium text-[#475569] mb-1">{copy.selectMed}</label>
               <select
                 value={activeSimProductId}
                 onChange={(e) => setSimProductId(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm bg-white"
+                className={inputCls}
               >
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {getStrictText(p.name, language, true)} ({p.packageSize})
+                    {getStrictText(p.name, language, true)}
+                    {(p.packageSize || '').trim() ? ` (${p.packageSize})` : ''}
                   </option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#4C6255] mb-1">{copy.qtyLabel}</label>
+              <label className="block text-xs font-medium text-[#475569] mb-1">{copy.qtyLabel}</label>
               <input
                 type="number"
                 min={1}
                 value={simQty}
                 onChange={(e) => setSimQty(Math.max(1, Number(e.target.value) || 1))}
-                className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm font-mono-num"
+                className={`${inputCls} font-mono-num`}
               />
             </div>
           </div>
 
           {simulation && simulation.items[0] && (
-            <div className="p-4 rounded-xl bg-[#F6F9F7] border border-[#DCE6DF] space-y-2 text-sm">
-              <div className="flex justify-between text-[#4C6255]">
-                <span>{t.originalPrice}</span>
-                <span className="font-mono-num">{formatMoney(simulation.subtotalRwf, currency)}</span>
-              </div>
-              <div className="flex justify-between text-[#166534] font-medium">
-                <span>
-                  {t.discount} ({simulation.items[0].discountPercent}%)
-                </span>
-                <span className="font-mono-num">
-                  -{formatMoney(simulation.totalDiscountRwf, currency)}
-                </span>
-              </div>
-              <div className="flex justify-between font-bold text-base text-[#112419] pt-2 border-t border-[#DCE6DF]">
-                <span>{t.finalTotal}</span>
-                <span className="font-mono-num">{formatMoney(simulation.totalAmountRwf, currency)}</span>
-              </div>
+            <div className="p-4 rounded-xl bg-[#F1F5F9] border border-slate-200 space-y-2 text-sm">
+              {simulation.totalAmountRwf > 0 ? (
+                <>
+                  <div className="flex justify-between text-[#475569]">
+                    <span>{t.originalPrice}</span>
+                    <span className="font-mono-num">{formatMoney(simulation.subtotalRwf, currency)}</span>
+                  </div>
+                  <div className="flex justify-between text-[#A16207] font-medium">
+                    <span>
+                      {t.discount} ({simulation.items[0].discountPercent}%)
+                    </span>
+                    <span className="font-mono-num">
+                      -{formatMoney(simulation.totalDiscountRwf, currency)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between font-bold text-base text-[#002F56] pt-2 border-t border-slate-200">
+                    <span>{t.finalTotal}</span>
+                    <span className="font-mono-num text-[#002F56]">
+                      {formatMoney(simulation.totalAmountRwf, currency)}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <div className="flex justify-between font-semibold text-sm text-[#A16207]">
+                  <span>{t.finalTotal}</span>
+                  <span>{t.quoteOrderNote}</span>
+                </div>
+              )}
             </div>
           )}
 
           <button
             type="button"
             onClick={onBuildWholesaleOrder}
-            className="w-full py-2.5 rounded-lg bg-[#14532D] text-white text-sm font-semibold hover:bg-[#0F3F22]"
+            className="w-full py-3 rounded-full bg-[#EDA100] text-[#001631] text-sm font-semibold hover:bg-[#FCD34D] transition-colors"
           >
             {t.openWholesaleOrder}
           </button>
         </div>
 
-        <div className="lg:col-span-7 bg-white border border-[#DCE6DF] rounded-xl p-6 sm:p-8">
-          <h3 className="text-xl font-semibold text-[#112419] mb-4">{t.wholesaleFormTitle}</h3>
+        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs">
+          <h3 className="text-xl font-semibold text-[#002F56] mb-4">{t.wholesaleFormTitle}</h3>
 
           {registeredPartner ? (
             <div className="py-6 space-y-4 text-center">
-              <CheckCircle2 className="w-10 h-10 text-[#14532D] mx-auto" />
-              <h4 className="text-lg font-semibold text-[#112419]">{copy.submittedTitle}</h4>
-              <p className="text-sm text-[#4C6255] max-w-md mx-auto">
+              <CheckCircle2 className="w-10 h-10 text-[#002F56] mx-auto" />
+              <h4 className="text-lg font-semibold text-[#002F56]">{copy.submittedTitle}</h4>
+              <p className="text-sm text-[#475569] max-w-md mx-auto">
                 {registeredPartner.businessName} — {copy.statusWord}:{' '}
-                <span className="font-semibold text-[#0284C7]">
+                <span className="font-semibold text-[#A16207]">
                   {localizePartnerStatus(registeredPartner.status, language)}
                 </span>
                 . {copy.submittedDesc}
@@ -313,7 +323,7 @@ export function WholesaleSection({
               <button
                 type="button"
                 onClick={() => setRegisteredPartner(null)}
-                className="px-4 py-2 rounded-lg border border-[#CBD8CE] text-xs font-semibold"
+                className="px-5 py-2.5 rounded-full border border-slate-200 bg-[#F1F5F9] text-xs font-semibold text-[#002F56] hover:border-[#002F56]"
               >
                 {copy.submitAnother}
               </button>
@@ -329,32 +339,28 @@ export function WholesaleSection({
                 autoComplete="off"
               />
               {error && (
-                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
                   {error}
                 </div>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#4C6255] mb-1">
-                    {copy.bizNameLabel}
-                  </label>
+                  <label className="block text-xs font-medium text-[#475569] mb-1">{copy.bizNameLabel}</label>
                   <input
                     required
                     type="text"
                     value={businessName}
                     onChange={(e) => setBusinessName(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                    className={inputCls}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#4C6255] mb-1">
-                    {copy.bizTypeLabel}
-                  </label>
+                  <label className="block text-xs font-medium text-[#475569] mb-1">{copy.bizTypeLabel}</label>
                   <select
                     value={businessType}
                     onChange={(e) => setBusinessType(e.target.value as any)}
-                    className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm bg-white"
+                    className={inputCls}
                   >
                     {BUSINESS_TYPES.map((bt) => (
                       <option key={bt} value={bt}>
@@ -364,47 +370,41 @@ export function WholesaleSection({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#4C6255] mb-1">
-                    {copy.contactPersonLabel}
-                  </label>
+                  <label className="block text-xs font-medium text-[#475569] mb-1">{copy.contactPersonLabel}</label>
                   <input
                     required
                     type="text"
                     value={contactPerson}
                     onChange={(e) => setContactPerson(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                    className={inputCls}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#4C6255] mb-1">{t.phone} *</label>
+                  <label className="block text-xs font-medium text-[#475569] mb-1">{t.phone} *</label>
                   <input
                     required
                     type="tel"
                     placeholder="+250 78..."
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                    className={inputCls}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#4C6255] mb-1">
-                    {copy.emailLabel}
-                  </label>
+                  <label className="block text-xs font-medium text-[#475569] mb-1">{copy.emailLabel}</label>
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                    className={inputCls}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#4C6255] mb-1">
-                    {copy.provinceLabel}
-                  </label>
+                  <label className="block text-xs font-medium text-[#475569] mb-1">{copy.provinceLabel}</label>
                   <select
                     value={province}
                     onChange={(e) => setProvince(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm bg-white"
+                    className={inputCls}
                   >
                     {RWANDA_PROVINCES.map((p) => (
                       <option key={p} value={p}>
@@ -414,35 +414,33 @@ export function WholesaleSection({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#4C6255] mb-1">{t.district} *</label>
+                  <label className="block text-xs font-medium text-[#475569] mb-1">{t.district} *</label>
                   <input
                     required
                     type="text"
                     value={district}
                     onChange={(e) => setDistrict(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                    className={inputCls}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#4C6255] mb-1">
-                    {copy.streetLabel}
-                  </label>
+                  <label className="block text-xs font-medium text-[#475569] mb-1">{copy.streetLabel}</label>
                   <input
                     type="text"
                     value={businessLocation}
                     onChange={(e) => setBusinessLocation(e.target.value)}
-                    className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                    className={inputCls}
                   />
                 </div>
               </div>
 
               <div className="space-y-2 pt-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-[#4C6255]">{copy.reqMedsLabel}</label>
+                  <label className="text-xs font-semibold text-[#475569]">{copy.reqMedsLabel}</label>
                   <button
                     type="button"
                     onClick={addRequestedRow}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0284C7] hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#A16207] hover:text-[#00447B] hover:underline"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>{copy.addLine}</span>
@@ -457,7 +455,7 @@ export function WholesaleSection({
                           prev.map((r, i) => (i === idx ? { ...r, productId: e.target.value } : r))
                         )
                       }
-                      className="flex-1 rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm bg-white"
+                      className={`${inputCls} flex-1`}
                     >
                       {products.map((p) => (
                         <option key={p.id} value={p.id}>
@@ -476,12 +474,12 @@ export function WholesaleSection({
                           )
                         )
                       }
-                      className="w-24 rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm font-mono-num"
+                      className="w-24 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-sm font-mono-num text-[#002F56] focus:outline-none focus:border-[#002F56]"
                     />
                     <button
                       type="button"
                       onClick={() => setSelectedItems((prev) => prev.filter((_, i) => i !== idx))}
-                      className="p-2 text-[#991B1B] hover:bg-red-50 rounded"
+                      className="p-2 text-red-600 hover:bg-red-50 rounded-lg"
                       aria-label={copy.removeAria}
                     >
                       <Trash2 className="w-4 h-4" />
@@ -491,19 +489,19 @@ export function WholesaleSection({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#4C6255] mb-1">{copy.notesLabel}</label>
+                <label className="block text-xs font-medium text-[#475569] mb-1">{copy.notesLabel}</label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD8CE] px-3 py-2 text-sm"
+                  className={inputCls}
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-6 py-2.5 rounded-lg bg-[#0284C7] text-white text-sm font-semibold hover:bg-[#0369A1] disabled:opacity-50"
+                className="px-6 py-3 rounded-full bg-[#EDA100] text-[#001631] text-sm font-semibold hover:bg-[#FCD34D] disabled:opacity-50 transition-colors"
               >
                 {submitting ? '...' : copy.submitPartner}
               </button>
