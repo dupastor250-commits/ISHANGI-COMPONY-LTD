@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import type { Branch, BranchInventory, Product, StoreData, TrainingProgram } from '../types.ts';
 import {
@@ -9,7 +10,15 @@ import {
 } from './supabase.ts';
 import { ISHANGI_CATEGORIES_SEED, buildIshangiCatalogSeed } from './ishangiCatalogSeed.ts';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const BUNDLED_DATA_DIR = path.resolve(process.cwd(), 'data');
+const BUNDLED_STORE_PATH = path.join(BUNDLED_DATA_DIR, 'ishangi-store.json');
+export const BUNDLED_UPLOADS_DIR = path.join(BUNDLED_DATA_DIR, 'uploads');
+export const BUNDLED_VIDEO_UPLOADS_DIR = path.join(BUNDLED_DATA_DIR, 'videos');
+
+const DATA_DIR = IS_SERVERLESS
+  ? path.join(os.tmpdir(), 'ishangi-data')
+  : BUNDLED_DATA_DIR;
 const STORE_PATH = path.join(DATA_DIR, 'ishangi-store.json');
 export const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 export const VIDEO_UPLOADS_DIR = path.join(DATA_DIR, 'videos');
@@ -1169,13 +1178,34 @@ export async function getStorageStatus(): Promise<{
   };
 }
 
-async function readLocalStoreFallback(): Promise<StoreData> {
-  await ensureDirectories();
+async function readStoreFileIfExists(filePath: string): Promise<Partial<StoreData> | null> {
   try {
-    const raw = await fs.readFile(STORE_PATH, 'utf8');
-    const parsed = JSON.parse(raw) as Partial<StoreData>;
+    const raw = await fs.readFile(filePath, 'utf8');
+    return JSON.parse(raw) as Partial<StoreData>;
+  } catch {
+    return null;
+  }
+}
+
+async function readLocalStoreFallback(): Promise<StoreData> {
+  try {
+    await ensureDirectories();
+  } catch (err) {
+    if (!IS_SERVERLESS) throw err;
+  }
+
+  let parsed = await readStoreFileIfExists(STORE_PATH);
+  let loadedFromBundled = false;
+
+  if (!parsed && IS_SERVERLESS && BUNDLED_STORE_PATH !== STORE_PATH) {
+    parsed = await readStoreFileIfExists(BUNDLED_STORE_PATH);
+    loadedFromBundled = Boolean(parsed);
+  }
+
+  if (parsed) {
     const hydrated = hydrateStoreData(parsed);
-    if (
+    const changed =
+      loadedFromBundled ||
       (parsed.products?.length ?? 0) !== hydrated.products.length ||
       JSON.stringify(parsed.products) !== JSON.stringify(hydrated.products) ||
       JSON.stringify(parsed.branches) !== JSON.stringify(hydrated.branches) ||
@@ -1189,27 +1219,35 @@ async function readLocalStoreFallback(): Promise<StoreData> {
       JSON.stringify(parsed.siteContent) !== JSON.stringify(hydrated.siteContent) ||
       JSON.stringify(parsed.stockMovements) !== JSON.stringify(hydrated.stockMovements) ||
       JSON.stringify(parsed.users) !== JSON.stringify(hydrated.users) ||
-      JSON.stringify(parsed.auditLogs) !== JSON.stringify(hydrated.auditLogs)
-    ) {
+      JSON.stringify(parsed.auditLogs) !== JSON.stringify(hydrated.auditLogs);
+    if (changed) {
       await persistLocalStore(hydrated);
     }
     return hydrated;
-  } catch {
-    const initial = createInitialStoreData();
-    await persistLocalStore(initial);
-    return initial;
   }
+
+  const initial = createInitialStoreData();
+  await persistLocalStore(initial);
+  return initial;
 }
 
 async function persistLocalStore(data: StoreData): Promise<void> {
-  await ensureDirectories();
-  const tmpPath = `${STORE_PATH}.${Date.now()}.tmp`;
-  await fs.writeFile(tmpPath, JSON.stringify(data, null, 2), 'utf8');
-  await fs.rename(tmpPath, STORE_PATH);
+  try {
+    await ensureDirectories();
+    const tmpPath = `${STORE_PATH}.${Date.now()}.tmp`;
+    await fs.writeFile(tmpPath, JSON.stringify(data, null, 2), 'utf8');
+    await fs.rename(tmpPath, STORE_PATH);
+  } catch (err) {
+    if (IS_SERVERLESS) {
+      console.warn('Serverless local cache write skipped:', err);
+      return;
+    }
+    throw err;
+  }
 }
 
 export async function readStore(): Promise<StoreData> {
-  if (memoryCache && supabaseActive) return memoryCache;
+  if (memoryCache && (supabaseActive || IS_SERVERLESS)) return memoryCache;
 
   const localOrSeed = await readLocalStoreFallback();
   try {

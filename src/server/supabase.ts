@@ -31,34 +31,73 @@ import type {
 
 let cachedClient: SupabaseClient | null | undefined;
 
+function isPlaceholderValue(value: string): boolean {
+  const upper = value.toUpperCase();
+  return (
+    upper.startsWith('YOUR_') ||
+    upper.startsWith('CHANGE_ME') ||
+    upper.includes('YOUR_SUPABASE_')
+  );
+}
+
 export function getSupabaseAdminClient(): SupabaseClient | null {
   if (cachedClient !== undefined) return cachedClient;
-  const url = (process.env.SUPABASE_PROJECT_URL || process.env.SUPABASE_URL || '').trim();
-  const secretKey = (process.env.SUPABASE_SCRETKEYS || process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const url = (
+    process.env.SUPABASE_PROJECT_URL ||
+    process.env.SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    ''
+  ).trim();
+  const secretKey = (
+    process.env.SUPABASE_SCRETKEYS ||
+    process.env.SUPABASE_SECRET_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    ''
+  ).trim();
 
-  if (!url || !secretKey) {
+  if (
+    !url ||
+    !secretKey ||
+    isPlaceholderValue(url) ||
+    isPlaceholderValue(secretKey) ||
+    (!url.startsWith('https://') && !url.startsWith('http://'))
+  ) {
     cachedClient = null;
     return null;
   }
 
-  cachedClient = createClient(url, secretKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  try {
+    cachedClient = createClient(url, secretKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+  } catch (err) {
+    console.error('Invalid Supabase configuration; falling back to local store:', err);
+    cachedClient = null;
+  }
   return cachedClient;
 }
 
 export async function checkSupabaseSchemaReady(): Promise<boolean> {
   const client = getSupabaseAdminClient();
   if (!client) return false;
-  const { error } = await client.from('ishangi_categories').select('id').limit(1);
-  return !error;
+  try {
+    const { error } = await client.from('ishangi_categories').select('id').limit(1);
+    return !error;
+  } catch {
+    return false;
+  }
 }
 
 export async function readStoreFromSupabase(fallbackInitial: StoreData): Promise<StoreData | null> {
   const client = getSupabaseAdminClient();
   if (!client) return null;
 
-  const probe = await client.from('ishangi_categories').select('id').limit(1);
+  let probe;
+  try {
+    probe = await client.from('ishangi_categories').select('id').limit(1);
+  } catch {
+    return null;
+  }
   if (probe.error) {
     return null;
   }

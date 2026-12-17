@@ -6,9 +6,10 @@
   "scripts": {
     "dev": "tsx server.ts",
     "build": "vite build",
+    "build:vercel": "vite build && esbuild src/server/vercel-entry.ts --bundle --platform=node --target=node20 --format=esm --packages=external --define:process.env.VERCEL='\"1\"' --outfile=api/index.mjs",
     "start": "node server.ts",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
+    "clean": "rm -rf dist server.js api/index.mjs",
     "lint": "tsc --noEmit"
   },
   "dependencies": {

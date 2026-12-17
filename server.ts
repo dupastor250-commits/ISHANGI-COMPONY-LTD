@@ -2,6 +2,7 @@ import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import {
   hashPassword,
@@ -14,6 +15,8 @@ import {
 } from './src/server/auth.ts';
 import { calculateOrderPricing } from './src/server/pricing.ts';
 import {
+  BUNDLED_UPLOADS_DIR,
+  BUNDLED_VIDEO_UPLOADS_DIR,
   getStorageStatus,
   readStore,
   syncToSupabaseNow,
@@ -68,7 +71,7 @@ const ADMIN_PANEL_ROLES: AdminRole[] = [
 ];
 
 const PORT = Number(process.env.PORT || 3000);
-const isProduction = process.env.NODE_ENV === 'production';
+const isProduction = process.env.NODE_ENV === 'production' || Boolean(process.env.K_SERVICE);
 
 // Simple sliding-window in-memory rate limiter
 const rateBuckets = new Map<string, number[]>();
@@ -168,7 +171,28 @@ function escapeCsvCell(value: unknown): string {
   return str;
 }
 
-async function startServer() {
+async function resolveSafeUploadFile(
+  filename: string,
+  primaryDir: string,
+  fallbackDir: string
+): Promise<string | null> {
+  const dirs = primaryDir === fallbackDir ? [primaryDir] : [primaryDir, fallbackDir];
+  for (const dir of dirs) {
+    const resolved = path.resolve(dir, filename);
+    if (!resolved.startsWith(dir + path.sep)) {
+      return null;
+    }
+    try {
+      await fs.access(resolved);
+      return resolved;
+    } catch {
+      // try next directory
+    }
+  }
+  return null;
+}
+
+export function createApiApp(): express.Express {
   const app = express();
   app.set('trust proxy', 1);
 
@@ -187,16 +211,11 @@ async function startServer() {
     if (!rawName || rawName.includes('..')) {
       return res.status(400).send('Invalid filename');
     }
-    const resolved = path.resolve(UPLOADS_DIR, rawName);
-    if (!resolved.startsWith(UPLOADS_DIR + path.sep)) {
-      return res.status(403).send('Forbidden');
+    const resolved = await resolveSafeUploadFile(rawName, UPLOADS_DIR, BUNDLED_UPLOADS_DIR);
+    if (!resolved) {
+      return res.status(404).send('Not found');
     }
-    try {
-      await fs.access(resolved);
-      res.sendFile(resolved);
-    } catch {
-      res.status(404).send('Not found');
-    }
+    res.sendFile(resolved);
   });
 
   // Serve uploaded videos safely
@@ -205,16 +224,11 @@ async function startServer() {
     if (!rawName || rawName.includes('..')) {
       return res.status(400).send('Invalid filename');
     }
-    const resolved = path.resolve(VIDEO_UPLOADS_DIR, rawName);
-    if (!resolved.startsWith(VIDEO_UPLOADS_DIR + path.sep)) {
-      return res.status(403).send('Forbidden');
+    const resolved = await resolveSafeUploadFile(rawName, VIDEO_UPLOADS_DIR, BUNDLED_VIDEO_UPLOADS_DIR);
+    if (!resolved) {
+      return res.status(404).send('Not found');
     }
-    try {
-      await fs.access(resolved);
-      res.sendFile(resolved);
-    } catch {
-      res.status(404).send('Not found');
-    }
+    res.sendFile(resolved);
   });
 
   // SEO: Dynamic robots.txt and sitemap.xml
@@ -3620,6 +3634,16 @@ async function startServer() {
     res.status(400).json({ error: 'Unknown export type.' });
   });
 
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  return app;
+}
+
+async function startServer() {
+  const app = createApiApp();
+
   // =========================================================================
   // SINGLE INTEGRATED APPLICATION SERVING
   // One unified website application covering ISHANGI COMPANY LTD (/)
@@ -3669,7 +3693,13 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Server startup failed:', err);
-  process.exit(1);
-});
+if (!process.env.VERCEL) {
+  const currentFile = fileURLToPath(import.meta.url);
+  const entryFile = process.argv[1] ? path.resolve(process.argv[1]) : '';
+  if (entryFile === currentFile) {
+    startServer().catch((err) => {
+      console.error('Server startup failed:', err);
+      process.exit(1);
+    });
+  }
+}
