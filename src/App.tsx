@@ -40,6 +40,7 @@ import type {
   TrainingTrackKey,
 } from './types.ts';
 import { api, getAuthToken, type BootstrapPayload, type PublicProduct } from './lib/api.ts';
+import { DEFAULT_BOOTSTRAP_PAYLOAD } from './lib/defaultBootstrap.ts';
 import { getGroupWebsiteHref } from './lib/siteUrls.ts';
 import {
   buildWhatsAppUrl,
@@ -67,6 +68,7 @@ import { PromotionsSection } from './components/PromotionsSection.tsx';
 import { TrainingAndCertificatesSection } from './components/TrainingAndCertificatesSection.tsx';
 import { AccountModal } from './components/AccountModal.tsx';
 import { AdminDashboard } from './components/AdminDashboard.tsx';
+import { ServerUnavailableNotice } from './components/ServerUnavailableNotice.tsx';
 import { AnimatedStat, RevealSection } from './components/MotionPrimitives.tsx';
 import GroupApp, {
   GROUP_SECTION_PATHS,
@@ -148,7 +150,8 @@ function parseAppRoute(
 }
 
 export default function App() {
-  const [data, setData] = useState<BootstrapPayload | null>(null);
+  const [data, setData] = useState<BootstrapPayload>(DEFAULT_BOOTSTRAP_PAYLOAD);
+  const [hasLiveData, setHasLiveData] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
@@ -231,15 +234,17 @@ export default function App() {
   const t = TRANSLATIONS[language];
 
   const loadBootstrap = async () => {
+    setLoading(true);
     try {
       const payload = await api.getBootstrap('company');
       setData(payload);
+      setHasLiveData(true);
       if (!selectedBranchId && payload.branches[0]) {
         setSelectedBranchId(payload.branches[0].id);
       }
       setLoadError('');
     } catch (err: any) {
-      setLoadError(err.message || 'Unable to load storefront.');
+      setLoadError(err?.message || 'Unable to connect to server');
     } finally {
       setLoading(false);
     }
@@ -479,38 +484,7 @@ export default function App() {
     );
   }
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#f8fafc] px-6 gap-5">
-        <BrandMark size={64} />
-        <div className="space-y-1.5 text-center">
-          <p className="font-display text-lg font-bold text-[#002F56]">ISHANGI COMPANY LTD</p>
-          <p className="text-xs text-[#475569] font-medium">{t.slogan}</p>
-        </div>
-        <div className="w-48 h-1 rounded-full bg-slate-200 overflow-hidden">
-          <div className="w-1/2 h-full bg-[#002F56] rounded-full animate-pulse" />
-        </div>
-      </div>
-    );
-  }
-
-  if (loadError || !data) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#f8fafc] p-6 text-center space-y-4">
-        <BrandMark size={56} />
-        <h1 className="text-xl font-semibold text-[#002F56]">{t.unableToConnect}</h1>
-        <p className="text-sm text-[#475569] max-w-md">{localizeError(loadError, language)}</p>
-        <button
-          type="button"
-          onClick={loadBootstrap}
-          className="px-6 py-2.5 rounded-full bg-[#002F56] text-white text-xs font-semibold hover:bg-[#00447B] transition-colors"
-        >
-          {t.retryLabel}
-        </button>
-      </div>
-    );
-  }
-
+  const serverUnavailable = Boolean(loadError) && !hasLiveData;
   const { siteContent, categories, products, discountRules, testimonials, doctors, videos, news } = data;
   // Strictly show genuine, non-demo customer stories when published
   const writtenTestimonials = testimonials.filter((item) => item.type !== 'video' && !item.isDemoEntry);
@@ -664,6 +638,10 @@ export default function App() {
         <p className="text-sm sm:text-base text-[#475569] mt-1 max-w-2xl line-clamp-2">{t.locationsSubtitle}</p>
       </div>
 
+      {serverUnavailable && data.branches.length === 0 ? (
+        <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
+      ) : (
+        <>
       {/* Filters */}
       <div className="bg-white border border-slate-200 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 shadow-xs">
         <div className="relative">
@@ -789,6 +767,8 @@ export default function App() {
           />
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 
@@ -1282,90 +1262,135 @@ export default function App() {
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
               {renderVirtualCareModule(true)}
               <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-8 shadow-xs">
-                <DoctorsSection doctors={doctors} language={language} currency={currency} />
+                {serverUnavailable && doctors.length === 0 ? (
+                  <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
+                ) : (
+                  <DoctorsSection doctors={doctors} language={language} currency={currency} />
+                )}
               </div>
             </section>
           </div>
         )}
 
         {view === 'catalog' && (
-          <CatalogSection
-            products={products}
-            categories={categories}
-            whatsappNumber={siteContent.whatsapp}
-            language={language}
-            currency={currency}
-            selectedCategoryId={selectedCategoryId}
-            onSelectCategoryId={setSelectedCategoryId}
-            comparedIds={comparedIds}
-            onToggleCompare={toggleCompare}
-            recentlyViewedIds={recentlyViewedIds}
-            onOpenDetail={openProductDetail}
-            onAddToCart={(prod) => addToCart(prod, 1)}
-          />
+          serverUnavailable && products.length === 0 ? (
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
+              <div className="space-y-1.5">
+                <div className="eyebrow inline-flex items-center gap-3 text-[#a16207]">
+                  <span aria-hidden="true" className="h-px w-8 bg-[#eda100]" />
+                  <span>{t.navPharmacy}</span>
+                </div>
+                <h1 className="text-3xl sm:text-4xl font-semibold text-[#002F56]">{t.featuredTitle}</h1>
+                <p className="text-sm sm:text-base text-[#475569]">{t.featuredSubtitle}</p>
+              </div>
+              <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
+            </section>
+          ) : (
+            <CatalogSection
+              products={products}
+              categories={categories}
+              whatsappNumber={siteContent.whatsapp}
+              language={language}
+              currency={currency}
+              selectedCategoryId={selectedCategoryId}
+              onSelectCategoryId={setSelectedCategoryId}
+              comparedIds={comparedIds}
+              onToggleCompare={toggleCompare}
+              recentlyViewedIds={recentlyViewedIds}
+              onOpenDetail={openProductDetail}
+              onAddToCart={(prod) => addToCart(prod, 1)}
+            />
+          )
         )}
 
-        {view === 'product' && activeProduct && (
-          <ProductDetailView
-            product={activeProduct}
-            allProducts={products}
-            categories={categories}
-            branches={data.branches}
-            doctors={doctors}
-            inventory={data.inventory}
-            discountRules={discountRules}
-            whatsappNumber={siteContent.whatsapp}
-            language={language}
-            currency={currency}
-            customerType={customerType}
-            onChangeCustomerType={setCustomerType}
-            onBack={() => navigateSection('catalog')}
-            onSelectProduct={openProductDetail}
-            onAddToOrder={(prod, qty) => addToCart(prod, qty)}
-            onOrderCreated={() => {
-              loadBootstrap();
-            }}
-            onInquireProduct={(prod) => {
-              setInquiryProductId(prod.id);
-              navigateSection('contact');
-            }}
-          />
+        {view === 'product' && (
+          activeProduct ? (
+            <ProductDetailView
+              product={activeProduct}
+              allProducts={products}
+              categories={categories}
+              branches={data.branches}
+              doctors={doctors}
+              inventory={data.inventory}
+              discountRules={discountRules}
+              whatsappNumber={siteContent.whatsapp}
+              language={language}
+              currency={currency}
+              customerType={customerType}
+              onChangeCustomerType={setCustomerType}
+              onBack={() => navigateSection('catalog')}
+              onSelectProduct={openProductDetail}
+              onAddToOrder={(prod, qty) => addToCart(prod, qty)}
+              onOrderCreated={() => {
+                loadBootstrap();
+              }}
+              onInquireProduct={(prod) => {
+                setInquiryProductId(prod.id);
+                navigateSection('contact');
+              }}
+            />
+          ) : (
+            <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
+              <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
+            </section>
+          )
         )}
 
         {view === 'promotions' && (
           <div className="bg-[#f8fafc]">
-            <PromotionsSection
-              promotions={data.promotions}
-              products={products}
-              language={language}
-              onSelectProduct={openProductDetail}
-              onBookDoctor={() => navigateSection('doctors')}
-            />
+            {serverUnavailable && data.promotions.length === 0 ? (
+              <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
+                <h1 className="text-3xl sm:text-4xl font-semibold text-[#002F56]">{t.promotionsTitle}</h1>
+                <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
+              </section>
+            ) : (
+              <PromotionsSection
+                promotions={data.promotions}
+                products={products}
+                language={language}
+                onSelectProduct={openProductDetail}
+                onBookDoctor={() => navigateSection('doctors')}
+              />
+            )}
           </div>
         )}
 
         {view === 'training' && (
-          <TrainingAndCertificatesSection
-            mode="training"
-            trainingPrograms={data.trainingPrograms}
-            trainingSchedules={data.trainingSchedules}
-            feeRwf={siteContent.trainingRegistrationFeeRwf || 30000}
-            language={language}
-            initialTrack={selectedTrainingTrack}
-            onNavigateTab={(tab) => navigateSection(tab)}
-          />
+          <>
+            {serverUnavailable && data.trainingPrograms.length === 0 && (
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+                <ServerUnavailableNotice compact language={language} onRetry={loadBootstrap} retrying={loading} />
+              </div>
+            )}
+            <TrainingAndCertificatesSection
+              mode="training"
+              trainingPrograms={data.trainingPrograms}
+              trainingSchedules={data.trainingSchedules}
+              feeRwf={siteContent.trainingRegistrationFeeRwf || 30000}
+              language={language}
+              initialTrack={selectedTrainingTrack}
+              onNavigateTab={(tab) => navigateSection(tab)}
+            />
+          </>
         )}
 
         {view === 'certificates' && (
-          <TrainingAndCertificatesSection
-            mode="certificates"
-            trainingPrograms={data.trainingPrograms}
-            trainingSchedules={data.trainingSchedules}
-            feeRwf={siteContent.trainingRegistrationFeeRwf || 30000}
-            language={language}
-            initialTrack={selectedTrainingTrack}
-            onNavigateTab={(tab) => navigateSection(tab)}
-          />
+          <>
+            {serverUnavailable && (
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+                <ServerUnavailableNotice compact language={language} onRetry={loadBootstrap} retrying={loading} />
+              </div>
+            )}
+            <TrainingAndCertificatesSection
+              mode="certificates"
+              trainingPrograms={data.trainingPrograms}
+              trainingSchedules={data.trainingSchedules}
+              feeRwf={siteContent.trainingRegistrationFeeRwf || 30000}
+              language={language}
+              initialTrack={selectedTrainingTrack}
+              onNavigateTab={(tab) => navigateSection(tab)}
+            />
+          </>
         )}
 
         {view === 'doctors' && (
@@ -1387,12 +1412,19 @@ export default function App() {
                 <span>{t.navVirtualCare}</span>
               </button>
             </div>
-            <DoctorsSection doctors={doctors} language={language} currency={currency} />
+            {serverUnavailable && doctors.length === 0 ? (
+              <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
+            ) : (
+              <DoctorsSection doctors={doctors} language={language} currency={currency} />
+            )}
           </section>
         )}
 
         {view === 'wholesale' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+            {serverUnavailable && products.length === 0 && (
+              <ServerUnavailableNotice compact language={language} onRetry={loadBootstrap} retrying={loading} />
+            )}
             <WholesaleSection
               products={products}
               discountRules={discountRules}
@@ -1416,7 +1448,11 @@ export default function App() {
 
         {view === 'news' && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
-            <NewsVideosSection videos={videos} news={news} language={language} />
+            {serverUnavailable && news.length === 0 && videos.length === 0 ? (
+              <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
+            ) : (
+              <NewsVideosSection videos={videos} news={news} language={language} />
+            )}
             {siteContent.faqs.length > 0 && (
               <div className="space-y-4 pt-6 border-t border-slate-200">
                 <h2 className="text-2xl sm:text-3xl font-semibold text-[#002F56]">{t.faqTitle}</h2>
@@ -1736,7 +1772,7 @@ export default function App() {
                   ].map((stat, idx) => (
                     <div key={idx} className="bg-white p-5 text-center space-y-1">
                       <div className="font-display text-3xl sm:text-4xl font-semibold text-[#002F56] tabular-nums">
-                        <AnimatedStat target={stat.target} suffix={stat.suffix} />
+                        {serverUnavailable ? '—' : <AnimatedStat target={stat.target} suffix={stat.suffix} />}
                       </div>
                       <p className="text-xs font-medium text-[#475569]">{stat.label}</p>
                     </div>
@@ -1938,92 +1974,111 @@ export default function App() {
                   </button>
                 </div>
 
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center gap-5 border-b border-slate-200 pb-2">
-                    <button
-                      type="button"
-                      onClick={() => setHomeShowcaseTab('popular')}
-                      className={`pb-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-                        homeShowcaseTab === 'popular'
-                          ? 'border-[#002F56] text-[#002F56]'
-                          : 'border-transparent text-[#64748b] hover:text-[#002F56]'
-                      }`}
-                    >
-                      {t.showcaseTabPopular}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setHomeShowcaseTab('formulas')}
-                      className={`pb-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-                        homeShowcaseTab === 'formulas'
-                          ? 'border-[#002F56] text-[#002F56]'
-                          : 'border-transparent text-[#64748b] hover:text-[#002F56]'
-                      }`}
-                    >
-                      {t.showcaseTabNew} ({documentedFormulasCount})
-                    </button>
-                  </div>
-
-                  <div className="shelf-scroll flex items-center gap-2 overflow-x-auto pb-1">
-                    <button
-                      type="button"
-                      onClick={() => setHomeCategoryId('')}
-                      className={`px-4 py-1.5 rounded-full text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        homeCategoryId === ''
-                          ? 'bg-[#002F56] text-white border-[#002F56]'
-                          : 'bg-white text-[#475569] border-slate-200 hover:border-[#002F56] hover:text-[#002F56]'
-                      }`}
-                    >
-                      {t.allCategories} ({featuredProducts.length})
-                    </button>
-                    {categories.map((cat) => {
-                      const count = featuredProducts.filter((p) => p.categoryId === cat.id).length;
-                      return (
+                {serverUnavailable && products.length === 0 ? (
+                  <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
+                ) : (
+                  <>
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center gap-5 border-b border-slate-200 pb-2">
                         <button
-                          key={cat.id}
                           type="button"
-                          onClick={() => setHomeCategoryId(cat.id)}
+                          onClick={() => setHomeShowcaseTab('popular')}
+                          className={`pb-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                            homeShowcaseTab === 'popular'
+                              ? 'border-[#002F56] text-[#002F56]'
+                              : 'border-transparent text-[#64748b] hover:text-[#002F56]'
+                          }`}
+                        >
+                          {t.showcaseTabPopular}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setHomeShowcaseTab('formulas')}
+                          className={`pb-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                            homeShowcaseTab === 'formulas'
+                              ? 'border-[#002F56] text-[#002F56]'
+                              : 'border-transparent text-[#64748b] hover:text-[#002F56]'
+                          }`}
+                        >
+                          {t.showcaseTabNew} ({documentedFormulasCount})
+                        </button>
+                      </div>
+
+                      <div className="shelf-scroll flex items-center gap-2 overflow-x-auto pb-1">
+                        <button
+                          type="button"
+                          onClick={() => setHomeCategoryId('')}
                           className={`px-4 py-1.5 rounded-full text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                            homeCategoryId === cat.id
+                            homeCategoryId === ''
                               ? 'bg-[#002F56] text-white border-[#002F56]'
                               : 'bg-white text-[#475569] border-slate-200 hover:border-[#002F56] hover:text-[#002F56]'
                           }`}
                         >
-                          {getStrictText(cat.name, language, true)} ({count})
+                          {t.allCategories} ({featuredProducts.length})
                         </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                        {categories.map((cat) => {
+                          const count = featuredProducts.filter((p) => p.categoryId === cat.id).length;
+                          return (
+                            <button
+                              key={cat.id}
+                              type="button"
+                              onClick={() => setHomeCategoryId(cat.id)}
+                              className={`px-4 py-1.5 rounded-full text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                                homeCategoryId === cat.id
+                                  ? 'bg-[#002F56] text-white border-[#002F56]'
+                                  : 'bg-white text-[#475569] border-slate-200 hover:border-[#002F56] hover:text-[#002F56]'
+                              }`}
+                            >
+                              {getStrictText(cat.name, language, true)} ({count})
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {homeShowcaseProducts.slice(0, 6).map((prod) => (
-                    <ProductCard
-                      key={prod.id}
-                      product={prod}
-                      category={categories.find((c) => c.id === prod.categoryId)}
-                      language={language}
-                      currency={currency}
-                      isCompared={comparedIds.includes(prod.id)}
-                      onToggleCompare={toggleCompare}
-                      onOpenDetail={openProductDetail}
-                      onAddToCart={(p) => addToCart(p, 1)}
-                    />
-                  ))}
-                </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                      {homeShowcaseProducts.slice(0, 6).map((prod) => (
+                        <ProductCard
+                          key={prod.id}
+                          product={prod}
+                          category={categories.find((c) => c.id === prod.categoryId)}
+                          language={language}
+                          currency={currency}
+                          isCompared={comparedIds.includes(prod.id)}
+                          onToggleCompare={toggleCompare}
+                          onOpenDetail={openProductDetail}
+                          onAddToCart={(p) => addToCart(p, 1)}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
               </RevealSection>
             </section>
 
             {/* SECTION 5: MEDICAL SPECIALISTS */}
             <section id="doctors" className="bg-[#f1f5f9] py-10 sm:py-14 border-b border-slate-200">
               <RevealSection className="max-w-7xl mx-auto px-4 sm:px-6">
-                <DoctorsSection
-                  doctors={doctors}
-                  language={language}
-                  currency={currency}
-                  embedded
-                  onOpenFullDoctors={() => navigateSection('doctors')}
-                />
+                {serverUnavailable && doctors.length === 0 ? (
+                  <div className="space-y-4">
+                    <div className="space-y-1.5">
+                      <div className="eyebrow inline-flex items-center gap-3 text-[#a16207]">
+                        <span aria-hidden="true" className="h-px w-8 bg-[#eda100]" />
+                        <span>{t.navDoctors}</span>
+                      </div>
+                      <h2 className="text-3xl sm:text-4xl font-semibold text-[#002F56]">{t.doctorsTitle}</h2>
+                    </div>
+                    <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
+                  </div>
+                ) : (
+                  <DoctorsSection
+                    doctors={doctors}
+                    language={language}
+                    currency={currency}
+                    embedded
+                    onOpenFullDoctors={() => navigateSection('doctors')}
+                  />
+                )}
               </RevealSection>
             </section>
 

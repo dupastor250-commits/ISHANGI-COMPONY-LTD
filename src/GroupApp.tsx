@@ -24,6 +24,7 @@ import type {
   NewsPost,
 } from './types.ts';
 import { api, type BootstrapPayload } from './lib/api.ts';
+import { DEFAULT_BOOTSTRAP_PAYLOAD } from './lib/defaultBootstrap.ts';
 import { getCompanyAdminHref, getCompanyWebsiteHref } from './lib/siteUrls.ts';
 import {
   buildWhatsAppUrl,
@@ -34,6 +35,7 @@ import {
   TRANSLATIONS,
 } from './i18n.ts';
 import { BrandMark } from './components/BrandMark.tsx';
+import { ServerUnavailableNotice } from './components/ServerUnavailableNotice.tsx';
 
 export type GroupSectionKey =
   | 'home'
@@ -126,7 +128,8 @@ export default function GroupApp({
   language: controlledLanguage,
   onLanguageChange,
 }: GroupAppProps = {}) {
-  const [data, setData] = useState<BootstrapPayload | null>(null);
+  const [data, setData] = useState<BootstrapPayload>(DEFAULT_BOOTSTRAP_PAYLOAD);
+  const [hasLiveData, setHasLiveData] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
@@ -166,12 +169,14 @@ export default function GroupApp({
   const t = TRANSLATIONS[language];
 
   const loadGroupData = async () => {
+    setLoading(true);
     try {
       const payload = await api.getBootstrap('group');
       setData(payload);
+      setHasLiveData(true);
       setLoadError('');
     } catch (err: any) {
-      setLoadError(err?.message || 'Unable to connect to ISHANGI shared server.');
+      setLoadError(err?.message || 'Unable to connect to server');
     } finally {
       setLoading(false);
     }
@@ -335,44 +340,7 @@ export default function GroupApp({
     }
   };
 
-  if (loading) {
-    return (
-      <div className="ishangi-group-root min-h-screen flex flex-col items-center justify-center bg-[#002F56] text-white px-6 gap-4">
-        <BrandMark size={56} />
-        <h1 className="text-xl font-serif font-semibold tracking-tight">
-          ISHANGI <span className="text-[#fcd34d]">GROUP</span>
-        </h1>
-        <p className="text-xs text-slate-300">ISHANGI COMPANY LTD Subsidiary</p>
-      </div>
-    );
-  }
-
-  if (loadError || !data) {
-    return (
-      <div className="ishangi-group-root min-h-screen flex flex-col items-center justify-center bg-[#f8fafc] text-[#0f172a] p-6 text-center space-y-4">
-        <BrandMark size={52} />
-        <h1 className="text-2xl font-serif font-semibold text-[#002F56]">{t.unableToConnect}</h1>
-        <p className="text-sm text-[#475569] max-w-md">{localizeError(loadError, language)}</p>
-        <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={loadGroupData}
-            className="px-5 py-2.5 rounded-full bg-[#002F56] text-white text-xs font-semibold hover:bg-[#00447B] transition-colors"
-          >
-            {t.retryLabel}
-          </button>
-          <a
-            href="/"
-            onClick={(e) => handleCompanyNavClick(e, '/')}
-            className="px-5 py-2.5 rounded-full border border-slate-300 bg-white text-[#002F56] text-xs font-semibold hover:border-[#002F56] transition-colors"
-          >
-            ISHANGI COMPANY LTD
-          </a>
-        </div>
-      </div>
-    );
-  }
-
+  const serverUnavailable = Boolean(loadError) && !hasLiveData;
   const { siteContent, news, videos } = data;
   const companyWebsiteHref = getCompanyWebsiteHref(siteContent);
   const companyAdminHref = getCompanyAdminHref(siteContent);
@@ -430,6 +398,9 @@ export default function GroupApp({
   const renderActivitiesGrid = (sectionFilter: GroupActivityItem['section'], emptyCopy: string) => {
     const items = publishedActivities.filter((a) => a.section === sectionFilter);
     if (items.length === 0) {
+      if (serverUnavailable) {
+        return <ServerUnavailableNotice language={language} onRetry={loadGroupData} retrying={loading} />;
+      }
       return (
         <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-2 shadow-xs">
           <h3 className="text-lg font-semibold text-[#002F56]">
@@ -777,7 +748,9 @@ export default function GroupApp({
                       </div>
 
                       <div className="p-5 space-y-3">
-                        {hasTvStream || hasRadioStream ? (
+                        {serverUnavailable ? (
+                          <ServerUnavailableNotice compact language={language} onRetry={loadGroupData} retrying={loading} />
+                        ) : hasTvStream || hasRadioStream ? (
                           <div className="space-y-3">
                             <h2 className="text-lg font-semibold text-[#002F56]">Ishangi Radio &amp; TV Online</h2>
                             {hasRadioStream && !radioEmbed && (
@@ -979,11 +952,15 @@ export default function GroupApp({
                 </div>
 
                 {news.length === 0 ? (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-[#475569]">
-                    {language === 'rw'
-                      ? 'Amatangazo n’amakuru ya ISHANGI GROUP azagaragara hano namara gushyirwaho.'
-                      : 'Announcements and updates will appear here once published from the shared admin system.'}
-                  </div>
+                  serverUnavailable ? (
+                    <ServerUnavailableNotice language={language} onRetry={loadGroupData} retrying={loading} />
+                  ) : (
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-[#475569]">
+                      {language === 'rw'
+                        ? 'Amatangazo n’amakuru ya ISHANGI GROUP azagaragara hano namara gushyirwaho.'
+                        : 'Announcements and updates will appear here once published from the shared admin system.'}
+                    </div>
+                  )
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     {news.slice(0, 3).map((post) => (
@@ -1169,11 +1146,15 @@ export default function GroupApp({
                     : 'Recorded Shows & Video Library'}
               </h2>
               {publishedMedia.length === 0 && videos.length === 0 ? (
-                <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-[#475569]">
-                  {language === 'rw'
-                    ? 'Ibiganiro byafashwe, amakuru n’amashusho bizagaragara hano.'
-                    : 'Recorded programs, interviews, and media broadcasts will appear here once published.'}
-                </div>
+                serverUnavailable ? (
+                  <ServerUnavailableNotice language={language} onRetry={loadGroupData} retrying={loading} />
+                ) : (
+                  <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-[#475569]">
+                    {language === 'rw'
+                      ? 'Ibiganiro byafashwe, amakuru n’amashusho bizagaragara hano.'
+                      : 'Recorded programs, interviews, and media broadcasts will appear here once published.'}
+                  </div>
+                )
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {publishedMedia.map((item) => (
@@ -1471,11 +1452,15 @@ export default function GroupApp({
             </div>
 
             {filteredGallery.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-[#475569]">
-                {language === 'rw'
-                  ? 'Nta mafoto cyangwa amashusho arashyirwa muri iki cyiciro.'
-                  : 'No photos or videos have been published in this gallery category yet.'}
-              </div>
+              serverUnavailable ? (
+                <ServerUnavailableNotice language={language} onRetry={loadGroupData} retrying={loading} />
+              ) : (
+                <div className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-[#475569]">
+                  {language === 'rw'
+                    ? 'Nta mafoto cyangwa amashusho arashyirwa muri iki cyiciro.'
+                    : 'No photos or videos have been published in this gallery category yet.'}
+                </div>
+              )
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
                 {filteredGallery.map((item, idx) => (
@@ -1524,11 +1509,15 @@ export default function GroupApp({
             </div>
 
             {news.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-[#475569]">
-                {language === 'rw'
-                  ? 'Amakuru mashya ya ISHANGI GROUP azagaragara hano.'
-                  : 'News announcements for ISHANGI GROUP will appear here once published.'}
-              </div>
+              serverUnavailable ? (
+                <ServerUnavailableNotice language={language} onRetry={loadGroupData} retrying={loading} />
+              ) : (
+                <div className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-[#475569]">
+                  {language === 'rw'
+                    ? 'Amakuru mashya ya ISHANGI GROUP azagaragara hano.'
+                    : 'News announcements for ISHANGI GROUP will appear here once published.'}
+                </div>
+              )
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {news.map((post) => (

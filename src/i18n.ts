@@ -1221,6 +1221,22 @@ export function localizeError(rawMessage: string | undefined | null, language: L
 
   if (!msg) return generic[language];
 
+  if (
+    lower.includes('unable to connect') ||
+    lower.includes('connect to server') ||
+    lower.includes('connect to the server') ||
+    lower.includes('network') ||
+    lower.includes('failed to fetch') ||
+    lower.includes('unable to load') ||
+    lower.includes('request failed (404)') ||
+    lower.includes('request failed (5')
+  ) {
+    return {
+      rw: 'Ntibishobotse guhuza na seriveri. Ongera ugerageze.',
+      en: 'Unable to connect to server. Please try again.',
+      fr: 'Impossible de se connecter au serveur. Veuillez réessayer.',
+    }[language];
+  }
   if (lower.includes('not found') || lower.includes('404')) {
     return {
       rw: 'Amakuru ushakisha ntiyabonetse. Suzuma nimero washyizemo.',
@@ -1257,13 +1273,6 @@ export function localizeError(rawMessage: string | undefined | null, language: L
       rw: 'Uzuza amakuru yose akenewe mbere yo kohereza.',
       en: 'Please fill in all required fields before submitting.',
       fr: 'Veuillez remplir tous les champs obligatoires.',
-    }[language];
-  }
-  if (lower.includes('network') || lower.includes('failed to fetch') || lower.includes('unable to load')) {
-    return {
-      rw: 'Ntibishobotse guhuza na seriveri. Reba interineti yawe wongere ugerageze.',
-      en: 'Unable to connect to the server. Check your connection and retry.',
-      fr: 'Connexion au serveur impossible. Vérifiez votre réseau et réessayez.',
     }[language];
   }
   if (lower.includes('too large') || lower.includes('size')) {

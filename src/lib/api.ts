@@ -67,10 +67,23 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   if (inMemoryToken) {
     headers.set('Authorization', `Bearer ${inMemoryToken}`);
   }
-  const res = await fetch(url, { ...options, headers });
-  const data = await res.json().catch(() => ({}));
+  let res: Response;
+  try {
+    res = await fetch(url, { ...options, headers });
+  } catch {
+    throw new Error('Unable to connect to server');
+  }
+  const contentType = res.headers.get('content-type') || '';
+  const isJson = contentType.toLowerCase().includes('application/json');
+  const data = isJson ? await res.json().catch(() => null) : null;
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    if (data && typeof data === 'object' && typeof (data as any).error === 'string' && (data as any).error.trim()) {
+      throw new Error((data as any).error);
+    }
+    throw new Error('Unable to connect to server');
+  }
+  if (data === null) {
+    throw new Error('Unable to connect to server');
   }
   return data as T;
 }

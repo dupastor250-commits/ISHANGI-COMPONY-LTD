@@ -4380,7 +4380,7 @@ var ADMIN_PANEL_ROLES = [
   "Inventory Manager"
 ];
 var PORT = Number(process.env.PORT || 3e3);
-var isProduction = process.env.NODE_ENV === "production";
+var isProduction = process.env.NODE_ENV === "production" || Boolean(process.env.K_SERVICE);
 var rateBuckets = /* @__PURE__ */ new Map();
 function rateLimit(keyPrefix, windowMs, maxRequests) {
   return (req, res, next) => {
