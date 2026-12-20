@@ -213,72 +213,6 @@
   ],
   "products": [
     {
-      "id": "prod-ishangi-totolpest",
-      "slug": "totolpest",
-      "sku": "ISH-GW-018",
-      "name": {
-        "en": "Totolpest",
-        "fr": "Totolpest",
-        "rw": "Totolpest"
-      },
-      "categoryId": "cat-general-wellness",
-      "shortSummary": {
-        "en": "ISHANGI COMPANY LTD wellness product available at retail and wholesale prices.",
-        "fr": "Produit de bien-être ISHANGI COMPANY LTD disponible au détail et en gros.",
-        "rw": "Igicuruzwa cya ISHANGI COMPANY LTD kiboneka ku giciro gisanzwe n’icyo kurangura."
-      },
-      "description": {
-        "en": "Totolpest is an ISHANGI COMPANY LTD product offered at 5,000 RWF retail and 3,000 RWF wholesale. Contact our pharmacy team for usage instructions.",
-        "fr": "Totolpest est un produit ISHANGI COMPANY LTD proposé à 5 000 RWF au détail et 3 000 RWF en gros. Contactez notre équipe pour les conseils d’usage.",
-        "rw": "Totolpest ni igicuruzwa cya ISHANGI COMPANY LTD gitangwa ku giciro gisanzwe (5,000 RWF) n’icyo kurangura (3,000 RWF). Baza ikipe yacu y’isuku n’ubuzima uko gikoreshwa."
-      },
-      "medicalUse": {
-        "en": "Daily care and wellness support (ask our pharmacist).",
-        "fr": "Soin quotidien et bien-être (demandez conseil).",
-        "rw": "Ubuzima n’isuku ya buri munsi (baza umuhanga mu miti)."
-      },
-      "retailPriceRwf": 5000,
-      "wholesalePriceRwf": 3000,
-      "packaging": {
-        "en": "Standard pack",
-        "fr": "Emballage standard",
-        "rw": "Igifuniko gisanzwe"
-      },
-      "packageSize": "Standard",
-      "ingredients": {
-        "en": "",
-        "fr": "",
-        "rw": ""
-      },
-      "usageInfo": {
-        "en": "Follow usage instructions provided by ISHANGI COMPANY LTD.",
-        "fr": "Suivre les instructions fournies par ISHANGI COMPANY LTD.",
-        "rw": "Koresha ukurikije amabwiriza atangwa na ISHANGI COMPANY LTD."
-      },
-      "manufacturerInfo": "ISHANGI COMPANY LTD Rwanda",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "Official ISHANGI COMPANY LTD price list",
-      "warnings": {
-        "en": "Keep out of reach of children. Use only as directed.",
-        "fr": "Tenir hors de portée des enfants. Utiliser conformément aux conseils.",
-        "rw": "Bika kure y’abana. Koresha gusa uko wabigiriwemo inama."
-      },
-      "storageInstructions": {
-        "en": "Store in a cool, dry place.",
-        "fr": "Conserver dans un endroit frais et sec.",
-        "rw": "Bika ahantu hafutse kandi humutse."
-      },
-      "images": [],
-      "status": "published",
-      "featured": true,
-      "available": true,
-      "lowStockThreshold": 12,
-      "isDemoEntry": false,
-      "createdAt": "2026-12-19T17:52:33.532+00:00",
-      "updatedAt": "2026-12-19T17:52:33.532+00:00",
-      "requiresPrescription": false
-    },
-    {
       "id": "prod-ishangi-terimbere-mugabo",
       "slug": "terimbere-mugabo",
       "sku": "ISH-HW-019",
@@ -471,6 +405,72 @@
       "featured": true,
       "available": true,
       "lowStockThreshold": 10,
+      "isDemoEntry": false,
+      "createdAt": "2026-12-19T17:52:33.532+00:00",
+      "updatedAt": "2026-12-19T17:52:33.532+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-ishangi-totolpest",
+      "slug": "totolpest",
+      "sku": "ISH-GW-018",
+      "name": {
+        "en": "Totolpest",
+        "fr": "Totolpest",
+        "rw": "Totolpest"
+      },
+      "categoryId": "cat-general-wellness",
+      "shortSummary": {
+        "en": "ISHANGI COMPANY LTD wellness product available at retail and wholesale prices.",
+        "fr": "Produit de bien-être ISHANGI COMPANY LTD disponible au détail et en gros.",
+        "rw": "Igicuruzwa cya ISHANGI COMPANY LTD kiboneka ku giciro gisanzwe n’icyo kurangura."
+      },
+      "description": {
+        "en": "Totolpest is an ISHANGI COMPANY LTD product offered at 5,000 RWF retail and 3,000 RWF wholesale. Contact our pharmacy team for usage instructions.",
+        "fr": "Totolpest est un produit ISHANGI COMPANY LTD proposé à 5 000 RWF au détail et 3 000 RWF en gros. Contactez notre équipe pour les conseils d’usage.",
+        "rw": "Totolpest ni igicuruzwa cya ISHANGI COMPANY LTD gitangwa ku giciro gisanzwe (5,000 RWF) n’icyo kurangura (3,000 RWF). Baza ikipe yacu y’isuku n’ubuzima uko gikoreshwa."
+      },
+      "medicalUse": {
+        "en": "Daily care and wellness support (ask our pharmacist).",
+        "fr": "Soin quotidien et bien-être (demandez conseil).",
+        "rw": "Ubuzima n’isuku ya buri munsi (baza umuhanga mu miti)."
+      },
+      "retailPriceRwf": 5000,
+      "wholesalePriceRwf": 3000,
+      "packaging": {
+        "en": "Standard pack",
+        "fr": "Emballage standard",
+        "rw": "Igifuniko gisanzwe"
+      },
+      "packageSize": "Standard",
+      "ingredients": {
+        "en": "",
+        "fr": "",
+        "rw": ""
+      },
+      "usageInfo": {
+        "en": "Follow usage instructions provided by ISHANGI COMPANY LTD.",
+        "fr": "Suivre les instructions fournies par ISHANGI COMPANY LTD.",
+        "rw": "Koresha ukurikije amabwiriza atangwa na ISHANGI COMPANY LTD."
+      },
+      "manufacturerInfo": "ISHANGI COMPANY LTD Rwanda",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "Official ISHANGI COMPANY LTD price list",
+      "warnings": {
+        "en": "Keep out of reach of children. Use only as directed.",
+        "fr": "Tenir hors de portée des enfants. Utiliser conformément aux conseils.",
+        "rw": "Bika kure y’abana. Koresha gusa uko wabigiriwemo inama."
+      },
+      "storageInstructions": {
+        "en": "Store in a cool, dry place.",
+        "fr": "Conserver dans un endroit frais et sec.",
+        "rw": "Bika ahantu hafutse kandi humutse."
+      },
+      "images": [],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 12,
       "isDemoEntry": false,
       "createdAt": "2026-12-19T17:52:33.532+00:00",
       "updatedAt": "2026-12-19T17:52:33.532+00:00",
@@ -742,274 +742,6 @@
       "available": true,
       "lowStockThreshold": 10,
       "isDemoEntry": false,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": false
-    },
-    {
-      "id": "prod-demo-skin-cream",
-      "slug": "antiseptic-skin-care-cream",
-      "sku": "PHM-SK-024",
-      "name": {
-        "en": "Soothing Antiseptic Skin Care Cream",
-        "fr": "Crème Dermatologique Apaisante",
-        "rw": "Amavuta yo Kwita ku Ruhu (Aloe & Tea Tree)"
-      },
-      "categoryId": "cat-skin-care",
-      "shortSummary": {
-        "en": "100ml soothing dermatological skin care cream with Aloe Vera & Tea Tree for minor skin irritation (Sample price).",
-        "fr": "Tube de 100ml à l’Aloe Vera et Tea Tree pour apaiser et protéger les irritations cutanées (Tarif indicatif).",
-        "rw": "Amavuta ya 100ml arimo Aloe Vera na Tea Tree yoroshya uruhu rwakomeretse, rwishimagura cyangwa rwumagaye (Igiciro cy’icyitegererezo)."
-      },
-      "description": {
-        "en": "Protective 100ml dermatological antiseptic cream enriched with Aloe Vera and Tea Tree botanicals to soothe dry, chafed, or mildly irritated skin.",
-        "fr": "Crème dermatologique protectrice de 100ml enrichie en Aloe Vera et arbre à thé pour calmer les rougeurs et irritations légères.",
-        "rw": "Amavuta y’uruhu ya 100ml afasha komora no kurinda uruhu rwishimagura, urwavutseho ibishishi cyangwa rwakobokaguritse."
-      },
-      "medicalUse": {
-        "en": "Skin soothing, minor chafing relief, and protective dermal barrier.",
-        "fr": "Apaisement cutané, protection des petites irritations et hydratation.",
-        "rw": "Koroshya kwishimagura, udusebe tworoheje no kurinda uruhu."
-      },
-      "retailPriceRwf": 3500,
-      "wholesalePriceRwf": 2500,
-      "packaging": {
-        "en": "Sealed 100ml dermatological squeeze tube",
-        "fr": "Tube scellé de 100ml",
-        "rw": "Agacupa ka 100ml gafunze neza"
-      },
-      "packageSize": "100 ml",
-      "ingredients": {
-        "en": "Aloe Vera Extract, Tea Tree Oil, Zinc Oxide, gentle skin emollients.",
-        "fr": "Extrait d’Aloe Vera, huile essentielle d’arbre à thé, oxyde de zinc.",
-        "rw": "Aloe Vera, Tea Tree Oil, Zinc Oxide, Moisturizing Emollient Base."
-      },
-      "usageInfo": {
-        "en": "Apply a thin layer to clean, dry affected skin 2–3 times daily.",
-        "fr": "Appliquer en couche fine sur une peau propre et sèche 2 à 3 fois par jour.",
-        "rw": "Wisige ku ruhu rwasukuwe inshuro 2 cyangwa 3 ku munsi."
-      },
-      "manufacturerInfo": "ISHANGI Pharmacy Demo Catalog",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "OTC Skin Care · Sample Demonstration Pricing",
-      "warnings": {
-        "en": "External use only. Discontinue and consult a clinician if skin irritation persists.",
-        "fr": "Usage externe uniquement. Cesser l’usage et consulter un médecin si l’irritation persiste.",
-        "rw": "Koresha inyuma ku ruhu gusa. Hagarika niba hari ubwivumbure bukabije kandi ubaze muganga."
-      },
-      "storageInstructions": {
-        "en": "Store tightly closed below 25°C.",
-        "fr": "Conserver fermé en dessous de 25°C.",
-        "rw": "Bika munsi ya 25°C kure y’izuba."
-      },
-      "images": [],
-      "status": "published",
-      "featured": false,
-      "available": true,
-      "lowStockThreshold": 12,
-      "isDemoEntry": true,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": false
-    },
-    {
-      "id": "prod-ishangi-balanced-care",
-      "slug": "ishangi-balanced-care-formula",
-      "sku": "ISH-HS-006",
-      "name": {
-        "en": "Ishangi Product",
-        "fr": "Ishangi Product",
-        "rw": "Ishangi Product"
-      },
-      "categoryId": "cat-herbal-supplements",
-      "shortSummary": {
-        "en": "According to the product brochure (300ml Food Supplement), described for hormonal imbalance, reproductive and bladder/kidney waste support, back and fatigue relief, sleep comfort, ringing ears, joint discomfort, and stomach/pancreas wellness.",
-        "fr": "Selon la brochure (complément alimentaire 300ml), décrit pour l’équilibre hormonal, le confort reproductif, rénal et vésical, le dos, la fatigue, le sommeil, les articulations et l’estomac.",
-        "rw": "Uko bigaragara muri broshire (300ml), ni inyunganirimirire ivugwa ku misemburo ikora nabi, imyororokere, imyanda yo mu ruhago n’impyiko, umugongo, umunaniro, kubura ibitotsi, gususumira no kwibagirwa."
-      },
-      "description": {
-        "en": "Listed under the header \"ISHANGI PRODUCTS\" (300ml Food Supplement), this brochure page describes support for hormonal imbalance, reproductive health, bladder and kidney waste clearance, fatigue, sleep issues, ringing ears, joint discomfort, trembling, and stomach/pancreas wellness. Specific herb ingredients are not itemized on this page.",
-        "fr": "Présenté sous l’intitulé « ISHANGI PRODUCTS » (complément alimentaire 300ml), ce document décrit un soutien pour les déséquilibres hormonaux, les reins et la vessie, la fatigue, le sommeil, les articulations et la sphère digestive. Les ingrédients précis ne figurent pas sur la page.",
-        "rw": "Broshire ya ISHANGI PRODUCTS (\"Ibimera n’Umwami w’imbaraga uhindura ubuzima bwawe\", 300ml) ivuga ko iyi nyunganirimirire ifasha ku misemburo ikora nabi, ibibazo by’imyororokere, gukura imyanda mu ruhago no mu mpyiko, umunaniro, kubura ibitotsi, gusamira mu matwi, guhekenwa ingingo, gususumira, igifu n’urwagashya. Ibimera bigize uyu muti ntibigaragara mu nyandiko ya paji."
-      },
-      "medicalUse": {
-        "en": "Hormonal, kidney/bladder, joint, fatigue, and digestive support (per brochure).",
-        "fr": "Équilibre hormonal, reins/vessie, articulations, fatigue et digestion (selon brochure).",
-        "rw": "Imisemburo, impyiko, uruhago, umugongo, ingingo, umunaniro n’igifu (uko bigaragara muri broshire)."
-      },
-      "retailPriceRwf": 9500,
-      "wholesalePriceRwf": 7000,
-      "packaging": {
-        "en": "300ml",
-        "fr": "300ml",
-        "rw": "Icupa rya 300ml"
-      },
-      "packageSize": "300ml",
-      "ingredients": {
-        "en": "",
-        "fr": "",
-        "rw": ""
-      },
-      "usageInfo": {
-        "en": "Adults: 3-3-3 = 9 spoons daily. Ages 7–15: per doctor guidance. Use at the dose given by your doctor and remember to drink water.",
-        "fr": "Adultes : 3-3-3 = 9 cuillères par jour. 7–15 ans : selon avis médical. Respecter la dose recommandée et boire de l’eau.",
-        "rw": "Umukuru: ibiyiko 3-3-3=9 ku munsi. Imyaka 7–15: birebwa na muganga. Koresha ku rugero wahawe na muganga wibuke kunywa amazi."
-      },
-      "manufacturerInfo": "ISHANGI COMPANY LTD — Ruhango office",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 2 — Title Unclear)",
-      "warnings": {
-        "en": "Advises avoiding alcohol, tobacco, heavy fats, fermented milk, industrial sugars, toxic foods, and minimizing eggs for 3 weeks.",
-        "fr": "Pendant 3 semaines : éviter alcool, tabac, graisses lourdes, lait fermenté, sucres industriels et réduire les œufs.",
-        "rw": "Mu gihe cy’ibyumweru 3, kwirinda inzoga, itabi, ibinure, ikivuguto, amasukari yo mu nganda, ibiryo bitera ubumara no kugabanya amagi."
-      },
-      "storageInstructions": {
-        "en": "Store in a cool, dry place out of reach of children.",
-        "fr": "Conserver dans un endroit frais et sec, hors de portée des enfants.",
-        "rw": "Bika ahantu hafutse kandi humutse, kure y’izuba."
-      },
-      "images": [
-        "/assets/pdf-products/page-02.png"
-      ],
-      "status": "published",
-      "featured": true,
-      "available": true,
-      "lowStockThreshold": 12,
-      "isDemoEntry": false,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": false
-    },
-    {
-      "id": "prod-ishangi-rudahusha",
-      "slug": "rudahusha-from-ishangi",
-      "sku": "ISH-TH-013",
-      "name": {
-        "en": "Mudahusha",
-        "fr": "Mudahusha",
-        "rw": "Mudahusha"
-      },
-      "categoryId": "cat-traditional-herbal",
-      "shortSummary": {
-        "en": "According to the brochure (200gl / 300ml Food Supplement), described for calming heavy mental tension/stress, gastrointestinal support, cardiovascular protection, and immune vitality. Advises avoiding milk, sugar, alcohol, and tobacco.",
-        "fr": "Selon la brochure (200gl / 300ml), complément décrit pour apaiser le stress et les tensions mentales, soutenir le tube digestif, le système cardiovasculaire et l’immunité. Éviter lait, sucre, alcool et tabac.",
-        "rw": "Uko bigaragara muri broshire (200gl / 300ml), ni inyunganirimirire ivugwa ku gukiza amagaburano n’umunaniro w’ubwonko, kugabanya ibyago by’umunaniro w’imihangayiko, igifu n’amara, kurinda umutima n’ubudahangarwa."
-      },
-      "description": {
-        "en": "RUDAHUSHA from ISHANGI COMPANY LTD RWANDA (200gl / 300ml Food Supplement) is described in the brochure for heavy mental worry/stress relief, gastrointestinal wellness, cardiovascular protection, and immune vitality while advising avoidance of milk, sugar, alcohol, and tobacco. Specific ingredients are not itemized in the PDF.",
-        "fr": "RUDAHUSHA from ISHANGI COMPANY LTD RWANDA (200gl / 300ml) est décrit dans la brochure pour l’apaisement du stress nerveux, le soutien gastro-intestinal, la protection cardiovasculaire et la vitalité immunitaire, en évitant lait, sucre, alcool et tabac. Ingrédients non listés dans le PDF.",
-        "rw": "RUDAHUSHA from ISHANGI COMPANY LTD RWANDA (200gl / 300ml) ivugwa muri broshire ku bantu bagira amagaburano, amategano n’indwara zifata ubwonko, kugabanya umunaniro, gufasha igifu n’amara, kurinda umutima n’ubudahangarwa. Ibimera biyigize ntibigaragara mu nyandiko ya paji."
-      },
-      "medicalUse": {
-        "en": "Stress calm, neurological, gastrointestinal, cardiovascular, and immune support (per brochure).",
-        "fr": "Gestion du stress, sphère digestive, cardiovasculaire et immunité (selon brochure).",
-        "rw": "Ubwonko, umunaniro, igifu n’amara, umutima n’ubudahangarwa (uko bigaragara muri broshire)."
-      },
-      "retailPriceRwf": 8500,
-      "wholesalePriceRwf": 6000,
-      "packaging": {
-        "en": "200gl / 300ml",
-        "fr": "200gl / 300ml",
-        "rw": "200gl / 300ml"
-      },
-      "packageSize": "200gl / 300ml",
-      "ingredients": {
-        "en": "",
-        "fr": "",
-        "rw": ""
-      },
-      "usageInfo": {
-        "en": "Powder: 1 small spoon in warm porridge twice daily, or light inhalation. Liquid: 4-4-4=12 spoons daily.",
-        "fr": "Poudre : 1 petite cuillère dans de la bouillie 2 fois/jour ou légère inhalation. Liquide : 4-4-4=12 cuillères/jour.",
-        "rw": "Uw’ifu: akayiko gato mu kirahuri cy’igikoma inshuro 2 ku munsi, cyangwa guhumekerera gacye. Amazi: ibiyiko 4-4-4=12 ku munsi."
-      },
-      "manufacturerInfo": "ISHANGI COMPANY LTD RWANDA",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 12)",
-      "warnings": {
-        "en": "AVOID: Milk, sugar, alcohol, and tobacco (Kwirinda: Amata, isukali, inzoga, itabi).",
-        "fr": "À ÉVITER : Lait, sucre, alcool et tabac.",
-        "rw": "KWIRINDA: Amata, isukali, inzoga, itabi."
-      },
-      "storageInstructions": {
-        "en": "Store in a cool, dry place out of reach of children.",
-        "fr": "Conserver dans un endroit frais et sec, hors de portée des enfants.",
-        "rw": "Bika ahantu hafutse kandi humutse, kure y’izuba."
-      },
-      "images": [
-        "/assets/pdf-products/page-12.png"
-      ],
-      "status": "published",
-      "featured": true,
-      "available": true,
-      "lowStockThreshold": 12,
-      "isDemoEntry": false,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": false
-    },
-    {
-      "id": "prod-demo-hand-sanitizer",
-      "slug": "hand-sanitizer-500ml",
-      "sku": "PHM-PC-022",
-      "name": {
-        "en": "Hand Sanitizer",
-        "fr": "Gel Hydroalcoolique (Hand Sanitizer)",
-        "rw": "Hand Sanitizer"
-      },
-      "categoryId": "cat-personal-care",
-      "shortSummary": {
-        "en": "500ml 75% alcohol clinical hand sanitizer pump gel with gentle skin moisture protection (Sample price).",
-        "fr": "Flacon pompe 500ml de gel hydroalcoolique à 75% éliminant 99,9% des germes (Tarif indicatif).",
-        "rw": "Umuti w’amazi afatanye wa 500ml wo gusukura intoki wica mikorobe ku kigero cya 99.9% (Igiciro cy’icyitegererezo)."
-      },
-      "description": {
-        "en": "Fast-drying 75% alcohol clinical hand hygiene gel in a 500ml dispenser pump for home, clinic, and office desks.",
-        "fr": "Gel antiseptique pour les mains à 75% d’alcool en flacon pompe 500ml, séchage rapide sans rinçage.",
-        "rw": "Hand Sanitizer (500ml) irinda intoki mikorobe nta mazi akenewe kandi ntishishimure uruhu."
-      },
-      "medicalUse": {
-        "en": "Instant hand antisepsis and cross-contamination prevention.",
-        "fr": "Désinfection instantanée des mains sans eau.",
-        "rw": "Isuku y’intoki no kwirinda indwara zandurira mu ntoki."
-      },
-      "retailPriceRwf": 3000,
-      "wholesalePriceRwf": 2200,
-      "packaging": {
-        "en": "500ml dispenser pump bottle",
-        "fr": "Flacon pompe de 500ml",
-        "rw": "Icupa rya pompe ya 500ml"
-      },
-      "packageSize": "500 ml",
-      "ingredients": {
-        "en": "Ethyl Alcohol 75% v/v, Glycerin moisturizers, soothing botanical extract.",
-        "fr": "Alcool éthylique 75%, glycérine hydratante, extrait botanique apaisant.",
-        "rw": "Alcohol 75%, Aloe Vera Extract, Glycerin, Purified Water."
-      },
-      "usageInfo": {
-        "en": "Pump a small amount into dry palms and rub thoroughly across hands and fingers for 20 seconds until dry.",
-        "fr": "Déposer une noisette dans la paume et frotter les mains pendant 20 secondes jusqu’au séchage.",
-        "rw": "Shyira agatonyanga mu biganza uvugute intoki zose amasegonda 20 kugeza zumutse."
-      },
-      "manufacturerInfo": "ISHANGI Pharmacy Demo Catalog",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "OTC Personal Care · Sample Demonstration Pricing",
-      "warnings": {
-        "en": "External use only. Flammable liquid. Keep out of eyes and away from open flames.",
-        "fr": "Usage externe uniquement. Liquide inflammable. Éviter tout contact avec les yeux.",
-        "rw": "IKORESHWA INYUMA GUSA. Birashobora kwaka umuriro. Irinde mu maso."
-      },
-      "storageInstructions": {
-        "en": "Store in a cool ventilated place away from flames.",
-        "fr": "Conserver dans un endroit frais et ventilé.",
-        "rw": "Bika ahantu hafutse kure y’umuriro n’abana bato."
-      },
-      "images": [],
-      "status": "published",
-      "featured": false,
-      "available": true,
-      "lowStockThreshold": 15,
-      "isDemoEntry": true,
       "createdAt": "2026-11-24T14:28:59.775+00:00",
       "updatedAt": "2026-11-24T14:28:59.775+00:00",
       "requiresPrescription": false
@@ -2084,6 +1816,274 @@
       "available": true,
       "lowStockThreshold": 15,
       "isDemoEntry": false,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-demo-skin-cream",
+      "slug": "antiseptic-skin-care-cream",
+      "sku": "PHM-SK-024",
+      "name": {
+        "en": "Soothing Antiseptic Skin Care Cream",
+        "fr": "Crème Dermatologique Apaisante",
+        "rw": "Amavuta yo Kwita ku Ruhu (Aloe & Tea Tree)"
+      },
+      "categoryId": "cat-skin-care",
+      "shortSummary": {
+        "en": "100ml soothing dermatological skin care cream with Aloe Vera & Tea Tree for minor skin irritation (Sample price).",
+        "fr": "Tube de 100ml à l’Aloe Vera et Tea Tree pour apaiser et protéger les irritations cutanées (Tarif indicatif).",
+        "rw": "Amavuta ya 100ml arimo Aloe Vera na Tea Tree yoroshya uruhu rwakomeretse, rwishimagura cyangwa rwumagaye (Igiciro cy’icyitegererezo)."
+      },
+      "description": {
+        "en": "Protective 100ml dermatological antiseptic cream enriched with Aloe Vera and Tea Tree botanicals to soothe dry, chafed, or mildly irritated skin.",
+        "fr": "Crème dermatologique protectrice de 100ml enrichie en Aloe Vera et arbre à thé pour calmer les rougeurs et irritations légères.",
+        "rw": "Amavuta y’uruhu ya 100ml afasha komora no kurinda uruhu rwishimagura, urwavutseho ibishishi cyangwa rwakobokaguritse."
+      },
+      "medicalUse": {
+        "en": "Skin soothing, minor chafing relief, and protective dermal barrier.",
+        "fr": "Apaisement cutané, protection des petites irritations et hydratation.",
+        "rw": "Koroshya kwishimagura, udusebe tworoheje no kurinda uruhu."
+      },
+      "retailPriceRwf": 3500,
+      "wholesalePriceRwf": 2500,
+      "packaging": {
+        "en": "Sealed 100ml dermatological squeeze tube",
+        "fr": "Tube scellé de 100ml",
+        "rw": "Agacupa ka 100ml gafunze neza"
+      },
+      "packageSize": "100 ml",
+      "ingredients": {
+        "en": "Aloe Vera Extract, Tea Tree Oil, Zinc Oxide, gentle skin emollients.",
+        "fr": "Extrait d’Aloe Vera, huile essentielle d’arbre à thé, oxyde de zinc.",
+        "rw": "Aloe Vera, Tea Tree Oil, Zinc Oxide, Moisturizing Emollient Base."
+      },
+      "usageInfo": {
+        "en": "Apply a thin layer to clean, dry affected skin 2–3 times daily.",
+        "fr": "Appliquer en couche fine sur une peau propre et sèche 2 à 3 fois par jour.",
+        "rw": "Wisige ku ruhu rwasukuwe inshuro 2 cyangwa 3 ku munsi."
+      },
+      "manufacturerInfo": "ISHANGI Pharmacy Demo Catalog",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "OTC Skin Care · Sample Demonstration Pricing",
+      "warnings": {
+        "en": "External use only. Discontinue and consult a clinician if skin irritation persists.",
+        "fr": "Usage externe uniquement. Cesser l’usage et consulter un médecin si l’irritation persiste.",
+        "rw": "Koresha inyuma ku ruhu gusa. Hagarika niba hari ubwivumbure bukabije kandi ubaze muganga."
+      },
+      "storageInstructions": {
+        "en": "Store tightly closed below 25°C.",
+        "fr": "Conserver fermé en dessous de 25°C.",
+        "rw": "Bika munsi ya 25°C kure y’izuba."
+      },
+      "images": [],
+      "status": "published",
+      "featured": false,
+      "available": true,
+      "lowStockThreshold": 12,
+      "isDemoEntry": true,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-ishangi-balanced-care",
+      "slug": "ishangi-balanced-care-formula",
+      "sku": "ISH-HS-006",
+      "name": {
+        "en": "Ishangi Product",
+        "fr": "Ishangi Product",
+        "rw": "Ishangi Product"
+      },
+      "categoryId": "cat-herbal-supplements",
+      "shortSummary": {
+        "en": "According to the product brochure (300ml Food Supplement), described for hormonal imbalance, reproductive and bladder/kidney waste support, back and fatigue relief, sleep comfort, ringing ears, joint discomfort, and stomach/pancreas wellness.",
+        "fr": "Selon la brochure (complément alimentaire 300ml), décrit pour l’équilibre hormonal, le confort reproductif, rénal et vésical, le dos, la fatigue, le sommeil, les articulations et l’estomac.",
+        "rw": "Uko bigaragara muri broshire (300ml), ni inyunganirimirire ivugwa ku misemburo ikora nabi, imyororokere, imyanda yo mu ruhago n’impyiko, umugongo, umunaniro, kubura ibitotsi, gususumira no kwibagirwa."
+      },
+      "description": {
+        "en": "Listed under the header \"ISHANGI PRODUCTS\" (300ml Food Supplement), this brochure page describes support for hormonal imbalance, reproductive health, bladder and kidney waste clearance, fatigue, sleep issues, ringing ears, joint discomfort, trembling, and stomach/pancreas wellness. Specific herb ingredients are not itemized on this page.",
+        "fr": "Présenté sous l’intitulé « ISHANGI PRODUCTS » (complément alimentaire 300ml), ce document décrit un soutien pour les déséquilibres hormonaux, les reins et la vessie, la fatigue, le sommeil, les articulations et la sphère digestive. Les ingrédients précis ne figurent pas sur la page.",
+        "rw": "Broshire ya ISHANGI PRODUCTS (\"Ibimera n’Umwami w’imbaraga uhindura ubuzima bwawe\", 300ml) ivuga ko iyi nyunganirimirire ifasha ku misemburo ikora nabi, ibibazo by’imyororokere, gukura imyanda mu ruhago no mu mpyiko, umunaniro, kubura ibitotsi, gusamira mu matwi, guhekenwa ingingo, gususumira, igifu n’urwagashya. Ibimera bigize uyu muti ntibigaragara mu nyandiko ya paji."
+      },
+      "medicalUse": {
+        "en": "Hormonal, kidney/bladder, joint, fatigue, and digestive support (per brochure).",
+        "fr": "Équilibre hormonal, reins/vessie, articulations, fatigue et digestion (selon brochure).",
+        "rw": "Imisemburo, impyiko, uruhago, umugongo, ingingo, umunaniro n’igifu (uko bigaragara muri broshire)."
+      },
+      "retailPriceRwf": 9500,
+      "wholesalePriceRwf": 7000,
+      "packaging": {
+        "en": "300ml",
+        "fr": "300ml",
+        "rw": "Icupa rya 300ml"
+      },
+      "packageSize": "300ml",
+      "ingredients": {
+        "en": "",
+        "fr": "",
+        "rw": ""
+      },
+      "usageInfo": {
+        "en": "Adults: 3-3-3 = 9 spoons daily. Ages 7–15: per doctor guidance. Use at the dose given by your doctor and remember to drink water.",
+        "fr": "Adultes : 3-3-3 = 9 cuillères par jour. 7–15 ans : selon avis médical. Respecter la dose recommandée et boire de l’eau.",
+        "rw": "Umukuru: ibiyiko 3-3-3=9 ku munsi. Imyaka 7–15: birebwa na muganga. Koresha ku rugero wahawe na muganga wibuke kunywa amazi."
+      },
+      "manufacturerInfo": "ISHANGI COMPANY LTD — Ruhango office",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 2 — Title Unclear)",
+      "warnings": {
+        "en": "Advises avoiding alcohol, tobacco, heavy fats, fermented milk, industrial sugars, toxic foods, and minimizing eggs for 3 weeks.",
+        "fr": "Pendant 3 semaines : éviter alcool, tabac, graisses lourdes, lait fermenté, sucres industriels et réduire les œufs.",
+        "rw": "Mu gihe cy’ibyumweru 3, kwirinda inzoga, itabi, ibinure, ikivuguto, amasukari yo mu nganda, ibiryo bitera ubumara no kugabanya amagi."
+      },
+      "storageInstructions": {
+        "en": "Store in a cool, dry place out of reach of children.",
+        "fr": "Conserver dans un endroit frais et sec, hors de portée des enfants.",
+        "rw": "Bika ahantu hafutse kandi humutse, kure y’izuba."
+      },
+      "images": [
+        "/assets/pdf-products/page-02.png"
+      ],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 12,
+      "isDemoEntry": false,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-ishangi-rudahusha",
+      "slug": "rudahusha-from-ishangi",
+      "sku": "ISH-TH-013",
+      "name": {
+        "en": "Mudahusha",
+        "fr": "Mudahusha",
+        "rw": "Mudahusha"
+      },
+      "categoryId": "cat-traditional-herbal",
+      "shortSummary": {
+        "en": "According to the brochure (200gl / 300ml Food Supplement), described for calming heavy mental tension/stress, gastrointestinal support, cardiovascular protection, and immune vitality. Advises avoiding milk, sugar, alcohol, and tobacco.",
+        "fr": "Selon la brochure (200gl / 300ml), complément décrit pour apaiser le stress et les tensions mentales, soutenir le tube digestif, le système cardiovasculaire et l’immunité. Éviter lait, sucre, alcool et tabac.",
+        "rw": "Uko bigaragara muri broshire (200gl / 300ml), ni inyunganirimirire ivugwa ku gukiza amagaburano n’umunaniro w’ubwonko, kugabanya ibyago by’umunaniro w’imihangayiko, igifu n’amara, kurinda umutima n’ubudahangarwa."
+      },
+      "description": {
+        "en": "RUDAHUSHA from ISHANGI COMPANY LTD RWANDA (200gl / 300ml Food Supplement) is described in the brochure for heavy mental worry/stress relief, gastrointestinal wellness, cardiovascular protection, and immune vitality while advising avoidance of milk, sugar, alcohol, and tobacco. Specific ingredients are not itemized in the PDF.",
+        "fr": "RUDAHUSHA from ISHANGI COMPANY LTD RWANDA (200gl / 300ml) est décrit dans la brochure pour l’apaisement du stress nerveux, le soutien gastro-intestinal, la protection cardiovasculaire et la vitalité immunitaire, en évitant lait, sucre, alcool et tabac. Ingrédients non listés dans le PDF.",
+        "rw": "RUDAHUSHA from ISHANGI COMPANY LTD RWANDA (200gl / 300ml) ivugwa muri broshire ku bantu bagira amagaburano, amategano n’indwara zifata ubwonko, kugabanya umunaniro, gufasha igifu n’amara, kurinda umutima n’ubudahangarwa. Ibimera biyigize ntibigaragara mu nyandiko ya paji."
+      },
+      "medicalUse": {
+        "en": "Stress calm, neurological, gastrointestinal, cardiovascular, and immune support (per brochure).",
+        "fr": "Gestion du stress, sphère digestive, cardiovasculaire et immunité (selon brochure).",
+        "rw": "Ubwonko, umunaniro, igifu n’amara, umutima n’ubudahangarwa (uko bigaragara muri broshire)."
+      },
+      "retailPriceRwf": 8500,
+      "wholesalePriceRwf": 6000,
+      "packaging": {
+        "en": "200gl / 300ml",
+        "fr": "200gl / 300ml",
+        "rw": "200gl / 300ml"
+      },
+      "packageSize": "200gl / 300ml",
+      "ingredients": {
+        "en": "",
+        "fr": "",
+        "rw": ""
+      },
+      "usageInfo": {
+        "en": "Powder: 1 small spoon in warm porridge twice daily, or light inhalation. Liquid: 4-4-4=12 spoons daily.",
+        "fr": "Poudre : 1 petite cuillère dans de la bouillie 2 fois/jour ou légère inhalation. Liquide : 4-4-4=12 cuillères/jour.",
+        "rw": "Uw’ifu: akayiko gato mu kirahuri cy’igikoma inshuro 2 ku munsi, cyangwa guhumekerera gacye. Amazi: ibiyiko 4-4-4=12 ku munsi."
+      },
+      "manufacturerInfo": "ISHANGI COMPANY LTD RWANDA",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 12)",
+      "warnings": {
+        "en": "AVOID: Milk, sugar, alcohol, and tobacco (Kwirinda: Amata, isukali, inzoga, itabi).",
+        "fr": "À ÉVITER : Lait, sucre, alcool et tabac.",
+        "rw": "KWIRINDA: Amata, isukali, inzoga, itabi."
+      },
+      "storageInstructions": {
+        "en": "Store in a cool, dry place out of reach of children.",
+        "fr": "Conserver dans un endroit frais et sec, hors de portée des enfants.",
+        "rw": "Bika ahantu hafutse kandi humutse, kure y’izuba."
+      },
+      "images": [
+        "/assets/pdf-products/page-12.png"
+      ],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 12,
+      "isDemoEntry": false,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-demo-hand-sanitizer",
+      "slug": "hand-sanitizer-500ml",
+      "sku": "PHM-PC-022",
+      "name": {
+        "en": "Hand Sanitizer",
+        "fr": "Gel Hydroalcoolique (Hand Sanitizer)",
+        "rw": "Hand Sanitizer"
+      },
+      "categoryId": "cat-personal-care",
+      "shortSummary": {
+        "en": "500ml 75% alcohol clinical hand sanitizer pump gel with gentle skin moisture protection (Sample price).",
+        "fr": "Flacon pompe 500ml de gel hydroalcoolique à 75% éliminant 99,9% des germes (Tarif indicatif).",
+        "rw": "Umuti w’amazi afatanye wa 500ml wo gusukura intoki wica mikorobe ku kigero cya 99.9% (Igiciro cy’icyitegererezo)."
+      },
+      "description": {
+        "en": "Fast-drying 75% alcohol clinical hand hygiene gel in a 500ml dispenser pump for home, clinic, and office desks.",
+        "fr": "Gel antiseptique pour les mains à 75% d’alcool en flacon pompe 500ml, séchage rapide sans rinçage.",
+        "rw": "Hand Sanitizer (500ml) irinda intoki mikorobe nta mazi akenewe kandi ntishishimure uruhu."
+      },
+      "medicalUse": {
+        "en": "Instant hand antisepsis and cross-contamination prevention.",
+        "fr": "Désinfection instantanée des mains sans eau.",
+        "rw": "Isuku y’intoki no kwirinda indwara zandurira mu ntoki."
+      },
+      "retailPriceRwf": 3000,
+      "wholesalePriceRwf": 2200,
+      "packaging": {
+        "en": "500ml dispenser pump bottle",
+        "fr": "Flacon pompe de 500ml",
+        "rw": "Icupa rya pompe ya 500ml"
+      },
+      "packageSize": "500 ml",
+      "ingredients": {
+        "en": "Ethyl Alcohol 75% v/v, Glycerin moisturizers, soothing botanical extract.",
+        "fr": "Alcool éthylique 75%, glycérine hydratante, extrait botanique apaisant.",
+        "rw": "Alcohol 75%, Aloe Vera Extract, Glycerin, Purified Water."
+      },
+      "usageInfo": {
+        "en": "Pump a small amount into dry palms and rub thoroughly across hands and fingers for 20 seconds until dry.",
+        "fr": "Déposer une noisette dans la paume et frotter les mains pendant 20 secondes jusqu’au séchage.",
+        "rw": "Shyira agatonyanga mu biganza uvugute intoki zose amasegonda 20 kugeza zumutse."
+      },
+      "manufacturerInfo": "ISHANGI Pharmacy Demo Catalog",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "OTC Personal Care · Sample Demonstration Pricing",
+      "warnings": {
+        "en": "External use only. Flammable liquid. Keep out of eyes and away from open flames.",
+        "fr": "Usage externe uniquement. Liquide inflammable. Éviter tout contact avec les yeux.",
+        "rw": "IKORESHWA INYUMA GUSA. Birashobora kwaka umuriro. Irinde mu maso."
+      },
+      "storageInstructions": {
+        "en": "Store in a cool ventilated place away from flames.",
+        "fr": "Conserver dans un endroit frais et ventilé.",
+        "rw": "Bika ahantu hafutse kure y’umuriro n’abana bato."
+      },
+      "images": [],
+      "status": "published",
+      "featured": false,
+      "available": true,
+      "lowStockThreshold": 15,
+      "isDemoEntry": true,
       "createdAt": "2026-11-24T14:28:59.775+00:00",
       "updatedAt": "2026-11-24T14:28:59.775+00:00",
       "requiresPrescription": false

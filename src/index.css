@@ -3,6 +3,8 @@
 
 @layer base {
   :root {
+    color-scheme: light;
+    color-scheme: only light;
     --font-display: 'Fraunces', Georgia, serif;
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
@@ -14,7 +16,7 @@
     --ishangi-border: #e2e8f0;
     --ishangi-gold: #eda100;
     --ishangi-champagne: #fcd34d;
-    --ishangi-white: #0f172a;
+    --ishangi-white: #ffffff;
     --ishangi-grey: #475569;
 
     --navy-950: #001631;
@@ -44,16 +46,22 @@
   }
 
   html {
+    color-scheme: light;
+    color-scheme: only light;
     scroll-behavior: smooth;
     scroll-padding-top: 88px;
     font-family: var(--font-sans);
     background-color: #f8fafc;
     color: #0f172a;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   body {
+    color-scheme: light;
+    color-scheme: only light;
     margin: 0;
     background-color: #f8fafc;
     color: #0f172a;
@@ -463,6 +471,12 @@
   body {
     background: #ffffff !important;
     color: #000000 !important;
+  }
+}
+
+@media (max-width: 1024px) {
+  [data-reveal="true"] {
+    opacity: 1 !important;
   }
 }
 

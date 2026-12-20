@@ -499,7 +499,7 @@ export default function GroupApp({
   return (
     <div className="ishangi-group-root min-h-screen flex flex-col bg-[#f8fafc] text-[#0f172a]">
       {/* TIER 1: TOP INSTITUTIONAL UTILITY BAR */}
-      <div className="bg-[#001631] text-slate-300 border-b border-white/10 text-xs">
+      <div className="bg-[#001631] text-white border-b border-white/20 text-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4 truncate">
             <a
@@ -509,8 +509,8 @@ export default function GroupApp({
               <Phone className="w-3 h-3 text-[#eda100]" />
               <span>{siteContent.phone}</span>
             </a>
-            <span className="hidden md:inline text-white/20">|</span>
-            <span className="hidden md:inline truncate text-slate-300">{t.locationLabelShort}</span>
+            <span className="hidden md:inline text-white/30">|</span>
+            <span className="hidden md:inline truncate text-slate-100">{t.locationLabelShort}</span>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
@@ -523,14 +523,14 @@ export default function GroupApp({
               <span>ISHANGI COMPANY LTD</span>
             </a>
 
-            <div className="inline-flex items-center rounded-md bg-[#002244] border border-white/15 p-0.5 text-[11px] font-semibold">
+            <div className="inline-flex items-center rounded-md bg-[#002244] border border-white/25 p-0.5 text-[11px] font-semibold">
               {(['rw', 'en', 'fr'] as Language[]).map((lang) => (
                 <button
                   key={lang}
                   type="button"
                   onClick={() => setLanguage(lang)}
                   className={`px-2 py-0.5 rounded uppercase transition-colors ${
-                    language === lang ? 'bg-[#eda100] text-[#001631]' : 'text-slate-300 hover:text-white'
+                    language === lang ? 'bg-[#eda100] text-[#001631]' : 'text-slate-100 hover:text-white'
                   }`}
                 >
                   {lang}
@@ -541,10 +541,10 @@ export default function GroupApp({
         </div>
       </div>
 
-      {/* TIER 2: STICKY FLOATING FROSTED GLASS NAVIGATION BAR */}
-      <header className="sticky top-0 z-30 bg-[#f8fafc]/85 backdrop-blur-md pt-3 pb-2">
+      {/* TIER 2: SOLID HIGH-CONTRAST STICKY NAVIGATION BAR */}
+      <header className="sticky top-0 z-30 bg-[#f8fafc] border-b border-slate-200/80 pt-3 pb-2">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-2xl bg-white/95 backdrop-blur-xl shadow-[0_8px_32px_-16px_rgba(0,47,86,0.18)] border border-slate-200 px-4 sm:px-5 h-16 flex items-center gap-4">
+          <div className="rounded-2xl bg-white shadow-[0_8px_32px_-16px_rgba(0,47,86,0.18)] border border-slate-200 px-4 sm:px-5 h-16 flex items-center gap-4">
             <button
               type="button"
               onClick={() => navigateTo('home')}
@@ -695,11 +695,11 @@ export default function GroupApp({
                       )}
                     </h1>
 
-                    <p className="text-base text-slate-200 max-w-2xl leading-relaxed line-clamp-2">
+                    <p className="text-base text-slate-100 max-w-2xl leading-relaxed line-clamp-2">
                       {getStrictText(siteContent.groupIntro, language)}
                     </p>
 
-                    <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-xs sm:text-sm text-slate-100">
+                    <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-xs sm:text-sm text-white">
                       {PAGE_SUMMARIES[language].groupHome.bullets.map((item, idx) => (
                         <li key={idx} className="flex items-start gap-2">
                           <CheckCircle2 className="w-4 h-4 text-[#fcd34d] shrink-0 mt-0.5" />
@@ -726,7 +726,7 @@ export default function GroupApp({
                       <button
                         type="button"
                         onClick={() => navigateTo('outreach')}
-                        className="px-6 py-3 rounded-full border border-white/35 bg-white/10 text-white text-sm font-semibold hover:bg-white/20 transition-colors cursor-pointer"
+                        className="px-6 py-3 rounded-full border border-white/60 bg-[#0a3860] text-white text-sm font-semibold hover:bg-[#0d4778] transition-colors cursor-pointer"
                       >
                         {navLabels.outreach}
                       </button>
@@ -1046,7 +1046,7 @@ export default function GroupApp({
                     Parent Organization
                   </div>
                   <h2 className="text-xl font-semibold text-white">ISHANGI COMPANY LTD</h2>
-                  <p className="text-sm text-slate-200">
+                  <p className="text-sm text-slate-100">
                     {siteContent.directorName} · {getStrictText(siteContent.directorRole, language, true)}
                   </p>
                 </div>
@@ -1092,7 +1092,7 @@ export default function GroupApp({
                     <div className="text-center p-6 space-y-2">
                       <Tv className="w-10 h-10 text-[#fcd34d] mx-auto" />
                       <h2 className="text-xl font-semibold text-white">Ishangi TV Online</h2>
-                      <p className="text-sm text-slate-300 max-w-md mx-auto">
+                      <p className="text-sm text-slate-100 max-w-md mx-auto">
                         {language === 'rw'
                           ? 'Umuyobozi w’itangazamakuru nashyiramo aderesi ya TV, amashusho azagaragara hano ako kanya.'
                           : 'Add a live TV stream URL in the shared Admin Media Desk to broadcast here.'}
@@ -1721,38 +1721,38 @@ export default function GroupApp({
       </main>
 
       {/* #002F56 INSTITUTIONAL FOOTER */}
-      <footer className="bg-[#002F56] text-slate-300 border-t border-white/15 pt-10 pb-8 px-4 sm:px-6 text-sm">
+      <footer className="bg-[#002F56] text-slate-100 border-t border-white/25 pt-10 pb-8 px-4 sm:px-6 text-sm">
         <div className="max-w-7xl mx-auto space-y-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pb-6 border-b border-white/15">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pb-6 border-b border-white/25">
             <a
               href={`tel:${siteContent.phone.replace(/\s+/g, '')}`}
               className="flex items-center gap-3.5 group"
             >
-              <div className="w-10 h-10 rounded-full border border-[#fcd34d]/40 flex items-center justify-center text-[#fcd34d] shrink-0 group-hover:bg-[#eda100] group-hover:text-[#001631] transition-colors">
+              <div className="w-10 h-10 rounded-full border border-[#fcd34d]/60 flex items-center justify-center text-[#fcd34d] shrink-0 group-hover:bg-[#eda100] group-hover:text-[#001631] transition-colors">
                 <Phone className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-[11px] uppercase tracking-wider text-slate-300">{t.callUs}</div>
+                <div className="text-[11px] uppercase tracking-wider text-slate-100">{t.callUs}</div>
                 <div className="font-mono-num font-semibold text-white">{siteContent.phone}</div>
               </div>
             </a>
 
             <a href={`mailto:${siteContent.email}`} className="flex items-center gap-3.5 group">
-              <div className="w-10 h-10 rounded-full border border-[#fcd34d]/40 flex items-center justify-center text-[#fcd34d] shrink-0 group-hover:bg-[#eda100] group-hover:text-[#001631] transition-colors">
+              <div className="w-10 h-10 rounded-full border border-[#fcd34d]/60 flex items-center justify-center text-[#fcd34d] shrink-0 group-hover:bg-[#eda100] group-hover:text-[#001631] transition-colors">
                 <Mail className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-[11px] uppercase tracking-wider text-slate-300">Email</div>
+                <div className="text-[11px] uppercase tracking-wider text-slate-100">Email</div>
                 <div className="font-medium text-white truncate">{siteContent.email}</div>
               </div>
             </a>
 
             <div className="flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-full border border-[#fcd34d]/40 flex items-center justify-center text-[#fcd34d] shrink-0">
+              <div className="w-10 h-10 rounded-full border border-[#fcd34d]/60 flex items-center justify-center text-[#fcd34d] shrink-0">
                 <MapPin className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-[11px] uppercase tracking-wider text-slate-300">Location</div>
+                <div className="text-[11px] uppercase tracking-wider text-slate-100">Location</div>
                 <div className="font-medium text-white">{t.locationLabelShort}</div>
               </div>
             </div>
@@ -1766,7 +1766,7 @@ export default function GroupApp({
                   ISHANGI <small className="text-[#fcd34d] font-semibold">GROUP</small>
                 </span>
               </div>
-              <p className="text-xs text-slate-300 leading-relaxed line-clamp-3">
+              <p className="text-xs text-slate-100 leading-relaxed line-clamp-3">
                 {getStrictText(siteContent.groupIntro, language)}
               </p>
               <a
@@ -1783,7 +1783,7 @@ export default function GroupApp({
               <div className="font-semibold text-sm text-white mb-2">
                 {language === 'rw' ? 'Ibice by’Urubuga' : language === 'fr' ? 'Explorer' : 'Explore'}
               </div>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-slate-300">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-slate-100">
                 {(['radio', 'entertainment', 'sports', 'football', 'talent', 'films', 'outreach', 'gallery'] as GroupSectionKey[]).map(
                   (key) => (
                     <button
@@ -1799,7 +1799,7 @@ export default function GroupApp({
               </div>
             </div>
 
-            <div className="space-y-2 text-xs text-slate-300">
+            <div className="space-y-2 text-xs text-slate-100">
               <div className="font-semibold text-sm text-white mb-2">{navLabels.contact}</div>
               <div className="font-mono-num text-white">{siteContent.phone}</div>
               <div>{siteContent.email}</div>
@@ -1823,7 +1823,7 @@ export default function GroupApp({
             </div>
           </div>
 
-          <div className="pt-5 border-t border-white/15 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300">
+          <div className="pt-5 border-t border-white/25 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-100">
             <span>
               © {new Date().getFullYear()} ISHANGI GROUP · Subsidiary of ISHANGI COMPANY LTD.
             </span>

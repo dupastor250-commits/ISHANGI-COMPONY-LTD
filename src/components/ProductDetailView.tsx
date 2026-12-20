@@ -364,9 +364,9 @@ export function ProductDetailView({
             )}
 
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
-              <h4 className="text-sm font-semibold text-[#002F56] mb-3">
+              <h3 className="text-sm font-semibold text-[#002F56] mb-3">
                 {t.locationsTitle} — {t.inStock}
-              </h4>
+              </h3>
               <div className="divide-y divide-slate-200 text-sm">
                 {branchStockList.map(({ branch, quantity: qty }) => (
                   <div key={branch.id} className="py-2.5 flex items-center justify-between">
@@ -903,7 +903,7 @@ export function ProductDetailView({
             <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5 shadow-xs">
               {hasStrictText(product.medicalUse, language) && (
                 <div className="p-4 rounded-xl bg-[#F1F5F9] border border-slate-200 text-sm">
-                  <h4 className="font-semibold text-[#002F56] mb-1">{t.medicalUseLabel}</h4>
+                  <h3 className="font-semibold text-[#002F56] mb-1">{t.medicalUseLabel}</h3>
                   <p className="text-[#475569]">{getStrictText(product.medicalUse, language)}</p>
                 </div>
               )}
@@ -933,7 +933,7 @@ export function ProductDetailView({
               </div>
 
               <div className="border-t border-slate-200 pt-4 text-sm">
-                <h4 className="font-semibold text-[#002F56] mb-1">{t.ingredientsLabel}</h4>
+                <h3 className="font-semibold text-[#002F56] mb-1">{t.ingredientsLabel}</h3>
                 <p className="text-[#475569]">
                   {hasStrictText(product.ingredients, language)
                     ? getStrictText(product.ingredients, language)
@@ -942,7 +942,7 @@ export function ProductDetailView({
               </div>
 
               <div className="border-t border-slate-200 pt-4 text-sm">
-                <h4 className="font-semibold text-[#002F56] mb-1">{t.usageLabel}</h4>
+                <h3 className="font-semibold text-[#002F56] mb-1">{t.usageLabel}</h3>
                 <p className="text-[#475569]">{getStrictText(product.usageInfo, language)}</p>
               </div>
 
@@ -955,7 +955,7 @@ export function ProductDetailView({
               </div>
 
               <div className="border-t border-slate-200 pt-4 text-sm">
-                <h4 className="font-semibold text-[#002F56] mb-1">{t.registrationLabel}</h4>
+                <h3 className="font-semibold text-[#002F56] mb-1">{t.registrationLabel}</h3>
                 <p className="text-[#475569]">
                   {product.registrationInfo ||
                     (language === 'rw'

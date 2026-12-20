@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Calendar, PlayCircle, Search, X } from 'lucide-react';
 import type { Language, NewsPost, VideoItem } from '../types.ts';
 import {
@@ -7,6 +7,7 @@ import {
   localizeVideoCategory,
   TRANSLATIONS,
 } from '../i18n.ts';
+import { findNewsBySlugOrId, getNewsSlug } from '../lib/seoShared.ts';
 import { PAGE_SUMMARIES } from '../lib/pageSummaries.ts';
 import { PageSummaryBanner } from './PageSummaryBanner.tsx';
 
@@ -16,6 +17,9 @@ interface NewsVideosSectionProps {
   language: Language;
   embedded?: boolean;
   onOpenFullNews?: () => void;
+  activeNewsSlug?: string | null;
+  onOpenNewsSlug?: (slug: string) => void;
+  onCloseNewsSlug?: () => void;
 }
 
 const VIDEO_CATEGORY_KEYS = [
@@ -107,6 +111,9 @@ export function NewsVideosSection({
   language,
   embedded = false,
   onOpenFullNews,
+  activeNewsSlug,
+  onOpenNewsSlug,
+  onCloseNewsSlug,
 }: NewsVideosSectionProps) {
   const t = TRANSLATIONS[language];
   const copy = COPY[language];
@@ -115,6 +122,30 @@ export function NewsVideosSection({
   const [playingVideo, setPlayingVideo] = useState<VideoItem | null>(null);
   const [readingPost, setReadingPost] = useState<NewsPost | null>(null);
   const [failedThumbnails, setFailedThumbnails] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!activeNewsSlug) {
+      return;
+    }
+    const matched = findNewsBySlugOrId(news, activeNewsSlug);
+    if (matched) {
+      setReadingPost(matched);
+    }
+  }, [activeNewsSlug, news]);
+
+  const openPost = (post: NewsPost) => {
+    setReadingPost(post);
+    if (onOpenNewsSlug) {
+      onOpenNewsSlug(getNewsSlug(post));
+    }
+  };
+
+  const closePost = () => {
+    setReadingPost(null);
+    if (onCloseNewsSlug) {
+      onCloseNewsSlug();
+    }
+  };
 
   const filteredVideos = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -227,7 +258,7 @@ export function NewsVideosSection({
                           alt={title}
                           referrerPolicy="no-referrer"
                           onError={() => setFailedThumbnails((prev) => ({ ...prev, [vid.id]: true }))}
-                          className="w-full h-full object-cover opacity-90 group-hover:scale-[1.02] transition-transform duration-200"
+                          className="w-full h-full object-cover opacity-100 group-hover:scale-[1.02] transition-transform duration-200"
                         />
                         <div className="absolute inset-0 bg-[#001631]/40 flex items-center justify-center">
                           <PlayCircle className="w-12 h-12 text-[#EDA100] bg-[#001631]/90 rounded-full p-1" />
@@ -295,13 +326,18 @@ export function NewsVideosSection({
                     </div>
                     <h4 className="text-base font-semibold text-[#002F56] mb-2">{title}</h4>
                     <p className="text-sm text-[#475569] line-clamp-3 flex-1 mb-4">{summary}</p>
-                    <button
-                      type="button"
-                      onClick={() => setReadingPost(post)}
+                    <a
+                      href={`/news/${encodeURIComponent(getNewsSlug(post))}`}
+                      onClick={(e) => {
+                        if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                          e.preventDefault();
+                          openPost(post);
+                        }
+                      }}
                       className="text-xs font-semibold text-[#A16207] hover:text-[#00447B] self-start"
                     >
                       {copy.readMore}
-                    </button>
+                    </a>
                   </div>
                 </article>
               );
@@ -370,7 +406,7 @@ export function NewsVideosSection({
               </div>
               <button
                 type="button"
-                onClick={() => setReadingPost(null)}
+                onClick={closePost}
                 className="p-1.5 rounded-full hover:bg-[#F1F5F9] text-[#475569] hover:text-[#002F56]"
                 aria-label={t.closeLabel}
               >

@@ -10,11 +10,15 @@ export function RevealSection({
   delayMs?: number;
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return window.innerWidth < 1024;
+  });
 
   useEffect(() => {
+    if (visible) return;
     const node = ref.current;
-    if (!node || typeof IntersectionObserver === 'undefined') {
+    if (!node || typeof IntersectionObserver === 'undefined' || window.innerWidth < 1024) {
       setVisible(true);
       return;
     }
@@ -25,18 +29,26 @@ export function RevealSection({
           observer.disconnect();
         }
       },
-      { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
+      { threshold: 0, rootMargin: '0px' }
     );
     observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
+    const fallbackTimer = window.setTimeout(() => {
+      setVisible(true);
+      observer.disconnect();
+    }, 220);
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      observer.disconnect();
+    };
+  }, [visible]);
 
   return (
     <div
       ref={ref}
-      style={{ transitionDelay: `${delayMs}ms` }}
-      className={`transition-all duration-500 ease-out ${
-        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+      data-reveal="true"
+      style={{ transitionDelay: visible ? `${delayMs}ms` : '0ms' }}
+      className={`transition-transform duration-500 ease-out ${
+        visible ? 'opacity-100 translate-y-0' : 'opacity-100 translate-y-2'
       } ${className}`}
     >
       {children}

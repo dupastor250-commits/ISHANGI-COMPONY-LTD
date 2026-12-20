@@ -4652,6 +4652,350 @@ async function syncToSupabaseNow() {
   return { configured: true, schemaReady, synced };
 }
 
+// src/lib/seoShared.ts
+var DEFAULT_LOGO_PATH = "/assets/aistudio/ishangi-logo-transparent.png";
+function slugifySeo(input, maxLen = 72) {
+  return String(input || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, maxLen).replace(/-+$/g, "");
+}
+function getNewsSlug(post) {
+  const rawTitle = post.title?.rw || post.title?.en || post.title?.fr || "news";
+  const baseSlug = slugifySeo(rawTitle, 64) || "article";
+  const idToken = slugifySeo(post.id, 32);
+  if (!idToken) return baseSlug;
+  if (baseSlug.endsWith(idToken)) return baseSlug;
+  return `${baseSlug}-${idToken}`;
+}
+function pickLocalized(text, lang = "rw") {
+  if (!text) return "";
+  if (lang === "en") return (text.en || text.rw || text.fr || "").trim();
+  if (lang === "fr") return (text.fr || text.rw || text.en || "").trim();
+  return (text.rw || text.en || text.fr || "").trim();
+}
+function toAbsoluteUrl(baseUrl, maybeRelative) {
+  const cleanBase = baseUrl.replace(/\/+$/, "");
+  if (!maybeRelative || !maybeRelative.trim()) {
+    return `${cleanBase}${DEFAULT_LOGO_PATH}`;
+  }
+  const value = maybeRelative.trim();
+  if (/^https?:\/\//i.test(value)) return value;
+  return `${cleanBase}${value.startsWith("/") ? value : `/${value}`}`;
+}
+
+// src/server/seo.ts
+var KNOWN_STATIC_ROUTES = {
+  "/": {
+    title: "ISHANGI COMPANY LTD \u2014 Medicinal Plants & Herbal Products in Rwanda",
+    description: "ISHANGI COMPANY LTD Rwanda offers medicinal plants in Rwanda, herbal products, natural plant products, medical consultations, medicine shop, and ISHANGI NEWS from Ruhango.",
+    heading: "ISHANGI COMPANY LTD \u2014 Medicinal Plants & Herbal Products in Rwanda",
+    summary: "Trusted herbal and natural plant products, medicinal products, pharmacy distribution, doctor consultations, training, and ISHANGI NEWS serving Ruhango and all of Rwanda.",
+    changefreq: "daily",
+    priority: "1.0"
+  },
+  "/about": {
+    title: "About ISHANGI COMPANY LTD \u2014 Herbal Medicine & Healthcare in Rwanda",
+    description: "Learn about ISHANGI COMPANY LTD, our mission, leadership under Dr. Tugirimana Victor, and our natural plant products and healthcare distribution network in Rwanda.",
+    heading: "About ISHANGI COMPANY LTD",
+    summary: "Discover our mission, vision, values, and commitment to safe medicinal plants and herbal products in Rwanda.",
+    breadcrumb: "About Us",
+    changefreq: "monthly",
+    priority: "0.8"
+  },
+  "/pharmacy": {
+    title: "Medicine Shop & Herbal Products in Rwanda | ISHANGI COMPANY LTD",
+    description: "Browse medicinal products, herbal supplements, and natural plant products in Rwanda with transparent RWF prices, ICYO UVURA usage details, and direct ordering.",
+    heading: "Medicine Shop \u2014 Herbal & Medicinal Products in Rwanda",
+    summary: "Explore verified medicines, herbal formulas, and natural plant products available for retail and wholesale order from ISHANGI COMPANY LTD.",
+    breadcrumb: "Pharmacy & Medicine Shop",
+    changefreq: "daily",
+    priority: "0.9"
+  },
+  "/services": {
+    title: "Medical Services & Distribution | ISHANGI COMPANY LTD Rwanda",
+    description: "Explore medical consultations, herbal medicine guidance, pharmacy retail, and wholesale distribution of medicinal products across Rwanda.",
+    heading: "Healthcare & Distribution Services",
+    summary: "Consultations, medication guidance, herbal product supply, and wholesale pharmacy distribution across Rwanda.",
+    breadcrumb: "Services",
+    changefreq: "monthly",
+    priority: "0.7"
+  },
+  "/appointments": {
+    title: "Book Doctor Consultation | ISHANGI COMPANY LTD Rwanda",
+    description: "Schedule a consultation with ISHANGI COMPANY LTD doctors and herbal medicine specialists in Ruhango or online across Rwanda.",
+    heading: "Doctors & Appointments",
+    summary: "Connect with our doctors for guidance on medicinal products and natural plant remedies.",
+    breadcrumb: "Doctors & Appointments",
+    changefreq: "weekly",
+    priority: "0.8"
+  },
+  "/virtual-care": {
+    title: "Virtual Healthcare Guidance | ISHANGI COMPANY LTD Rwanda",
+    description: "Access remote consultations and medicine guidance from ISHANGI COMPANY LTD healthcare specialists anywhere in Rwanda.",
+    heading: "Virtual Care & Remote Guidance",
+    summary: "Speak with our specialists remotely about medicinal plants and herbal product usage.",
+    breadcrumb: "Virtual Care",
+    changefreq: "monthly",
+    priority: "0.7"
+  },
+  "/promotions": {
+    title: "Promotions & Offers | ISHANGI COMPANY LTD Rwanda",
+    description: "View current offers, seasonal promotions, and discounts on herbal products and natural plant medicines at ISHANGI COMPANY LTD.",
+    heading: "Promotions & Featured Offers",
+    summary: "Latest verified discounts and seasonal campaigns on ISHANGI medicinal products.",
+    breadcrumb: "Promotions",
+    changefreq: "weekly",
+    priority: "0.7"
+  },
+  "/products-training": {
+    title: "Herbal & Practical Skills Training | ISHANGI COMPANY LTD Rwanda",
+    description: "Register for hands-on training in soap making, mushroom cultivation, and natural juice production with ISHANGI COMPANY LTD in Rwanda.",
+    heading: "ISHANGI Products & Practical Training",
+    summary: "Hands-on workshops covering practical production skills with official completion certificates.",
+    breadcrumb: "Training",
+    changefreq: "weekly",
+    priority: "0.8"
+  },
+  "/certificates": {
+    title: "Verify Training Certificate | ISHANGI COMPANY LTD Rwanda",
+    description: "Verify official ISHANGI COMPANY LTD training certificates using a participant certificate number.",
+    heading: "Certificate Verification",
+    summary: "Confirm authenticity of issued ISHANGI COMPANY LTD training certificates.",
+    breadcrumb: "Certificates",
+    changefreq: "monthly",
+    priority: "0.5"
+  },
+  "/wholesale": {
+    title: "Wholesale Herbal & Medicinal Supply | ISHANGI COMPANY LTD Rwanda",
+    description: "Partner with ISHANGI COMPANY LTD for wholesale supply of medicinal plants, herbal supplements, and pharmacy products in Rwanda.",
+    heading: "Wholesale & Distribution Partners",
+    summary: "Bulk supply partnerships for pharmacies, clinics, hospitals, and health retailers in Rwanda.",
+    breadcrumb: "Wholesale",
+    changefreq: "monthly",
+    priority: "0.8"
+  },
+  "/locations": {
+    title: "Branches & Locations in Rwanda | ISHANGI COMPANY LTD",
+    description: "Find ISHANGI COMPANY LTD head office in Ruhango, branches, and partner pharmacies distributing herbal and medicinal products across Rwanda.",
+    heading: "Branches & Distribution Locations",
+    summary: "Visit our Ruhango headquarters and partner locations throughout Rwanda.",
+    breadcrumb: "Locations",
+    changefreq: "monthly",
+    priority: "0.7"
+  },
+  "/news": {
+    title: "ISHANGI NEWS \u2014 Herbal Health Updates & Videos in Rwanda",
+    description: "Read ISHANGI NEWS articles, healthcare announcements, medicinal plant updates, and educational videos from ISHANGI COMPANY LTD Rwanda.",
+    heading: "ISHANGI NEWS & Health Videos",
+    summary: "Latest announcements, medicinal plant insights, and educational media from ISHANGI Rwanda.",
+    breadcrumb: "ISHANGI NEWS",
+    changefreq: "daily",
+    priority: "0.9"
+  },
+  "/contact": {
+    title: "Contact ISHANGI COMPANY LTD | Ruhango, Rwanda",
+    description: "Contact ISHANGI COMPANY LTD in Ruhango, Rwanda for medicine orders, herbal product questions, consultations, and partnerships.",
+    heading: "Contact ISHANGI COMPANY LTD",
+    summary: "Reach our team via phone, WhatsApp, email, or inquiry form in Ruhango, Rwanda.",
+    breadcrumb: "Contact",
+    changefreq: "monthly",
+    priority: "0.7"
+  },
+  "/group": {
+    title: "ISHANGI GROUP \u2014 Radio, TV, Sports & Outreach in Rwanda",
+    description: "Explore ISHANGI GROUP, the media, entertainment, sports, talent shows, films, and community outreach division of ISHANGI COMPANY LTD in Rwanda.",
+    heading: "ISHANGI GROUP",
+    summary: "ISHANGI Radio & TV Online, community outreach, sports, films, and talent programs.",
+    breadcrumb: "ISHANGI GROUP",
+    changefreq: "weekly",
+    priority: "0.7"
+  },
+  "/group/about": {
+    title: "About ISHANGI GROUP | ISHANGI COMPANY LTD Rwanda",
+    description: "History, mission, vision, and community impact of ISHANGI GROUP in Rwanda.",
+    heading: "About ISHANGI GROUP",
+    summary: "Our media, sports, entertainment, and outreach mission across Rwanda.",
+    breadcrumb: "About ISHANGI GROUP",
+    changefreq: "monthly",
+    priority: "0.6"
+  },
+  "/group/radio-tv": {
+    title: "ISHANGI Radio & TV Online | ISHANGI GROUP Rwanda",
+    description: "Listen to ISHANGI Radio and watch TV programs, interviews, and recorded broadcasts.",
+    heading: "ISHANGI Radio & TV Online",
+    summary: "Live broadcasts, health interviews, and recorded programs.",
+    breadcrumb: "Radio & TV",
+    changefreq: "weekly",
+    priority: "0.6"
+  },
+  "/group/entertainment": {
+    title: "Entertainment Events | ISHANGI GROUP Rwanda",
+    description: "Discover entertainment activities and cultural events organized by ISHANGI GROUP.",
+    heading: "Entertainment Events",
+    summary: "Community entertainment and cultural programs across Rwanda.",
+    breadcrumb: "Entertainment",
+    changefreq: "weekly",
+    priority: "0.5"
+  },
+  "/group/sports": {
+    title: "Sports & Community Football | ISHANGI GROUP Rwanda",
+    description: "Follow sports tournaments and community football activities by ISHANGI GROUP.",
+    heading: "Sports & Football",
+    summary: "Youth sports and community football events.",
+    breadcrumb: "Sports",
+    changefreq: "weekly",
+    priority: "0.5"
+  },
+  "/group/talent-shows": {
+    title: "Talent Shows | ISHANGI GROUP Rwanda",
+    description: "Explore talent discovery programs and competitions hosted by ISHANGI GROUP.",
+    heading: "Talent Shows",
+    summary: "Supporting creative youth talent across Rwanda.",
+    breadcrumb: "Talent Shows",
+    changefreq: "weekly",
+    priority: "0.5"
+  },
+  "/group/films": {
+    title: "Films & Media Productions | ISHANGI GROUP Rwanda",
+    description: "View films, educational productions, and cast details from ISHANGI GROUP.",
+    heading: "Films & Productions",
+    summary: "Educational and community media productions.",
+    breadcrumb: "Films",
+    changefreq: "monthly",
+    priority: "0.5"
+  },
+  "/group/outreach": {
+    title: "Community Outreach | ISHANGI GROUP Rwanda",
+    description: "Learn how ISHANGI GROUP supports communities across Rwanda through outreach.",
+    heading: "Community Outreach",
+    summary: "Community impact initiatives led by ISHANGI GROUP.",
+    breadcrumb: "Outreach",
+    changefreq: "monthly",
+    priority: "0.6"
+  },
+  "/group/gallery": {
+    title: "Photo & Video Gallery | ISHANGI GROUP Rwanda",
+    description: "Browse photos and videos from ISHANGI GROUP events, sports, films, and outreach.",
+    heading: "ISHANGI GROUP Gallery",
+    summary: "Photos and videos from community activities and events.",
+    breadcrumb: "Gallery",
+    changefreq: "weekly",
+    priority: "0.5"
+  }
+};
+function isLocalHost(host) {
+  const lower = host.toLowerCase();
+  return lower.startsWith("localhost") || lower.startsWith("127.0.0.1") || lower.startsWith("0.0.0.0") || lower.endsWith(".local");
+}
+function resolveCanonicalBaseUrl(req, store) {
+  const envCandidate = (process.env.SITE_URL || process.env.APP_URL || "").trim();
+  if (envCandidate && envCandidate !== "MY_APP_URL" && /^https?:\/\//i.test(envCandidate)) {
+    return envCandidate.replace(/\/+$/, "");
+  }
+  const forwardedHost = String(req.headers["x-forwarded-host"] || "").split(",")[0].trim();
+  const host = (forwardedHost || req.get("host") || "").trim();
+  if (host) {
+    const forwardedProto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim().toLowerCase();
+    const proto = isLocalHost(host) ? forwardedProto || req.protocol || "http" : "https";
+    return `${proto}://${host}`.replace(/\/+$/, "");
+  }
+  const configuredDomain = (store?.siteContent?.companyDomain || "").trim();
+  if (configuredDomain) {
+    const normalized = /^https?:\/\//i.test(configuredDomain) ? configuredDomain : `https://${configuredDomain}`;
+    return normalized.replace(/\/+$/, "");
+  }
+  return "http://localhost:3000";
+}
+function getPreferredCanonicalOrigin() {
+  const envCandidate = (process.env.SITE_URL || process.env.APP_URL || "").trim();
+  if (!envCandidate || envCandidate === "MY_APP_URL" || !/^https?:\/\//i.test(envCandidate)) {
+    return null;
+  }
+  try {
+    const parsed = new URL(envCandidate);
+    if (isLocalHost(parsed.host)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+function escapeXml(value) {
+  return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+}
+function buildRobotsTxt(baseUrl) {
+  const cleanBase = baseUrl.replace(/\/+$/, "");
+  return [
+    "User-agent: *",
+    "Allow: /",
+    "Disallow: /admin",
+    "Disallow: /admin/",
+    "Disallow: /api/",
+    "Disallow: /api/admin/",
+    "Disallow: /track",
+    "",
+    `Sitemap: ${cleanBase}/sitemap.xml`,
+    ""
+  ].join("\n");
+}
+function buildSitemapXml(baseUrl, store) {
+  const cleanBase = baseUrl.replace(/\/+$/, "");
+  const nowDate = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+  const entries = Object.entries(KNOWN_STATIC_ROUTES).map(([route, meta]) => ({
+    loc: `${cleanBase}${route}`,
+    lastmod: nowDate,
+    changefreq: meta.changefreq || "weekly",
+    priority: meta.priority || "0.7"
+  }));
+  const publishedProducts = store.products.filter((p) => p.status === "published");
+  for (const product of publishedProducts) {
+    const loc = `${cleanBase}/products/${encodeURIComponent(product.slug)}`;
+    const lastmod = (product.updatedAt || product.createdAt || nowDate).slice(0, 10);
+    const title = pickLocalized(product.name, "rw") || product.sku;
+    const images = (product.images || []).filter(Boolean).slice(0, 3).map((img) => ({
+      loc: toAbsoluteUrl(cleanBase, img),
+      title
+    }));
+    entries.push({
+      loc,
+      lastmod,
+      changefreq: "weekly",
+      priority: product.featured ? "0.9" : "0.8",
+      images: images.length > 0 ? images : void 0
+    });
+  }
+  const publishedNews = store.news.filter((n) => n.status === "published");
+  for (const post of publishedNews) {
+    const slug = getNewsSlug(post);
+    const loc = `${cleanBase}/news/${encodeURIComponent(slug)}`;
+    const lastmod = (/^\d{4}-\d{2}-\d{2}/.test(post.publishedAt || "") ? post.publishedAt : post.createdAt || nowDate).slice(0, 10);
+    const title = pickLocalized(post.title, "rw") || "ISHANGI NEWS";
+    const images = post.imageUrl ? [{ loc: toAbsoluteUrl(cleanBase, post.imageUrl), title }] : void 0;
+    entries.push({
+      loc,
+      lastmod,
+      changefreq: "monthly",
+      priority: "0.8",
+      images
+    });
+  }
+  const urlNodes = entries.map((entry) => {
+    const imageXml = (entry.images || []).map(
+      (img) => `
+    <image:image><image:loc>${escapeXml(img.loc)}</image:loc>${img.title ? `<image:title>${escapeXml(img.title)}</image:title>` : ""}</image:image>`
+    ).join("");
+    return `  <url>
+    <loc>${escapeXml(entry.loc)}</loc>${entry.lastmod ? `
+    <lastmod>${escapeXml(entry.lastmod)}</lastmod>` : ""}
+    <changefreq>${entry.changefreq}</changefreq>
+    <priority>${entry.priority}</priority>${imageXml}
+  </url>`;
+  }).join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+${urlNodes}
+</urlset>
+`;
+}
+
 // server.ts
 var ADMIN_PANEL_ROLES = [
   "Super Administrator",
@@ -4759,9 +5103,22 @@ async function resolveSafeUploadFile(filename, primaryDir, fallbackDir) {
 function createApiApp() {
   const app2 = express();
   app2.set("trust proxy", 1);
-  app2.use((_req, res, next) => {
+  app2.use((req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    if ((req.method === "GET" || req.method === "HEAD") && !req.path.startsWith("/api/") && !req.path.startsWith("/uploads/")) {
+      const preferred = getPreferredCanonicalOrigin();
+      const rawHost = String(req.headers["x-forwarded-host"] || req.get("host") || "").split(",")[0].trim();
+      const rawProto = String(req.headers["x-forwarded-proto"] || req.protocol || "http").split(",")[0].trim().toLowerCase();
+      if (preferred && rawHost && !isLocalHost(rawHost)) {
+        const hostMatches = rawHost.toLowerCase() === preferred.host.toLowerCase();
+        const protoMatches = rawProto === preferred.protocol.replace(":", "");
+        if (!hostMatches || !protoMatches) {
+          return res.redirect(301, `${preferred.origin}${req.originalUrl}`);
+        }
+      }
+    }
     next();
   });
   app2.use(express.json({ limit: "32mb" }));
@@ -4787,44 +5144,20 @@ function createApiApp() {
     }
     res.sendFile(resolved);
   });
-  app2.get("/robots.txt", (req, res) => {
-    const baseUrl = process.env.APP_URL || `${req.protocol}://${req.get("host")}`;
-    res.type("text/plain").send(
-      `User-agent: *
-Allow: /
-Disallow: /api/admin/
-Sitemap: ${baseUrl}/sitemap.xml
-`
-    );
+  app2.get("/robots.txt", async (req, res) => {
+    const store = await readStore().catch(() => void 0);
+    const baseUrl = resolveCanonicalBaseUrl(req, store);
+    res.setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400").type("text/plain; charset=utf-8").send(buildRobotsTxt(baseUrl));
   });
   app2.get("/sitemap.xml", async (req, res) => {
-    const store = await readStore();
-    const baseUrl = process.env.APP_URL || `${req.protocol}://${req.get("host")}`;
-    const publishedProducts = store.products.filter((p) => p.status === "published");
-    const urls = [
-      `${baseUrl}/`,
-      `${baseUrl}/about`,
-      `${baseUrl}/pharmacy`,
-      `${baseUrl}/appointments`,
-      `${baseUrl}/promotions`,
-      `${baseUrl}/products-training`,
-      `${baseUrl}/certificates`,
-      `${baseUrl}/group`,
-      `${baseUrl}/group/about`,
-      `${baseUrl}/group/radio-tv`,
-      `${baseUrl}/group/entertainment`,
-      `${baseUrl}/group/sports`,
-      `${baseUrl}/group/talent-shows`,
-      `${baseUrl}/group/films`,
-      `${baseUrl}/group/outreach`,
-      `${baseUrl}/group/gallery`,
-      ...publishedProducts.map((p) => `${baseUrl}/products/${encodeURIComponent(p.slug)}`)
-    ];
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((u) => `  <url><loc>${u}</loc><changefreq>weekly</changefreq></url>`).join("\n")}
-</urlset>`;
-    res.type("application/xml").send(xml);
+    try {
+      const store = await readStore();
+      const baseUrl = resolveCanonicalBaseUrl(req, store);
+      res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=600").type("application/xml; charset=utf-8").send(buildSitemapXml(baseUrl, store));
+    } catch (err) {
+      console.error("Sitemap generation error:", err);
+      res.status(500).type("text/plain").send("Failed to generate sitemap.");
+    }
   });
   app2.get("/api/bootstrap", async (req, res) => {
     try {

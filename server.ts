@@ -24,6 +24,15 @@ import {
   UPLOADS_DIR,
   VIDEO_UPLOADS_DIR,
 } from './src/server/store.ts';
+import {
+  buildRobotsTxt,
+  buildSitemapXml,
+  getPreferredCanonicalOrigin,
+  injectSeoIntoHtml,
+  isLocalHost,
+  resolveCanonicalBaseUrl,
+  resolveRouteSeo,
+} from './src/server/seo.ts';
 import type {
   AdminRole,
   Appointment,
@@ -195,10 +204,35 @@ export function createApiApp(): express.Express {
   const app = express();
   app.set('trust proxy', 1);
 
-  // Security headers
-  app.use((_req, res, next) => {
+  // Security headers + HTTPS / preferred canonical domain redirect when SITE_URL/APP_URL is configured
+  app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+
+    // Enforce HTTPS & canonical host only on GET/HEAD document requests when an explicit non-local canonical URL is set
+    if (
+      (req.method === 'GET' || req.method === 'HEAD') &&
+      !req.path.startsWith('/api/') &&
+      !req.path.startsWith('/uploads/')
+    ) {
+      const preferred = getPreferredCanonicalOrigin();
+      const rawHost = String(req.headers['x-forwarded-host'] || req.get('host') || '')
+        .split(',')[0]
+        .trim();
+      const rawProto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http')
+        .split(',')[0]
+        .trim()
+        .toLowerCase();
+
+      if (preferred && rawHost && !isLocalHost(rawHost)) {
+        const hostMatches = rawHost.toLowerCase() === preferred.host.toLowerCase();
+        const protoMatches = rawProto === preferred.protocol.replace(':', '');
+        if (!hostMatches || !protoMatches) {
+          return res.redirect(301, `${preferred.origin}${req.originalUrl}`);
+        }
+      }
+    }
     next();
   });
 
@@ -230,41 +264,28 @@ export function createApiApp(): express.Express {
     res.sendFile(resolved);
   });
 
-  // SEO: Dynamic robots.txt and sitemap.xml
-  app.get('/robots.txt', (req, res) => {
-    const baseUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
-    res.type('text/plain').send(
-      `User-agent: *\nAllow: /\nDisallow: /api/admin/\nSitemap: ${baseUrl}/sitemap.xml\n`
-    );
+  // SEO: Dynamic robots.txt and sitemap.xml (auto-updates whenever products or news are published)
+  app.get('/robots.txt', async (req, res) => {
+    const store = await readStore().catch(() => undefined);
+    const baseUrl = resolveCanonicalBaseUrl(req, store);
+    res
+      .setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400')
+      .type('text/plain; charset=utf-8')
+      .send(buildRobotsTxt(baseUrl));
   });
 
   app.get('/sitemap.xml', async (req, res) => {
-    const store = await readStore();
-    const baseUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
-    const publishedProducts = store.products.filter((p) => p.status === 'published');
-    const urls = [
-      `${baseUrl}/`,
-      `${baseUrl}/about`,
-      `${baseUrl}/pharmacy`,
-      `${baseUrl}/appointments`,
-      `${baseUrl}/promotions`,
-      `${baseUrl}/products-training`,
-      `${baseUrl}/certificates`,
-      `${baseUrl}/group`,
-      `${baseUrl}/group/about`,
-      `${baseUrl}/group/radio-tv`,
-      `${baseUrl}/group/entertainment`,
-      `${baseUrl}/group/sports`,
-      `${baseUrl}/group/talent-shows`,
-      `${baseUrl}/group/films`,
-      `${baseUrl}/group/outreach`,
-      `${baseUrl}/group/gallery`,
-      ...publishedProducts.map((p) => `${baseUrl}/products/${encodeURIComponent(p.slug)}`),
-    ];
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-      .map((u) => `  <url><loc>${u}</loc><changefreq>weekly</changefreq></url>`)
-      .join('\n')}\n</urlset>`;
-    res.type('application/xml').send(xml);
+    try {
+      const store = await readStore();
+      const baseUrl = resolveCanonicalBaseUrl(req, store);
+      res
+        .setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600')
+        .type('application/xml; charset=utf-8')
+        .send(buildSitemapXml(baseUrl, store));
+    } catch (err) {
+      console.error('Sitemap generation error:', err);
+      res.status(500).type('text/plain').send('Failed to generate sitemap.');
+    }
   });
 
   // =========================================================================
@@ -3686,9 +3707,18 @@ async function startServer() {
       }
       try {
         const templatePath = path.resolve(process.cwd(), 'index.html');
-        const rawHtml = await fs.readFile(templatePath, 'utf8');
-        const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
-        return res.status(200).set({ 'Content-Type': 'text/html' }).end(transformed);
+        const [rawHtml, store] = await Promise.all([
+          fs.readFile(templatePath, 'utf8'),
+          readStore(),
+        ]);
+        const baseUrl = resolveCanonicalBaseUrl(req, store);
+        const seo = resolveRouteSeo(req.path, store, baseUrl);
+        const enriched = injectSeoIntoHtml(rawHtml, seo);
+        const transformed = await vite.transformIndexHtml(req.originalUrl, enriched);
+        return res
+          .status(seo.statusCode)
+          .set({ 'Content-Type': 'text/html; charset=utf-8' })
+          .end(transformed);
       } catch (err) {
         return next(err);
       }
@@ -3696,9 +3726,39 @@ async function startServer() {
 
     app.use(vite.middlewares);
   } else {
-    app.use(express.static(distDir, { index: false }));
-    app.get('*', (_req, res) => {
-      res.sendFile(distIndexPath);
+    app.use(
+      express.static(distDir, {
+        index: false,
+        maxAge: '7d',
+        setHeaders: (res, filePath) => {
+          if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      })
+    );
+    app.get('*', async (req, res, next) => {
+      if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) {
+        return next();
+      }
+      try {
+        const [rawHtml, store] = await Promise.all([
+          fs.readFile(distIndexPath, 'utf8'),
+          readStore(),
+        ]);
+        const baseUrl = resolveCanonicalBaseUrl(req, store);
+        const seo = resolveRouteSeo(req.path, store, baseUrl);
+        const enriched = injectSeoIntoHtml(rawHtml, seo);
+        return res
+          .status(seo.statusCode)
+          .set({
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': seo.statusCode === 404 ? 'no-cache' : 'public, max-age=120, stale-while-revalidate=300',
+          })
+          .end(enriched);
+      } catch {
+        return res.sendFile(distIndexPath);
+      }
     });
   }
 

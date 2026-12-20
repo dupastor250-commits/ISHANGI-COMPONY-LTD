@@ -1494,7 +1494,7 @@ export function AdminDashboard({
                                   images: (editingProduct.images || []).filter((_, idx) => idx !== i),
                                 })
                               }
-                              className="absolute top-0.5 right-0.5 bg-black/70 text-[#002F56] rounded px-1 text-[10px]"
+                              className="absolute top-0.5 right-0.5 bg-black/75 text-white hover:bg-red-600 rounded px-1.5 py-0.5 text-[10px] font-bold leading-none cursor-pointer"
                             >
                               ×
                             </button>

@@ -29,8 +29,10 @@ import {
   localizeContactMethod,
   localizeCustomerType,
   localizeError,
+  localizeOrderStatus,
   localizeOrderType,
   localizePaymentMethod,
+  localizePaymentStatus,
   TRANSLATIONS,
 } from '../i18n.ts';
 import { calculateOrderPricing } from '../server/pricing.ts';
@@ -55,6 +57,7 @@ interface OrderDrawerProps {
   onUpdateQty: (productId: string, qty: number) => void;
   onClearCart: () => void;
   onOrderCreated: (order: Order) => void;
+  highlightProductId?: string | null;
 }
 
 const COPY: Record<
@@ -69,6 +72,9 @@ const COPY: Record<
     decreaseAria: string;
     increaseAria: string;
     removeAria: string;
+    orderStatusLabel: string;
+    paymentStatusLabel: string;
+    paymentPendingNote: string;
   }
 > = {
   rw: {
@@ -82,6 +88,10 @@ const COPY: Record<
     decreaseAria: 'Gabanya',
     increaseAria: 'Ongeraho',
     removeAria: 'Kura mu gikapu',
+    orderStatusLabel: 'Aho ikomandishi igeze',
+    paymentStatusLabel: 'Imimerere y’ubwishyu',
+    paymentPendingNote:
+      'Ikomandishi yawe yabitswe mu bubiko bwa ISHANGI. Ubwishyu ntiburagenzurwa: ikipe yacu izakuvugisha kuri telefoni cyangwa WhatsApp kugira ngo yemeze ubwishyu n’igihe uzabona imiti.',
   },
   en: {
     refNote:
@@ -95,6 +105,10 @@ const COPY: Record<
     decreaseAria: 'Decrease quantity',
     increaseAria: 'Increase quantity',
     removeAria: 'Remove item',
+    orderStatusLabel: 'Order status',
+    paymentStatusLabel: 'Payment status',
+    paymentPendingNote:
+      'Your order has been recorded with ISHANGI COMPANY LTD. Payment is not yet verified online—our team will contact you to confirm payment instructions and delivery/pickup.',
   },
   fr: {
     refNote: 'Conservez cette référence pour suivre votre commande à tout moment auprès de notre équipe.',
@@ -107,6 +121,10 @@ const COPY: Record<
     decreaseAria: 'Diminuer la quantité',
     increaseAria: 'Augmenter la quantité',
     removeAria: 'Retirer l’article',
+    orderStatusLabel: 'Statut de la commande',
+    paymentStatusLabel: 'Statut du paiement',
+    paymentPendingNote:
+      'Votre commande est enregistrée auprès de ISHANGI COMPANY LTD. Le paiement n’est pas encore vérifié en ligne : notre équipe vous contactera pour confirmer les modalités de paiement et de livraison.',
   },
 };
 
@@ -125,6 +143,7 @@ export function OrderDrawer({
   onUpdateQty,
   onClearCart,
   onOrderCreated,
+  highlightProductId,
 }: OrderDrawerProps) {
   const t = TRANSLATIONS[language];
   const copy = COPY[language];
@@ -350,6 +369,23 @@ export function OrderDrawer({
                     {localizePaymentMethod(confirmedOrder.paymentMethod, language)}
                   </span>
                 </div>
+                <div className="flex justify-between">
+                  <span className="text-[#475569]">{copy.orderStatusLabel}</span>
+                  <span className="font-medium text-[#002F56]">
+                    {localizeOrderStatus(confirmedOrder.status, language)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#475569]">{copy.paymentStatusLabel}</span>
+                  <span className="font-semibold text-[#854d0e]">
+                    {localizePaymentStatus(confirmedOrder.paymentStatus || 'pending', language)}
+                  </span>
+                </div>
+                {(confirmedOrder.paymentStatus || 'pending') !== 'paid' && (
+                  <div className="rounded-xl bg-[#fef9ec] border border-[#f2d68a] p-3 text-xs text-[#5c3b09] leading-relaxed">
+                    {copy.paymentPendingNote}
+                  </div>
+                )}
                 {confirmedOrder.prescriptionInfo && (
                   <div className="rounded-xl bg-[#F1F5F9] border border-[#002F56]/25 p-3 text-xs text-[#002F56] space-y-1">
                     <div className="font-semibold text-[#A16207]">{t.rxCheckoutHeading}</div>
@@ -443,8 +479,14 @@ export function OrderDrawer({
                     {pricing.items.map((item) => {
                       const prod = products.find((p) => p.id === item.productId);
                       const isRx = Boolean(prod?.requiresPrescription);
+                      const isHighlighted = Boolean(highlightProductId && item.productId === highlightProductId);
                       return (
-                        <div key={item.productId} className="p-4 flex items-center justify-between gap-4">
+                        <div
+                          key={item.productId}
+                          className={`p-4 flex items-center justify-between gap-4 transition-colors ${
+                            isHighlighted ? 'bg-[#e6f5eb]' : ''
+                          }`}
+                        >
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
                               <span className="font-semibold text-sm text-[#002F56] truncate">

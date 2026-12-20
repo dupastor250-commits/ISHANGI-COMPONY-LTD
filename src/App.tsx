@@ -74,8 +74,21 @@ import { PageSummaryBanner } from './components/PageSummaryBanner.tsx';
 import { PAGE_SUMMARIES } from './lib/pageSummaries.ts';
 import { RevealSection } from './components/MotionPrimitives.tsx';
 import { MedicineImageCarousel } from './components/MedicineImageCarousel.tsx';
+import { MedicineShopSection } from './components/MedicineShopSection.tsx';
 import { AnimatedLogoIntro } from './components/AnimatedLogoIntro.tsx';
 import { PartnerRegistrationModal } from './components/PartnerRegistrationModal.tsx';
+import { applyClientSeo } from './lib/seo.ts';
+import {
+  buildBreadcrumbJsonLd,
+  buildNewsArticleJsonLd,
+  buildOrganizationJsonLd,
+  buildProductJsonLd,
+  buildWebsiteJsonLd,
+  clampSeoText,
+  findNewsBySlugOrId,
+  getNewsSlug,
+  SEO_KEYWORDS,
+} from './lib/seoShared.ts';
 import GroupApp, {
   GROUP_SECTION_PATHS,
   parseGroupSectionFromLocation,
@@ -99,9 +112,10 @@ type ViewMode =
   | 'contact'
   | 'track'
   | 'group'
-  | 'admin';
+  | 'admin'
+  | 'not-found';
 
-const VIEW_TO_PATH: Record<Exclude<ViewMode, 'product' | 'group'>, string> = {
+const VIEW_TO_PATH: Record<Exclude<ViewMode, 'product' | 'group' | 'not-found'>, string> = {
   home: '/',
   about: '/about',
   catalog: '/pharmacy',
@@ -122,10 +136,11 @@ const VIEW_TO_PATH: Record<Exclude<ViewMode, 'product' | 'group'>, string> = {
 function parseAppRoute(
   pathname: string,
   hash = ''
-): { view: ViewMode; groupSection?: GroupSectionKey; productSlug?: string } {
+): { view: ViewMode; groupSection?: GroupSectionKey; productSlug?: string; newsSlug?: string } {
   const cleanPath = pathname.replace(/\/+$/, '') || '/';
   const lower = cleanPath.toLowerCase();
 
+  if (cleanPath === '/') return { view: 'home' };
   if (lower === '/group' || lower.startsWith('/group/')) {
     return { view: 'group', groupSection: parseGroupSectionFromLocation(lower, hash) };
   }
@@ -138,6 +153,10 @@ function parseAppRoute(
   if (lower.startsWith('/products/')) {
     const slug = decodeURIComponent(cleanPath.slice('/products/'.length));
     if (slug) return { view: 'product', productSlug: slug };
+  }
+  if (lower.startsWith('/news/')) {
+    const slug = decodeURIComponent(cleanPath.slice('/news/'.length));
+    if (slug) return { view: 'news', newsSlug: slug };
   }
   if (lower === '/about') return { view: 'about' };
   if (lower === '/pharmacy' || lower === '/catalog') return { view: 'catalog' };
@@ -152,7 +171,7 @@ function parseAppRoute(
   if (lower === '/news') return { view: 'news' };
   if (lower === '/contact') return { view: 'contact' };
   if (lower === '/track') return { view: 'track' };
-  return { view: 'home' };
+  return { view: 'not-found' };
 }
 
 export default function App() {
@@ -190,6 +209,7 @@ export default function App() {
   const [homeCategoryId, setHomeCategoryId] = useState('');
   const [homeShowcaseTab, setHomeShowcaseTab] = useState<'popular' | 'formulas'>('popular');
   const [activeProductSlug, setActiveProductSlug] = useState<string | null>(initialRoute.productSlug ?? null);
+  const [activeNewsSlug, setActiveNewsSlug] = useState<string | null>(initialRoute.newsSlug ?? null);
   const [inquiryProductId, setInquiryProductId] = useState<string | null>(null);
 
   // Account & Auth state
@@ -208,6 +228,7 @@ export default function App() {
     }
   });
   const [orderDrawerOpen, setOrderDrawerOpen] = useState(false);
+  const [highlightProductId, setHighlightProductId] = useState<string | null>(null);
   const [partnerModalOpen, setPartnerModalOpen] = useState(false);
   const [comparedIds, setComparedIds] = useState<string[]>([]);
   const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>([]);
@@ -272,7 +293,8 @@ export default function App() {
       const next = parseAppRoute(window.location.pathname, window.location.hash);
       setView(next.view);
       if (next.groupSection) setGroupSection(next.groupSection);
-      if (next.productSlug !== undefined) setActiveProductSlug(next.productSlug);
+      setActiveProductSlug(next.productSlug ?? null);
+      setActiveNewsSlug(next.newsSlug ?? null);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
     window.addEventListener('popstate', onPopState);
@@ -310,6 +332,17 @@ export default function App() {
       copy[idx] = { ...copy[idx], quantity: copy[idx].quantity + qty };
       return copy;
     });
+    setHighlightProductId(product.id);
+    setOrderDrawerOpen(true);
+  };
+
+  const buyNowProduct = (product: PublicProduct) => {
+    setCart((prev) => {
+      const existing = prev.find((item) => item.productId === product.id);
+      const rest = prev.filter((item) => item.productId !== product.id);
+      return [{ productId: product.id, quantity: existing ? existing.quantity : 1 }, ...rest];
+    });
+    setHighlightProductId(product.id);
     setOrderDrawerOpen(true);
   };
 
@@ -345,7 +378,8 @@ export default function App() {
     const parsed = parseAppRoute(path);
     setView(parsed.view);
     if (parsed.groupSection) setGroupSection(parsed.groupSection);
-    if (parsed.productSlug !== undefined) setActiveProductSlug(parsed.productSlug);
+    setActiveProductSlug(parsed.productSlug ?? null);
+    setActiveNewsSlug(parsed.newsSlug ?? null);
     setMobileMenuOpen(false);
     if (typeof window !== 'undefined' && window.location.pathname !== path) {
       window.history.pushState(null, '', path);
@@ -355,6 +389,8 @@ export default function App() {
 
   const navigateSection = (targetView: ViewMode, anchorId?: string) => {
     setView(targetView);
+    if (targetView !== 'news') setActiveNewsSlug(null);
+    if (targetView === 'news') setActiveNewsSlug(null);
     setMobileMenuOpen(false);
     if (typeof window !== 'undefined') {
       const targetPath =
@@ -364,7 +400,9 @@ export default function App() {
             ? activeProductSlug
               ? `/products/${encodeURIComponent(activeProductSlug)}`
               : '/pharmacy'
-            : VIEW_TO_PATH[targetView];
+            : targetView === 'not-found'
+              ? window.location.pathname
+              : VIEW_TO_PATH[targetView];
       if (window.location.pathname !== targetPath) {
         window.history.pushState(null, '', targetPath);
       }
@@ -385,6 +423,229 @@ export default function App() {
     () => data?.products.find((p) => p.slug === activeProductSlug) ?? null,
     [data, activeProductSlug]
   );
+
+  const activeNewsPost = useMemo(
+    () => (activeNewsSlug ? findNewsBySlugOrId(data.news, activeNewsSlug) : null),
+    [data.news, activeNewsSlug]
+  );
+
+  // Dynamic Client-Side SEO Meta Tags & Schema.org JSON-LD per route, product, news article, and language
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const origin = window.location.origin;
+    const orgNode = buildOrganizationJsonLd(origin, data.siteContent);
+    const websiteNode = buildWebsiteJsonLd(origin);
+
+    if (view === 'admin') {
+      applyClientSeo({
+        title: 'Admin Portal | ISHANGI COMPANY LTD',
+        description: 'Private administration dashboard for ISHANGI COMPANY LTD.',
+        path: '/admin',
+        language,
+        robots: 'noindex, nofollow',
+        jsonLdGraph: [],
+      });
+      return;
+    }
+
+    if (view === 'track') {
+      applyClientSeo({
+        title: 'Track Order | ISHANGI COMPANY LTD',
+        description: 'Track your ISHANGI COMPANY LTD medicine order or appointment.',
+        path: '/track',
+        language,
+        robots: 'noindex, nofollow',
+        jsonLdGraph: [orgNode, websiteNode],
+      });
+      return;
+    }
+
+    if (view === 'not-found') {
+      applyClientSeo({
+        title: 'Page Not Found (404) | ISHANGI COMPANY LTD',
+        description: 'The requested page could not be found on ISHANGI COMPANY LTD Rwanda.',
+        path: window.location.pathname,
+        language,
+        robots: 'noindex, follow',
+        jsonLdGraph: [orgNode, websiteNode],
+      });
+      return;
+    }
+
+    if (view === 'product' && activeProduct) {
+      const name = getStrictText(activeProduct.name, language, true) || activeProduct.sku;
+      const summary =
+        getStrictText(activeProduct.shortSummary, language, true) ||
+        getStrictText(activeProduct.description, language, true) ||
+        `${name} — medicinal and natural plant product by ISHANGI COMPANY LTD in Rwanda.`;
+      const priceSuffix =
+        Number(activeProduct.retailPriceRwf) > 0
+          ? ` — ${activeProduct.retailPriceRwf.toLocaleString()} RWF`
+          : '';
+      const suffix = `${priceSuffix} | ISHANGI COMPANY LTD`;
+      const productPath = `/products/${encodeURIComponent(activeProduct.slug)}`;
+      applyClientSeo({
+        title: `${clampSeoText(name, Math.max(20, 68 - suffix.length))}${suffix}`,
+        description: clampSeoText(summary, 160),
+        path: productPath,
+        language,
+        ogType: 'product',
+        image: activeProduct.images?.[0],
+        keywords: [name, activeProduct.sku, ...SEO_KEYWORDS],
+        jsonLdGraph: [
+          orgNode,
+          websiteNode,
+          buildProductJsonLd(origin, activeProduct, language),
+          buildBreadcrumbJsonLd(origin, [
+            { name: 'Home', path: '/' },
+            { name: 'Medicine Shop', path: '/pharmacy' },
+            { name, path: productPath },
+          ]),
+        ],
+      });
+      return;
+    }
+
+    if (view === 'news' && activeNewsPost) {
+      const headline = getStrictText(activeNewsPost.title, language, true) || 'ISHANGI NEWS';
+      const summary =
+        getStrictText(activeNewsPost.summary, language, true) ||
+        getStrictText(activeNewsPost.content, language, true) ||
+        headline;
+      const newsSlug = getNewsSlug(activeNewsPost);
+      const newsPath = `/news/${encodeURIComponent(newsSlug)}`;
+      const newsSuffix = ' | ISHANGI NEWS';
+      applyClientSeo({
+        title: `${clampSeoText(headline, Math.max(20, 68 - newsSuffix.length))}${newsSuffix}`,
+        description: clampSeoText(summary, 160),
+        path: newsPath,
+        language,
+        ogType: 'article',
+        image: activeNewsPost.imageUrl || undefined,
+        keywords: ['ISHANGI NEWS', activeNewsPost.category || 'Health News', ...SEO_KEYWORDS],
+        jsonLdGraph: [
+          orgNode,
+          websiteNode,
+          buildNewsArticleJsonLd(origin, activeNewsPost, language),
+          buildBreadcrumbJsonLd(origin, [
+            { name: 'Home', path: '/' },
+            { name: 'ISHANGI NEWS', path: '/news' },
+            { name: headline, path: newsPath },
+          ]),
+        ],
+      });
+      return;
+    }
+
+    if (view === 'group') {
+      const gPath = GROUP_SECTION_PATHS[groupSection] || '/group';
+      applyClientSeo({
+        title: 'ISHANGI GROUP — Radio, TV, Sports & Outreach in Rwanda',
+        description:
+          'ISHANGI GROUP is the media, radio & TV, sports, talent shows, films, and community outreach division of ISHANGI COMPANY LTD Rwanda.',
+        path: gPath,
+        language,
+        keywords: ['ISHANGI GROUP', ...SEO_KEYWORDS],
+        jsonLdGraph: [
+          orgNode,
+          websiteNode,
+          buildBreadcrumbJsonLd(origin, [
+            { name: 'Home', path: '/' },
+            { name: 'ISHANGI GROUP', path: '/group' },
+          ]),
+        ],
+      });
+      return;
+    }
+
+    const viewMeta: Record<string, { title: string; desc: string; crumb?: string }> = {
+      home: {
+        title: 'ISHANGI COMPANY LTD — Medicinal Plants & Herbal Products in Rwanda',
+        desc: 'ISHANGI COMPANY LTD Rwanda offers medicinal plants in Rwanda, herbal products, natural plant products, medical consultations, medicine shop, and ISHANGI NEWS.',
+      },
+      catalog: {
+        title: 'Medicine Shop & Herbal Products in Rwanda | ISHANGI COMPANY LTD',
+        desc: 'Browse medicinal products, herbal supplements, and natural plant products in Rwanda with transparent RWF prices and ICYO UVURA usage details.',
+        crumb: 'Medicine Shop',
+      },
+      news: {
+        title: 'ISHANGI NEWS — Herbal Health Updates & Videos in Rwanda',
+        desc: 'Read ISHANGI NEWS articles, healthcare announcements, medicinal plant updates, and educational videos from ISHANGI COMPANY LTD Rwanda.',
+        crumb: 'ISHANGI NEWS',
+      },
+      about: {
+        title: 'About ISHANGI COMPANY LTD — Herbal Medicine & Healthcare in Rwanda',
+        desc: 'Learn about ISHANGI COMPANY LTD, our leadership, mission, and medicinal plants and natural plant products network in Ruhango, Rwanda.',
+        crumb: 'About Us',
+      },
+      services: {
+        title: 'Medical Services & Distribution | ISHANGI COMPANY LTD Rwanda',
+        desc: 'Medical consultations, herbal medicine guidance, retail pharmacy, and wholesale supply of medicinal products across Rwanda.',
+        crumb: 'Services',
+      },
+      doctors: {
+        title: 'Book Doctor Consultation | ISHANGI COMPANY LTD Rwanda',
+        desc: 'Schedule consultations with ISHANGI COMPANY LTD doctors and herbal medicine specialists in Ruhango or online.',
+        crumb: 'Doctors',
+      },
+      'virtual-care': {
+        title: 'Virtual Healthcare Guidance | ISHANGI COMPANY LTD Rwanda',
+        desc: 'Remote consultations and guidance on herbal products and medicinal plants in Rwanda.',
+        crumb: 'Virtual Care',
+      },
+      promotions: {
+        title: 'Promotions & Offers | ISHANGI COMPANY LTD Rwanda',
+        desc: 'Current promotions and offers on medicinal and herbal products from ISHANGI COMPANY LTD.',
+        crumb: 'Promotions',
+      },
+      training: {
+        title: 'Herbal & Practical Skills Training | ISHANGI COMPANY LTD Rwanda',
+        desc: 'Hands-on training in soap making, mushroom cultivation, and natural juice production with ISHANGI COMPANY LTD.',
+        crumb: 'Training',
+      },
+      certificates: {
+        title: 'Verify Training Certificate | ISHANGI COMPANY LTD Rwanda',
+        desc: 'Verify official ISHANGI COMPANY LTD training completion certificates online.',
+        crumb: 'Certificates',
+      },
+      wholesale: {
+        title: 'Wholesale Herbal & Medicinal Supply | ISHANGI COMPANY LTD Rwanda',
+        desc: 'Partner with ISHANGI COMPANY LTD for wholesale supply of natural plant and medicinal products across Rwanda.',
+        crumb: 'Wholesale',
+      },
+      locations: {
+        title: 'Branches & Locations in Rwanda | ISHANGI COMPANY LTD',
+        desc: 'Find ISHANGI COMPANY LTD headquarters in Ruhango, branches, and partner pharmacies across Rwanda.',
+        crumb: 'Locations',
+      },
+      contact: {
+        title: 'Contact ISHANGI COMPANY LTD | Ruhango, Rwanda',
+        desc: 'Contact ISHANGI COMPANY LTD in Ruhango, Rwanda for orders, consultations, partnerships, and herbal product questions.',
+        crumb: 'Contact',
+      },
+    };
+
+    const meta = viewMeta[view] || viewMeta.home;
+    const currentPath = VIEW_TO_PATH[view as keyof typeof VIEW_TO_PATH] || '/';
+    const graph: Record<string, any>[] = [orgNode, websiteNode];
+    if (meta.crumb) {
+      graph.push(
+        buildBreadcrumbJsonLd(origin, [
+          { name: 'Home', path: '/' },
+          { name: meta.crumb, path: currentPath },
+        ])
+      );
+    }
+
+    applyClientSeo({
+      title: meta.title,
+      description: clampSeoText(meta.desc, 160),
+      path: currentPath,
+      language,
+      keywords: SEO_KEYWORDS,
+      jsonLdGraph: graph,
+    });
+  }, [view, activeProduct, activeNewsPost, language, groupSection, data]);
 
   const featuredProducts = useMemo(() => {
     if (!data) return [];
@@ -864,17 +1125,17 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-[#f8fafc] text-[#0f172a]">
       {/* TOP UTILITY STRIP (2-tier institutional header) */}
-      <div className="bg-[#001631] text-white/90 border-b border-white/10 text-xs no-print">
+      <div className="bg-[#001631] text-white border-b border-white/20 text-xs no-print">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-10 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0 truncate">
             <a
               href={`tel:${siteContent.phone.replace(/\s+/g, '')}`}
-              className="inline-flex items-center gap-1.5 font-mono-num hover:text-[#fcd34d] transition-colors shrink-0"
+              className="inline-flex items-center gap-1.5 font-mono-num text-white hover:text-[#fcd34d] transition-colors shrink-0"
             >
               <Phone className="w-3.5 h-3.5 text-[#eda100]" />
               <span>{siteContent.phone}</span>
             </a>
-            <span className="hidden md:inline-flex items-center gap-1.5 text-slate-300 truncate">
+            <span className="hidden md:inline-flex items-center gap-1.5 text-slate-100 truncate">
               <MapPin className="w-3.5 h-3.5 text-[#eda100] shrink-0" />
               <span className="truncate">{t.locationLabelShort}</span>
             </span>
@@ -884,34 +1145,34 @@ export default function App() {
             <button
               type="button"
               onClick={() => navigateSection('track')}
-              className="hidden sm:inline text-slate-300 hover:text-[#fcd34d] font-medium whitespace-nowrap cursor-pointer"
+              className="hidden sm:inline text-slate-100 hover:text-[#fcd34d] font-medium whitespace-nowrap cursor-pointer"
             >
               {t.navTrack}
             </button>
             <button
               type="button"
               onClick={() => navigateSection('certificates')}
-              className="hidden md:inline text-slate-300 hover:text-[#fcd34d] font-medium whitespace-nowrap cursor-pointer"
+              className="hidden md:inline text-slate-100 hover:text-[#fcd34d] font-medium whitespace-nowrap cursor-pointer"
             >
               {t.navCertificates}
             </button>
             <button
               type="button"
               onClick={() => navigateSection('wholesale')}
-              className="hidden lg:inline text-slate-300 hover:text-[#fcd34d] font-medium whitespace-nowrap cursor-pointer"
+              className="hidden lg:inline text-slate-100 hover:text-[#fcd34d] font-medium whitespace-nowrap cursor-pointer"
             >
               {t.navWholesale}
             </button>
-            <span aria-hidden="true" className="hidden sm:inline h-3.5 w-px bg-white/15" />
+            <span aria-hidden="true" className="hidden sm:inline h-3.5 w-px bg-white/30" />
 
-            <div className="inline-flex items-center rounded-md bg-[#002244] border border-white/15 p-0.5 text-[11px] font-semibold">
+            <div className="inline-flex items-center rounded-md bg-[#002244] border border-white/25 p-0.5 text-[11px] font-semibold">
               {(['rw', 'en', 'fr'] as Language[]).map((lang) => (
                 <button
                   key={lang}
                   type="button"
                   onClick={() => setLanguage(lang)}
                   className={`px-2 py-0.5 rounded uppercase transition-colors cursor-pointer ${
-                    language === lang ? 'bg-[#eda100] text-[#001631]' : 'text-slate-300 hover:text-white'
+                    language === lang ? 'bg-[#eda100] text-[#001631]' : 'text-slate-100 hover:text-white'
                   }`}
                 >
                   {lang}
@@ -947,11 +1208,11 @@ export default function App() {
         <div className="max-w-7xl mx-auto pointer-events-auto">
           <nav
             aria-label="Main"
-            className="relative flex h-16 items-center justify-between gap-2 rounded-2xl border border-[#eda100]/35 bg-gradient-to-r from-[#001f3d]/95 via-[#00345a]/95 to-[#065239]/95 pl-3 pr-2.5 backdrop-blur-xl backdrop-saturate-150 shadow-[0_14px_38px_-14px_rgba(0,22,49,0.55)]"
+            className="relative flex h-16 items-center justify-between gap-2 rounded-2xl border border-[#eda100]/70 bg-gradient-to-r from-[#001f3d] via-[#00345a] to-[#065239] pl-3 pr-2.5 shadow-[0_14px_38px_-14px_rgba(0,22,49,0.55)]"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#fcd34d]/60 to-transparent"
+              className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#fcd34d]/80 to-transparent"
             />
 
             {/* Official Logo & Wordmark */}
@@ -965,7 +1226,7 @@ export default function App() {
                 <span className="font-display text-[1rem] font-semibold tracking-tight text-white">
                   ISHANGI
                 </span>
-                <span className="mt-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.11em] text-[#fcd34d] whitespace-nowrap">
+                <span className="mt-0.5 text-[0.625rem] font-semibold uppercase tracking-[0.11em] text-[#fcd34d] whitespace-nowrap">
                   Company Ltd Rwanda
                 </span>
               </span>
@@ -991,7 +1252,7 @@ export default function App() {
                       className={`h-9 rounded-xl px-2.5 text-[0.8rem] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                         isActive
                           ? 'bg-white text-[#002F56] font-semibold shadow-xs'
-                          : 'text-white/90 hover:text-white hover:bg-white/12'
+                          : 'text-white hover:bg-[#0d4a6f]'
                       }`}
                     >
                       {item.label}
@@ -1017,11 +1278,11 @@ export default function App() {
                   className={`inline-flex h-9 items-center gap-1 rounded-xl px-2.5 text-[0.8rem] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     view === 'training' || view === 'certificates' || view === 'promotions'
                       ? 'bg-white text-[#002F56] font-semibold shadow-xs'
-                      : 'text-white/90 hover:text-white hover:bg-white/12'
+                      : 'text-white hover:bg-[#0d4a6f]'
                   }`}
                 >
                   <span>{t.navTraining}</span>
-                  <ChevronDown className="w-3.5 h-3.5 opacity-80 shrink-0" />
+                  <ChevronDown className="w-3.5 h-3.5 shrink-0" />
                 </button>
                 {trainingDropdownOpen && (
                   <div className="absolute left-0 top-full pt-2 w-60 z-50">
@@ -1086,7 +1347,7 @@ export default function App() {
                   className={`h-9 rounded-xl px-2.5 text-[0.8rem] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     view === 'locations'
                       ? 'bg-white text-[#002F56] font-semibold shadow-xs'
-                      : 'text-white/90 hover:text-white hover:bg-white/12'
+                      : 'text-white hover:bg-[#0d4a6f]'
                   }`}
                 >
                   {t.navLocations}
@@ -1102,7 +1363,7 @@ export default function App() {
                       navigateToPath('/group');
                     }
                   }}
-                  className="inline-flex h-9 items-center gap-1 rounded-xl px-2.5 text-[0.8rem] font-semibold text-[#fcd34d] hover:text-white hover:bg-white/12 whitespace-nowrap transition-colors"
+                  className="inline-flex h-9 items-center gap-1 rounded-xl px-2.5 text-[0.8rem] font-semibold text-[#fcd34d] hover:text-white hover:bg-[#0d4a6f] whitespace-nowrap transition-colors"
                 >
                   <span>{t.navGroup}</span>
                   <ArrowUpRight className="w-3.5 h-3.5 text-[#fcd34d] shrink-0" />
@@ -1115,7 +1376,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setOrderDrawerOpen(true)}
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-white/25 bg-white/12 text-xs font-semibold text-white hover:bg-white/22 hover:border-[#fcd34d]/60 transition-colors whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-[#fcd34d]/60 bg-[#0a4a44] text-xs font-semibold text-white hover:bg-[#0d5f57] hover:border-[#fcd34d] transition-colors whitespace-nowrap cursor-pointer"
                 aria-label={t.orderBag}
               >
                 <ShoppingBag className="w-3.5 h-3.5 text-[#fcd34d]" />
@@ -1137,7 +1398,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen((v) => !v)}
-                className="xl:hidden p-2 rounded-xl border border-white/25 bg-white/10 text-white hover:bg-white/20"
+                className="xl:hidden p-2 rounded-xl border border-[#fcd34d]/60 bg-[#0a4a44] text-white hover:bg-[#0d5f57]"
                 aria-label={t.menuToggleAria}
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -1171,7 +1432,7 @@ export default function App() {
                     className={`text-left py-2 px-3 rounded-xl font-medium ${
                       view === item.id || (item.id === 'catalog' && view === 'product')
                         ? 'bg-[#002F56] text-white font-semibold'
-                        : 'hover:bg-[#f1f5f9] text-[#475569] hover:text-[#002F56]'
+                        : 'hover:bg-[#f1f5f9] text-[#0f172a] hover:text-[#002F56]'
                     }`}
                   >
                     {item.label}
@@ -1228,7 +1489,7 @@ export default function App() {
               type="button"
               onClick={() => setAnnouncementVisible(false)}
               aria-label={t.dismissLabel}
-              className="text-slate-300 hover:text-white shrink-0"
+              className="text-slate-100 hover:text-white shrink-0"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -1251,7 +1512,7 @@ export default function App() {
               <div className="rounded-2xl bg-[#002F56] text-white p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
                 <div className="space-y-1">
                   <h2 className="text-2xl font-semibold text-white">{t.ctaBannerTitle}</h2>
-                  <p className="text-sm text-slate-200">{t.ctaBannerDesc}</p>
+                  <p className="text-sm text-slate-100">{t.ctaBannerDesc}</p>
                 </div>
                 <div className="flex flex-wrap gap-3 shrink-0">
                   <button
@@ -1264,7 +1525,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => navigateSection('virtual-care')}
-                    className="px-6 py-3 rounded-full border border-white/30 text-white text-sm font-semibold hover:bg-white/10 transition-colors"
+                    className="px-6 py-3 rounded-full border border-white/60 bg-[#0a3860] text-white text-sm font-semibold hover:bg-[#0d4778] transition-colors"
                   >
                     {t.navVirtualCare}
                   </button>
@@ -1479,7 +1740,25 @@ export default function App() {
                 <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
               </div>
             ) : (
-              <NewsVideosSection videos={videos} news={news} language={language} />
+              <NewsVideosSection
+                videos={videos}
+                news={news}
+                language={language}
+                activeNewsSlug={activeNewsSlug}
+                onOpenNewsSlug={(slug) => {
+                  setActiveNewsSlug(slug);
+                  const targetPath = `/news/${encodeURIComponent(slug)}`;
+                  if (typeof window !== 'undefined' && window.location.pathname !== targetPath) {
+                    window.history.pushState(null, '', targetPath);
+                  }
+                }}
+                onCloseNewsSlug={() => {
+                  setActiveNewsSlug(null);
+                  if (typeof window !== 'undefined' && window.location.pathname !== '/news') {
+                    window.history.pushState(null, '', '/news');
+                  }
+                }}
+              />
             )}
             {siteContent.faqs.length > 0 && (
               <div className="space-y-4 pt-6 border-t border-slate-200">
@@ -1531,6 +1810,42 @@ export default function App() {
               language={language}
               preselectedProductId={inquiryProductId}
             />
+          </section>
+        )}
+
+        {view === 'not-found' && (
+          <section className="max-w-3xl mx-auto px-4 sm:px-6 py-20 text-center space-y-5">
+            <p className="font-mono-num text-sm font-semibold text-[#a16207]">404</p>
+            <h1 className="text-3xl sm:text-4xl font-semibold text-[#002F56]">
+              {language === 'rw'
+                ? 'Urupapuro ntirwabonetse'
+                : language === 'fr'
+                  ? 'Page introuvable'
+                  : 'Page Not Found'}
+            </h1>
+            <p className="text-sm sm:text-base text-[#475569] max-w-xl mx-auto leading-relaxed">
+              {language === 'rw'
+                ? 'Urupapuro ushakisha ntiruri kuri uru rubuga cyangwa rwahinduriwe aho ruri.'
+                : language === 'fr'
+                  ? 'La page demandée n’existe pas ou a été déplacée.'
+                  : 'The page you requested does not exist or may have moved.'}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => navigateSection('home')}
+                className="px-6 py-2.5 rounded-full bg-[#002F56] text-white text-sm font-semibold hover:bg-[#00447B] transition-colors cursor-pointer"
+              >
+                {t.navHome}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateSection('catalog')}
+                className="px-6 py-2.5 rounded-full bg-[#eda100] text-[#001631] text-sm font-semibold hover:bg-[#fcd34d] transition-colors cursor-pointer"
+              >
+                {t.navPharmacy}
+              </button>
+            </div>
           </section>
         )}
 
@@ -1658,11 +1973,11 @@ export default function App() {
                       )}
                     </h1>
 
-                    <p className="max-w-xl text-base leading-relaxed text-slate-200 line-clamp-2">
+                    <p className="max-w-xl text-base leading-relaxed text-slate-100 line-clamp-2">
                       {getStrictText(siteContent.heroSubheadline, language)}
                     </p>
 
-                    <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-xs sm:text-sm text-slate-100">
+                    <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-xs sm:text-sm text-white">
                       {PAGE_SUMMARIES[language].home.bullets.map((item, idx) => (
                         <li key={idx} className="flex items-start gap-2">
                           <CheckCircle2 className="w-4 h-4 text-[#fcd34d] shrink-0 mt-0.5" />
@@ -1684,7 +1999,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => navigateSection('doctors')}
-                        className="inline-flex items-center justify-center gap-2 rounded-full border border-white/35 text-white hover:bg-white/10 h-12 px-5 text-sm sm:text-base font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                        className="inline-flex items-center justify-center gap-2 rounded-full border border-white/60 bg-[#0a3860] text-white hover:bg-[#0d4778] h-12 px-5 text-sm sm:text-base font-semibold transition-colors whitespace-nowrap cursor-pointer"
                       >
                         <span>{t.heroDoctorCta}</span>
                       </button>
@@ -1693,7 +2008,7 @@ export default function App() {
                         href={buildWhatsAppUrl(siteContent.whatsapp, t.consultationGreeting)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-white/90 hover:text-[#fcd34d] transition-colors whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-white hover:text-[#fcd34d] transition-colors whitespace-nowrap"
                       >
                         <MessageCircle className="w-4 h-4 text-[#eda100]" />
                         <span>{t.consultPharmacist}</span>
@@ -1775,6 +2090,17 @@ export default function App() {
               </RevealSection>
             </section>
 
+            {/* SECTION 2B: MEDICINE SHOP */}
+            <MedicineShopSection
+              products={products}
+              categories={data.categories}
+              language={language}
+              currency={currency}
+              onBuyNow={buyNowProduct}
+              onOpenFullCatalog={() => navigateSection('catalog')}
+              onOpenProductDetail={openProductDetail}
+            />
+
             {/* SECTION 3: #002F56 NAVY SPOTLIGHT BAND — TRAINING & PROMOTIONS */}
             <section id="spotlight" className="bg-[#002F56] text-white py-10 sm:py-14 border-b border-white/15">
               <RevealSection className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
@@ -1787,14 +2113,14 @@ export default function App() {
                     <h2 className="text-3xl sm:text-4xl font-semibold text-white">
                       {t.trainingHeroTitle}
                     </h2>
-                    <p className="text-sm sm:text-base text-slate-200 leading-relaxed line-clamp-2">
+                    <p className="text-sm sm:text-base text-slate-100 leading-relaxed line-clamp-2">
                       {t.trainingHeroSubtitle}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => navigateSection('certificates')}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/30 bg-white/10 text-white text-xs font-semibold hover:bg-white/20 self-start md:self-auto whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/60 bg-[#0a3860] text-white text-xs font-semibold hover:bg-[#0d4778] self-start md:self-auto whitespace-nowrap cursor-pointer"
                   >
                     <Award className="w-4 h-4 text-[#fcd34d]" />
                     <span>{t.navCertificates}</span>
@@ -2053,7 +2379,7 @@ export default function App() {
                     <Phone className="size-4" />
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-xs uppercase tracking-[0.16em] text-slate-300">{t.callUs}</span>
+                    <span className="block text-xs uppercase tracking-[0.16em] text-slate-100">{t.callUs}</span>
                     <span className="mt-0.5 block font-mono-num font-medium text-white group-hover:text-[#fcd34d] truncate">
                       {siteContent.phone}
                     </span>
@@ -2065,11 +2391,11 @@ export default function App() {
                   href={`mailto:${siteContent.email}`}
                   className="group flex min-h-11 items-center gap-4 py-5 transition-colors"
                 >
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full border border-[#fcd34d]/40 text-[#fcd34d] transition-colors duration-200 group-hover:border-[#eda100] group-hover:bg-[#eda100] group-hover:text-[#001631]">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full border border-[#fcd34d]/60 text-[#fcd34d] transition-colors duration-200 group-hover:border-[#eda100] group-hover:bg-[#eda100] group-hover:text-[#001631]">
                     <Mail className="size-4" />
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-xs uppercase tracking-[0.16em] text-slate-300">{t.contactTitle}</span>
+                    <span className="block text-xs uppercase tracking-[0.16em] text-slate-100">{t.contactTitle}</span>
                     <span className="mt-0.5 block font-medium text-white group-hover:text-[#fcd34d] truncate">
                       {siteContent.email}
                     </span>
@@ -2082,14 +2408,14 @@ export default function App() {
                   onClick={() => navigateSection('locations')}
                   className="w-full text-left group flex min-h-11 items-center gap-4 py-5 transition-colors cursor-pointer"
                 >
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full border border-[#fcd34d]/40 text-[#fcd34d] transition-colors duration-200 group-hover:border-[#eda100] group-hover:bg-[#eda100] group-hover:text-[#001631]">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full border border-[#fcd34d]/60 text-[#fcd34d] transition-colors duration-200 group-hover:border-[#eda100] group-hover:bg-[#eda100] group-hover:text-[#001631]">
                     <Navigation className="size-4" />
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-xs uppercase tracking-[0.16em] text-slate-300">{t.navLocations}</span>
+                    <span className="block text-xs uppercase tracking-[0.16em] text-slate-100">{t.navLocations}</span>
                     <span className="mt-0.5 flex items-center gap-1 font-medium text-white group-hover:text-[#fcd34d] truncate">
                       <span>{t.locationLabelShort}</span>
-                      <ArrowUpRight className="size-3.5 opacity-70 shrink-0" />
+                      <ArrowUpRight className="size-3.5 shrink-0" />
                     </span>
                   </span>
                 </button>
@@ -2108,10 +2434,10 @@ export default function App() {
                   <span className="block text-xs uppercase tracking-[0.18em] text-[#fcd34d]">{t.slogan}</span>
                 </span>
               </div>
-              <p className="max-w-sm text-sm leading-relaxed text-slate-300 line-clamp-3">
+              <p className="max-w-sm text-sm leading-relaxed text-slate-100 line-clamp-3">
                 {getStrictText(siteContent.companyProfile, language)}
               </p>
-              <p className="text-xs text-white/90 font-medium">
+              <p className="text-xs text-white font-medium">
                 {siteContent.directorName} · {getStrictText(siteContent.directorRole, language, true)}
               </p>
             </div>
@@ -2119,7 +2445,7 @@ export default function App() {
             <div className="lg:col-span-8 grid grid-cols-2 md:grid-cols-3 gap-6 text-sm">
               <nav className="space-y-2.5">
                 <h3 className="eyebrow text-[0.6875rem] tracking-[0.2em] text-[#fcd34d]">{t.footerNavHeading}</h3>
-                <ul className="space-y-2 text-slate-300">
+                <ul className="space-y-2 text-slate-100">
                   <li><button type="button" onClick={() => navigateSection('home')} className="hover:text-white cursor-pointer">{t.navHome}</button></li>
                   <li><button type="button" onClick={() => navigateSection('about')} className="hover:text-white cursor-pointer">{t.navAbout}</button></li>
                   <li><button type="button" onClick={() => navigateSection('catalog')} className="hover:text-white cursor-pointer">{t.navPharmacy}</button></li>
@@ -2131,7 +2457,7 @@ export default function App() {
 
               <nav className="space-y-2.5">
                 <h3 className="eyebrow text-[0.6875rem] tracking-[0.2em] text-[#fcd34d]">{t.navTraining} &amp; {t.navGroup}</h3>
-                <ul className="space-y-2 text-slate-300">
+                <ul className="space-y-2 text-slate-100">
                   <li><button type="button" onClick={() => navigateSection('training')} className="hover:text-white cursor-pointer">{t.navTraining}</button></li>
                   <li><button type="button" onClick={() => navigateSection('certificates')} className="hover:text-white cursor-pointer">{t.navCertificates}</button></li>
                   <li><button type="button" onClick={() => navigateSection('promotions')} className="hover:text-white cursor-pointer">{t.navPromotions}</button></li>
@@ -2156,7 +2482,7 @@ export default function App() {
 
               <nav className="space-y-2.5">
                 <h3 className="eyebrow text-[0.6875rem] tracking-[0.2em] text-[#fcd34d]">{t.footerPoliciesHeading}</h3>
-                <ul className="space-y-2 text-slate-300">
+                <ul className="space-y-2 text-slate-100">
                   <li><button type="button" onClick={() => setActivePolicyKey('privacy')} className="hover:text-white cursor-pointer">{t.legalPrivacy}</button></li>
                   <li><button type="button" onClick={() => setActivePolicyKey('terms')} className="hover:text-white cursor-pointer">{t.legalTerms}</button></li>
                   <li><button type="button" onClick={() => setActivePolicyKey('shipping')} className="hover:text-white cursor-pointer">{t.legalShipping}</button></li>
@@ -2169,7 +2495,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="pt-5 border-t border-white/15 text-xs leading-relaxed text-slate-300 space-y-2">
+          <div className="pt-5 border-t border-white/25 text-xs leading-relaxed text-slate-100 space-y-2">
             <p className="line-clamp-2">{getStrictText(siteContent.policies.medicalDisclaimer, language)}</p>
             <div className="flex flex-wrap justify-between gap-2 pt-1">
               <span>
@@ -2198,7 +2524,10 @@ export default function App() {
       {/* ORDER DRAWER */}
       <OrderDrawer
         open={orderDrawerOpen}
-        onClose={() => setOrderDrawerOpen(false)}
+        onClose={() => {
+          setOrderDrawerOpen(false);
+          setHighlightProductId(null);
+        }}
         cart={cart}
         products={products}
         branches={data.branches}
@@ -2209,10 +2538,14 @@ export default function App() {
         customerType={customerType}
         onChangeCustomerType={setCustomerType}
         onUpdateQty={updateCartQty}
-        onClearCart={() => setCart([])}
+        onClearCart={() => {
+          setCart([]);
+          setHighlightProductId(null);
+        }}
         onOrderCreated={(_ord: Order) => {
           loadBootstrap();
         }}
+        highlightProductId={highlightProductId}
       />
 
       {/* PATIENT, PARTNER & ACCOUNT MODAL (Login / Register / Patient Dashboard) */}

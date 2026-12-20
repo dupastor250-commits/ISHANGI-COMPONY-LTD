@@ -157,7 +157,7 @@ export function AnimatedLogoIntro({
         {FLOATING_LEAVES.map((leaf, i) => (
           <div
             key={i}
-            className={`absolute transition-opacity duration-500 ${isFinale ? 'opacity-100' : 'opacity-70'}`}
+            className={`absolute transition-opacity duration-500 ${isFinale ? 'opacity-100' : 'opacity-90'}`}
             style={{
               top: 'top' in leaf ? leaf.top : undefined,
               bottom: 'bottom' in leaf ? leaf.bottom : undefined,
@@ -207,7 +207,7 @@ export function AnimatedLogoIntro({
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute w-[68%] max-w-[270px] aspect-square rounded-full transition-opacity duration-500 ${
-          isFinale ? 'opacity-100' : 'opacity-70'
+          isFinale ? 'opacity-100' : 'opacity-90'
         }`}
       >
         <div
