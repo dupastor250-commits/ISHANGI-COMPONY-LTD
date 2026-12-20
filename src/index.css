@@ -9,15 +9,15 @@
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
-    /* Official #002F56 Institutional Navy & Gold Palette */
-    --ishangi-charcoal: #f8fafc;
-    --ishangi-nav: #ffffff;
+    /* Official #002F56 Institutional Navy, Gold & Mint Green (#e1f3e6) Palette */
+    --ishangi-charcoal: #e1f3e6;
+    --ishangi-nav: #e1f3e6;
     --ishangi-forest: #002F56;
-    --ishangi-border: #e2e8f0;
+    --ishangi-border: #b2d9bf;
     --ishangi-gold: #eda100;
     --ishangi-champagne: #fcd34d;
     --ishangi-white: #ffffff;
-    --ishangi-grey: #475569;
+    --ishangi-grey: #334155;
 
     --navy-950: #001631;
     --navy-900: #002F56;
@@ -27,21 +27,26 @@
     --gold-400: #eda100;
     --gold-500: #eda100;
     --gold-700: #a16207;
-    --ivory: #f8fafc;
-    --sand: #f1f5f9;
+    --mint-base: #e1f3e6;
+    --mint-soft: #e2f3e7;
+    --mint-deep: #d4ebd9;
+    --mint-edge: #d9f0df;
+    --mint-border: #b2d9bf;
+    --ivory: #e1f3e6;
+    --sand: #d4ebd9;
     --ink: #0f172a;
-    --subtle: #475569;
-    --line: #e2e8f0;
+    --subtle: #334155;
+    --line: #b2d9bf;
 
     --g: var(--navy-900);
     --gd: var(--navy-950);
     --gl: var(--navy-800);
     --gold: var(--gold-400);
-    --bg: var(--ivory);
-    --card: #ffffff;
+    --bg: var(--mint-base);
+    --card: #e1f3e6;
     --tx: var(--ink);
     --mu: var(--subtle);
-    --ln: var(--line);
+    --ln: var(--mint-border);
     --r: 16px;
   }
 
@@ -51,7 +56,7 @@
     scroll-behavior: smooth;
     scroll-padding-top: 88px;
     font-family: var(--font-sans);
-    background-color: #f8fafc;
+    background-color: #e1f3e6;
     color: #0f172a;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
@@ -63,7 +68,7 @@
     color-scheme: light;
     color-scheme: only light;
     margin: 0;
-    background-color: #f8fafc;
+    background-color: #e1f3e6;
     color: #0f172a;
     font: 16px/1.6 var(--font-sans);
   }
@@ -99,8 +104,8 @@
 }
 
 .proto-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: #e1f3e6;
+  border: 1px solid #b2d9bf;
   border-radius: var(--r);
   box-shadow: 0 10px 32px -16px rgba(0, 47, 86, 0.14);
 }
@@ -110,11 +115,11 @@
   height: 5px;
 }
 .shelf-scroll::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #d4ebd9;
   border-radius: 9999px;
 }
 .shelf-scroll::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #96c7a6;
   border-radius: 9999px;
 }
 .shelf-scroll::-webkit-scrollbar-thumb:hover {
@@ -535,8 +540,8 @@
 
 .ishangi-shop-bg {
   background-color: #e1f3e6;
-  background-image: -webkit-linear-gradient(270deg, #e1f3e6 0%, #ebf8ef 50%, #d9efe0 100%);
-  background-image: linear-gradient(180deg, #e1f3e6 0%, #ebf8ef 50%, #d9efe0 100%);
+  background-image: -webkit-linear-gradient(0deg, #e2f3e7 0%, #e1f3e6 60%, #d9f0df 100%);
+  background-image: linear-gradient(90deg, #e2f3e7 0%, #e1f3e6 60%, #d9f0df 100%);
 }
 
 .ishangi-modal-header-bg {
@@ -552,9 +557,9 @@
 }
 
 .ishangi-about-card-bg {
-  background-color: #ecfdf5;
-  background-image: -webkit-linear-gradient(315deg, #ecfdf5 0%, #ffffff 55%, #fffbeb 100%);
-  background-image: linear-gradient(135deg, #ecfdf5 0%, #ffffff 55%, #fffbeb 100%);
+  background-color: #e1f3e6;
+  background-image: -webkit-linear-gradient(0deg, #e2f3e7 0%, #e1f3e6 60%, #d9f0df 100%);
+  background-image: linear-gradient(90deg, #e2f3e7 0%, #e1f3e6 60%, #d9f0df 100%);
 }
 
 .ishangi-gold-line {
@@ -563,13 +568,59 @@
 }
 
 .ishangi-carousel-fade-left {
-  background-image: -webkit-linear-gradient(0deg, #f8fafc 0%, rgba(248, 250, 252, 0) 100%);
-  background-image: linear-gradient(90deg, #f8fafc 0%, rgba(248, 250, 252, 0) 100%);
+  background-image: -webkit-linear-gradient(0deg, #e1f3e6 0%, rgba(225, 243, 230, 0) 100%);
+  background-image: linear-gradient(90deg, #e1f3e6 0%, rgba(225, 243, 230, 0) 100%);
 }
 
 .ishangi-carousel-fade-right {
-  background-image: -webkit-linear-gradient(180deg, #f8fafc 0%, rgba(248, 250, 252, 0) 100%);
-  background-image: linear-gradient(270deg, #f8fafc 0%, rgba(248, 250, 252, 0) 100%);
+  background-image: -webkit-linear-gradient(180deg, #e1f3e6 0%, rgba(225, 243, 230, 0) 100%);
+  background-image: linear-gradient(270deg, #e1f3e6 0%, rgba(225, 243, 230, 0) 100%);
+}
+
+/* Site-wide replacement of white & pale grey backgrounds with exact user mint green (#e1f3e6) */
+.bg-white,
+.bg-white\/95,
+.bg-\[\#f8fafc\],
+.bg-\[\#F8FAFC\],
+.bg-\[\#fcfffd\],
+.bg-\[\#f7fcf9\],
+.bg-\[\#f1f9f3\],
+.bg-\[\#ebf7ef\],
+.bg-\[\#eaf6ee\],
+.bg-emerald-50 {
+  background-color: #e1f3e6 !important;
+}
+
+/* Harmonious deeper mint tint for alternating bands, nested strips, and card headers */
+.bg-\[\#f1f5f9\],
+.bg-\[\#F1F5F9\],
+.bg-slate-100,
+.hover\:bg-\[\#f1f5f9\]:hover,
+.hover\:bg-\[\#F1F5F9\]:hover,
+.hover\:bg-\[\#f8fafc\]:hover,
+.hover\:bg-\[\#F8FAFC\]:hover,
+.hover\:bg-white:hover {
+  background-color: #d4ebd9 !important;
+}
+
+/* Soft green borders & hairline dividers matching #e1f3e6 */
+.bg-slate-200 {
+  background-color: #b2d9bf !important;
+}
+.border-slate-200,
+.border-slate-200\/80,
+.border-emerald-200,
+.border-emerald-200\/70,
+.divide-slate-200 > :not(:last-child) {
+  border-color: #b2d9bf !important;
+}
+.border-slate-300 {
+  border-color: #96c7a6 !important;
+}
+
+/* Preserve crisp white inside images with brochure paper only where explicitly needed */
+img.bg-white {
+  background-color: #e1f3e6 !important;
 }
 
 .ishangi-card-scrim {
