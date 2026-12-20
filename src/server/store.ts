@@ -789,6 +789,29 @@ const LEGACY_INVENTED_PRICES: Record<string, number> = {
   'ISH-HS-015': 16000,
 };
 
+const OFFICIAL_ISHANGI_PRICE_LIST: Record<
+  string,
+  { name: string; retailPriceRwf: number; wholesalePriceRwf: number }
+> = {
+  'ISH-TH-004': { name: 'Umunyagasozi', retailPriceRwf: 8500, wholesalePriceRwf: 6000 },
+  'ISH-TH-013': { name: 'Mudahusha', retailPriceRwf: 8500, wholesalePriceRwf: 6000 },
+  'ISH-HW-007': { name: 'Sinamoni', retailPriceRwf: 5000, wholesalePriceRwf: 3000 },
+  'ISH-TH-012': { name: 'Habatunemu', retailPriceRwf: 5000, wholesalePriceRwf: 3000 },
+  'ISH-HS-014': { name: 'Lion Seragati', retailPriceRwf: 5000, wholesalePriceRwf: 3000 },
+  'ISH-HW-003': { name: 'Rusendina', retailPriceRwf: 5000, wholesalePriceRwf: 3500 },
+  'ISH-HW-008': { name: 'Ineza', retailPriceRwf: 5000, wholesalePriceRwf: 3000 },
+  'ISH-HS-002': { name: 'Tongakati CPS', retailPriceRwf: 15000, wholesalePriceRwf: 11500 },
+  'ISH-HS-016': { name: 'Green CPS', retailPriceRwf: 15000, wholesalePriceRwf: 13500 },
+  'ISH-HW-001': { name: 'Ishangi Rowaga', retailPriceRwf: 5000, wholesalePriceRwf: 3000 },
+  'ISH-HS-015': { name: 'Gisenge CPS', retailPriceRwf: 30000, wholesalePriceRwf: 26000 },
+  'ISH-HS-017': { name: 'Redical', retailPriceRwf: 30000, wholesalePriceRwf: 26000 },
+  'ISH-GW-018': { name: 'Totolpest', retailPriceRwf: 5000, wholesalePriceRwf: 3000 },
+  'ISH-HW-019': { name: 'Terimbere Mugabo', retailPriceRwf: 5000, wholesalePriceRwf: 3000 },
+  'ISH-HS-010': { name: 'Detocs', retailPriceRwf: 7000, wholesalePriceRwf: 4600 },
+  'ISH-HS-006': { name: 'Ishangi Product', retailPriceRwf: 9500, wholesalePriceRwf: 7000 },
+  'ISH-HS-011': { name: 'Colodey Combine', retailPriceRwf: 5000, wholesalePriceRwf: 3000 },
+};
+
 function hydrateStoreData(raw: Partial<StoreData>, localFallback?: StoreData): StoreData {
   const initial = createInitialStoreData();
 
@@ -823,18 +846,41 @@ function hydrateStoreData(raw: Partial<StoreData>, localFallback?: StoreData): S
     const shouldResetLegacyPrice =
       shouldUpgradePdf && typeof legacyPrice === 'number' && p.retailPriceRwf === legacyPrice;
 
-    return {
-      ...p,
-      name:
-        shouldUpgradePdf && seedMatch
+    const officialEntry = OFFICIAL_ISHANGI_PRICE_LIST[p.sku];
+    const isUnpricedLegacy =
+      !p.retailPriceRwf ||
+      p.retailPriceRwf <= 0 ||
+      p.wholesalePriceRwf === null ||
+      p.wholesalePriceRwf === undefined ||
+      shouldResetLegacyPrice;
+    const shouldApplyOfficialPrice = Boolean(officialEntry && isUnpricedLegacy);
+
+    const hasPlaceholderName =
+      typeof p.name?.en === 'string' && p.name.en.includes('Name Unclear');
+    const resolvedName =
+      shouldApplyOfficialPrice && officialEntry
+        ? {
+            en: officialEntry.name,
+            rw: officialEntry.name,
+            fr: officialEntry.name,
+          }
+        : shouldUpgradePdf && seedMatch
           ? seedMatch.name
           : {
               ...(p.name || { en: '', rw: '', fr: '' }),
+              en: hasPlaceholderName && officialEntry ? officialEntry.name : (p.name?.en ?? ''),
+              fr: hasPlaceholderName && officialEntry ? officialEntry.name : (p.name?.fr ?? ''),
               rw:
-                p.name?.rw === 'Igipfunyika cy’Imiti Rusange (Clinic/Pharmacy)'
-                  ? 'Igipfunyika cy’Imiti Rusange y’Amavuriro n’Amafarumasi'
-                  : (p.name?.rw ?? ''),
-            },
+                hasPlaceholderName && officialEntry
+                  ? officialEntry.name
+                  : p.name?.rw === 'Igipfunyika cy’Imiti Rusange (Clinic/Pharmacy)'
+                    ? 'Igipfunyika cy’Imiti Rusange y’Amavuriro n’Amafarumasi'
+                    : (p.name?.rw ?? ''),
+            };
+
+    return {
+      ...p,
+      name: resolvedName,
       shortSummary: shouldUpgradePdf && seedMatch ? seedMatch.shortSummary : p.shortSummary,
       description: shouldUpgradePdf && seedMatch ? seedMatch.description : p.description,
       medicalUse:
@@ -850,8 +896,18 @@ function hydrateStoreData(raw: Partial<StoreData>, localFallback?: StoreData): S
       warnings: shouldUpgradePdf && seedMatch ? seedMatch.warnings : p.warnings,
       storageInstructions: shouldUpgradePdf && seedMatch ? seedMatch.storageInstructions : p.storageInstructions,
       images: shouldUpgradePdf && seedMatch ? seedMatch.images : currentImages,
-      retailPriceRwf: shouldResetLegacyPrice ? 0 : p.retailPriceRwf,
-      wholesalePriceRwf: shouldResetLegacyPrice ? null : p.wholesalePriceRwf,
+      retailPriceRwf:
+        shouldApplyOfficialPrice && officialEntry
+          ? officialEntry.retailPriceRwf
+          : shouldResetLegacyPrice
+            ? 0
+            : p.retailPriceRwf,
+      wholesalePriceRwf:
+        shouldApplyOfficialPrice && officialEntry
+          ? officialEntry.wholesalePriceRwf
+          : shouldResetLegacyPrice
+            ? null
+            : p.wholesalePriceRwf,
       featured: shouldUpgradePdf ? true : p.featured,
       productOrigin: p.productOrigin ?? 'Rwanda',
       requiresPrescription:
@@ -1267,7 +1323,13 @@ export async function readStore(): Promise<StoreData> {
         JSON.stringify(hydrated.auditLogs) !== JSON.stringify(supa.auditLogs) ||
         hydrated.products.some((p) => {
           const orig = supa.products.find((sp) => sp.id === p.id);
-          return !orig || JSON.stringify(orig.images) !== JSON.stringify(p.images);
+          return (
+            !orig ||
+            JSON.stringify(orig.images) !== JSON.stringify(p.images) ||
+            orig.retailPriceRwf !== p.retailPriceRwf ||
+            orig.wholesalePriceRwf !== p.wholesalePriceRwf ||
+            JSON.stringify(orig.name) !== JSON.stringify(p.name)
+          );
         });
       if (needsSync) {
         await persistLocalStore(hydrated);

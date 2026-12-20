@@ -24,6 +24,8 @@ import type {
   TrainingSchedule,
   TrainingTrackKey,
 } from '../types.ts';
+import { PAGE_SUMMARIES } from '../lib/pageSummaries.ts';
+import { PageSummaryBanner } from './PageSummaryBanner.tsx';
 import { api } from '../lib/api.ts';
 import {
   formatMoney,
@@ -213,26 +215,24 @@ export function TrainingAndCertificatesSection({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10 text-[#002F56]">
       {showTrainingBlock && (
         <section className="space-y-10">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <span className="inline-flex items-center gap-1.5 eyebrow text-[#A16207]">
-                <GraduationCap className="w-4 h-4 text-[#002F56]" />
-                <span>{t.navTraining}</span>
-              </span>
-              <h2 className="text-3xl font-semibold text-[#002F56] mt-1">{t.trainingHeroTitle}</h2>
-              <p className="text-sm text-[#475569] mt-2 max-w-3xl leading-relaxed">{t.trainingHeroSubtitle}</p>
-            </div>
-            {mode === 'combined' && onNavigateTab && (
-              <button
-                type="button"
-                onClick={() => onNavigateTab('certificates')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-slate-200 bg-white text-xs font-semibold text-[#002F56] hover:border-[#002F56] whitespace-nowrap"
-              >
-                <Award className="w-4 h-4 text-[#002F56]" />
-                <span>{t.navCertificates}</span>
-              </button>
-            )}
-          </div>
+          <PageSummaryBanner
+            eyebrow={t.navTraining}
+            title={t.trainingHeroTitle}
+            summary={PAGE_SUMMARIES[language].training.summary}
+            bullets={PAGE_SUMMARIES[language].training.bullets}
+            actions={
+              mode === 'combined' && onNavigateTab ? (
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('certificates')}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-slate-200 bg-white text-xs font-semibold text-[#002F56] hover:border-[#002F56] whitespace-nowrap"
+                >
+                  <Award className="w-4 h-4 text-[#002F56]" />
+                  <span>{t.navCertificates}</span>
+                </button>
+              ) : undefined
+            }
+          />
 
           <div className="rounded-2xl bg-[#002F56] border border-[#002244] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-white">
             <div className="flex items-start gap-3">
@@ -518,14 +518,12 @@ export function TrainingAndCertificatesSection({
 
       {showCertificateBlock && (
         <section className="space-y-8">
-          <div>
-            <span className="inline-flex items-center gap-1.5 eyebrow text-[#A16207]">
-              <Award className="w-4 h-4 text-[#002F56]" />
-              <span>{t.navCertificates}</span>
-            </span>
-            <h2 className="text-3xl font-semibold text-[#002F56] mt-1">{t.certificatePortalTitle}</h2>
-            <p className="text-sm text-[#475569] mt-1.5 max-w-3xl">{t.certificatePortalSubtitle}</p>
-          </div>
+          <PageSummaryBanner
+            eyebrow={t.navCertificates}
+            title={t.certificatePortalTitle}
+            summary={PAGE_SUMMARIES[language].certificates.summary}
+            bullets={PAGE_SUMMARIES[language].certificates.bullets}
+          />
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
             <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4 shadow-xs">

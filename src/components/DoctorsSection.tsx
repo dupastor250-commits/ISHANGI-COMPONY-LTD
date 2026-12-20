@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import {
+  ArrowUpRight,
   Calendar,
   CheckCircle2,
   Clock,
+  Handshake,
   Phone,
   Search,
   Stethoscope,
@@ -27,6 +29,7 @@ interface DoctorsSectionProps {
   currency: Currency;
   embedded?: boolean;
   onOpenFullDoctors?: () => void;
+  onOpenPartnersForm?: () => void;
 }
 
 const COPY: Record<
@@ -116,6 +119,7 @@ export function DoctorsSection({
   currency,
   embedded = false,
   onOpenFullDoctors,
+  onOpenPartnersForm,
 }: DoctorsSectionProps) {
   const t = TRANSLATIONS[language];
   const copy = COPY[language];
@@ -221,24 +225,56 @@ export function DoctorsSection({
     'w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]';
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h2 className="text-3xl sm:text-4xl font-semibold text-[#002F56]" style={{ textWrap: 'balance' }}>
-            {t.doctorsTitle}
-          </h2>
-          <p className="text-sm sm:text-base text-[#475569] mt-2 max-w-2xl">{t.doctorsSubtitle}</p>
-        </div>
-        {embedded && onOpenFullDoctors && (
+    <div className="space-y-8 sm:space-y-10">
+      {embedded ? (
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 animate-fade-up">
+          <div className="space-y-1.5">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-[#002F56]" style={{ textWrap: 'balance' }}>
+              {t.doctorsTitle}
+            </h2>
+            {onOpenFullDoctors && (
+              <button
+                type="button"
+                onClick={onOpenFullDoctors}
+                className="text-sm font-semibold text-[#A16207] hover:text-[#002F56] hover:underline transition-colors cursor-pointer"
+              >
+                {copy.viewAll}
+              </button>
+            )}
+          </div>
           <button
             type="button"
-            onClick={onOpenFullDoctors}
-            className="text-sm font-semibold text-[#A16207] hover:text-[#00447B] transition-colors self-start md:self-auto"
+            onClick={onOpenPartnersForm}
+            className="group self-start sm:self-auto inline-flex items-center gap-3 rounded-full border border-[#002F56]/20 bg-[#002F56] hover:bg-[#eda100] pl-3.5 pr-5 py-2.5 text-white hover:text-[#001631] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#002F56]"
           >
-            {copy.viewAll}
+            <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#fcd34d]/20 group-hover:bg-[#001631]/10 text-[#fcd34d] group-hover:text-[#001631] transition-colors">
+              <Handshake className="w-4 h-4" strokeWidth={2} />
+            </span>
+            <span className="text-base sm:text-lg font-semibold tracking-wide">
+              Abafatanyabikorwa
+            </span>
+            <ArrowUpRight className="w-4 h-4 text-[#fcd34d] group-hover:text-[#001631] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </button>
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <h2 className="text-3xl sm:text-4xl font-semibold text-[#002F56]" style={{ textWrap: 'balance' }}>
+              {t.doctorsTitle}
+            </h2>
+            <p className="text-sm sm:text-base text-[#475569] mt-2 max-w-2xl">{t.doctorsSubtitle}</p>
+          </div>
+          {onOpenFullDoctors && (
+            <button
+              type="button"
+              onClick={onOpenFullDoctors}
+              className="text-sm font-semibold text-[#A16207] hover:text-[#00447B] transition-colors self-start md:self-auto"
+            >
+              {copy.viewAll}
+            </button>
+          )}
+        </div>
+      )}
 
       {!embedded && (
         <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-3 shadow-md">
@@ -270,7 +306,7 @@ export function DoctorsSection({
       )}
 
       {visibleDoctors.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-sm text-[#475569]">
+        <div className="bg-[#F8FAFC] border border-slate-200 rounded-2xl p-10 text-center text-sm text-[#475569]">
           {copy.emptyList}
         </div>
       ) : (

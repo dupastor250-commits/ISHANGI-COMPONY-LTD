@@ -13,6 +13,8 @@ import {
   TRANSLATIONS,
 } from '../i18n.ts';
 import { calculateOrderPricing } from '../server/pricing.ts';
+import { PAGE_SUMMARIES } from '../lib/pageSummaries.ts';
+import { PageSummaryBanner } from './PageSummaryBanner.tsx';
 
 interface WholesaleSectionProps {
   products: PublicProduct[];
@@ -214,10 +216,12 @@ export function WholesaleSection({
 
   return (
     <div className="space-y-8 text-[#002F56]">
-      <div>
-        <h2 className="text-3xl sm:text-4xl font-semibold text-[#002F56]">{t.wholesaleTitle}</h2>
-        <p className="text-sm sm:text-base text-[#475569] mt-2 max-w-2xl">{t.wholesaleSubtitle}</p>
-      </div>
+      <PageSummaryBanner
+        eyebrow={t.navWholesale}
+        title={t.wholesaleTitle}
+        summary={PAGE_SUMMARIES[language].wholesale.summary}
+        bullets={PAGE_SUMMARIES[language].wholesale.bullets}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 space-y-5 shadow-xs">

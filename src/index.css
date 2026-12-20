@@ -128,6 +128,331 @@
   animation: fadeUpSoft 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes medicineMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.medicine-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: medicineMarquee 52s linear infinite;
+  will-change: transform;
+}
+
+.medicine-marquee-viewport:hover .medicine-marquee-track,
+.medicine-marquee-viewport:focus-within .medicine-marquee-track {
+  animation-play-state: paused;
+}
+
+/* Premium ISHANGI Animated Logo Intro */
+@keyframes logoStage1Center {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.55) rotate(0deg);
+  }
+  20% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1.03) rotate(0deg);
+  }
+  34% {
+    opacity: 1;
+    transform: translate3d(-4px, -5px, 0) scale(1) rotate(-3deg);
+  }
+  48% {
+    opacity: 1;
+    transform: translate3d(4px, 3px, 0) scale(1.01) rotate(3deg);
+  }
+  62% {
+    opacity: 1;
+    transform: translate3d(-3px, -4px, 0) scale(1) rotate(-2deg);
+  }
+  76% {
+    opacity: 1;
+    transform: translate3d(2px, 2px, 0) scale(1) rotate(1.5deg);
+  }
+  88% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.92) rotate(0deg);
+  }
+}
+
+@keyframes logoStage2Right {
+  0% {
+    opacity: 0;
+    transform: translate3d(145%, 0, 0) scale(0.9);
+  }
+  12% {
+    opacity: 1;
+  }
+  52% {
+    opacity: 1;
+    transform: translate3d(-3%, 0, 0) scale(1.02);
+  }
+  68% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  86% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.9);
+  }
+}
+
+@keyframes logoStage3Left {
+  0% {
+    opacity: 0;
+    transform: translate3d(-145%, 0, 0) scale(0.9);
+  }
+  12% {
+    opacity: 1;
+  }
+  52% {
+    opacity: 1;
+    transform: translate3d(3%, 0, 0) scale(1.02);
+  }
+  68% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  86% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.9);
+  }
+}
+
+@keyframes logoStage4Top {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -145%, 0) scale(0.88);
+  }
+  14% {
+    opacity: 1;
+  }
+  44% {
+    opacity: 1;
+    transform: translate3d(0, 8%, 0) scale(1.03);
+  }
+  58% {
+    opacity: 1;
+    transform: translate3d(0, -4%, 0) scale(0.99);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(0, 1.5%, 0) scale(1.005);
+  }
+  82% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  90% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.9);
+  }
+}
+
+@keyframes logoStage5Bottom {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 145%, 0) scale(0.88);
+  }
+  14% {
+    opacity: 1;
+  }
+  54% {
+    opacity: 1;
+    transform: translate3d(0, -2.5%, 0) scale(1.02);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  88% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes logoFinaleFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) scale(1.025);
+  }
+}
+
+@keyframes logoHaloPulse {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes logoTrailRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(120%, -50%, 0) scaleX(1.3);
+  }
+  20% {
+    opacity: 0.85;
+  }
+  65% {
+    opacity: 0;
+    transform: translate3d(-15%, -50%, 0) scaleX(0.6);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes logoTrailLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(-120%, -50%, 0) scaleX(1.3);
+  }
+  20% {
+    opacity: 0.85;
+  }
+  65% {
+    opacity: 0;
+    transform: translate3d(15%, -50%, 0) scaleX(0.6);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes logoRingSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes logoRingSpinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes logoParticleRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.6);
+  }
+  25% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(10px, -68px, 0) scale(1.1);
+  }
+}
+
+@keyframes logoLeafDrift {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-14deg);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translate3d(12px, -14px, 0) rotate(12deg);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-14deg);
+    opacity: 0.65;
+  }
+}
+
+.logo-anim-stage-1 {
+  animation: logoStage1Center 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.logo-anim-stage-2 {
+  animation: logoStage2Right 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.logo-anim-stage-3 {
+  animation: logoStage3Left 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.logo-anim-stage-4 {
+  animation: logoStage4Top 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.logo-anim-stage-5 {
+  animation: logoStage5Bottom 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.logo-anim-finale {
+  animation: logoFinaleFloat 2.4s ease-in-out infinite;
+}
+
+.logo-halo-pulse {
+  animation: logoHaloPulse 2.4s ease-in-out infinite;
+}
+
+.logo-trail-right {
+  animation: logoTrailRight 0.82s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.logo-trail-left {
+  animation: logoTrailLeft 0.82s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.logo-ring-cw {
+  animation: logoRingSpin 8s linear infinite;
+}
+
+.logo-ring-ccw {
+  animation: logoRingSpinReverse 12s linear infinite;
+}
+
+.logo-particle {
+  animation: logoParticleRise linear infinite;
+}
+
+.logo-leaf-drift {
+  animation: logoLeafDrift ease-in-out infinite;
+}
+
 @media print {
   .no-print {
     display: none !important;

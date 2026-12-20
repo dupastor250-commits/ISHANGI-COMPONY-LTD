@@ -22,13 +22,13 @@ export function BrandMark({ size = 40, className = '' }: BrandMarkProps) {
 
   return (
     <img
-      src="/assets/aistudio/WhatsApp_Image_2026-11-22_at_02.05.11_3f97b15d.jpeg"
+      src="/assets/aistudio/ishangi-logo-transparent.png"
       alt="ISHANGI COMPANY L.T.D RWANDA official logo"
       width={size}
       height={size}
       referrerPolicy="no-referrer"
       onError={() => setImgError(true)}
-      className={`rounded-full object-cover bg-white border border-slate-200 shrink-0 ${className}`}
+      className={`object-contain shrink-0 ${className}`}
       style={{ width: size, height: size }}
     />
   );

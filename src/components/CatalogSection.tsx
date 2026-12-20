@@ -4,6 +4,8 @@ import type { Category, Currency, Language } from '../types.ts';
 import type { PublicProduct } from '../lib/api.ts';
 import { buildWhatsAppUrl, formatMoney, getStrictText, TRANSLATIONS } from '../i18n.ts';
 import { ProductCard } from './ProductCard.tsx';
+import { PAGE_SUMMARIES } from '../lib/pageSummaries.ts';
+import { PageSummaryBanner } from './PageSummaryBanner.tsx';
 
 interface CatalogSectionProps {
   products: PublicProduct[];
@@ -19,6 +21,26 @@ interface CatalogSectionProps {
   onOpenDetail: (product: PublicProduct) => void;
   onAddToCart: (product: PublicProduct) => void;
 }
+
+const OFFICIAL_PRICE_LIST_SKUS = [
+  'ISH-TH-004',
+  'ISH-TH-013',
+  'ISH-HW-007',
+  'ISH-TH-012',
+  'ISH-HS-014',
+  'ISH-HW-003',
+  'ISH-HW-008',
+  'ISH-HS-002',
+  'ISH-HS-016',
+  'ISH-HW-001',
+  'ISH-HS-015',
+  'ISH-HS-017',
+  'ISH-GW-018',
+  'ISH-HW-019',
+  'ISH-HS-010',
+  'ISH-HS-006',
+  'ISH-HS-011',
+];
 
 export function CatalogSection({
   products,
@@ -108,49 +130,54 @@ export function CatalogSection({
     [recentlyViewedIds, products]
   );
 
+  const officialPriceListProducts = useMemo(() => {
+    const bySku = new Map(products.map((p) => [p.sku, p]));
+    return OFFICIAL_PRICE_LIST_SKUS.map((sku) => bySku.get(sku)).filter(
+      (p): p is PublicProduct => Boolean(p && p.retailPriceRwf > 0)
+    );
+  }, [products]);
+
   return (
     <div className="bg-[#F8FAFC] text-[#002F56]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-          <div>
-            <div className="eyebrow text-[#A16207] mb-1.5">{t.navPharmacy}</div>
-            <h1 className="text-3xl sm:text-4xl font-semibold text-[#002F56]" style={{ textWrap: 'balance' }}>
-              {t.navProducts}
-            </h1>
-            <p className="text-base text-[#475569] mt-2 max-w-2xl">{t.featuredSubtitle}</p>
-          </div>
+        <PageSummaryBanner
+          eyebrow={t.navPharmacy}
+          title={t.navProducts}
+          summary={PAGE_SUMMARIES[language].catalog.summary}
+          bullets={PAGE_SUMMARIES[language].catalog.bullets}
+          actions={
+            <div className="flex flex-wrap items-center gap-2.5 no-print">
+              <a
+                href={buildWhatsAppUrl(whatsappNumber, t.consultationGreeting)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white border border-slate-300 text-[#A16207] text-xs font-semibold hover:bg-[#F1F5F9] whitespace-nowrap shrink-0 transition-colors"
+              >
+                <MessageCircle className="w-4 h-4 text-[#002F56]" />
+                <span>{t.consultPharmacist}</span>
+              </a>
 
-          <div className="flex flex-wrap items-center gap-2.5 no-print">
-            <a
-              href={buildWhatsAppUrl(whatsappNumber, t.consultationGreeting)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white border border-slate-300 text-[#A16207] text-xs font-semibold hover:bg-[#F1F5F9] whitespace-nowrap shrink-0 transition-colors"
-            >
-              <MessageCircle className="w-4 h-4 text-[#002F56]" />
-              <span>{t.consultPharmacist}</span>
-            </a>
+              {comparedProducts.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowCompareModal(true)}
+                  className="px-4 py-2.5 rounded-full bg-[#EDA100] text-[#001631] text-xs font-semibold hover:bg-[#FCD34D] whitespace-nowrap shrink-0 transition-colors"
+                >
+                  {t.compare} ({comparedProducts.length})
+                </button>
+              )}
 
-            {comparedProducts.length > 0 && (
               <button
                 type="button"
-                onClick={() => setShowCompareModal(true)}
-                className="px-4 py-2.5 rounded-full bg-[#EDA100] text-[#001631] text-xs font-semibold hover:bg-[#FCD34D] whitespace-nowrap shrink-0 transition-colors"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-slate-200 bg-white text-xs font-semibold text-[#002F56] hover:border-[#002F56] whitespace-nowrap shrink-0 transition-colors"
               >
-                {t.compare} ({comparedProducts.length})
+                <Printer className="w-3.5 h-3.5 text-[#002F56]" />
+                <span>{t.downloadCatalog}</span>
               </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-slate-200 bg-white text-xs font-semibold text-[#002F56] hover:border-[#002F56] whitespace-nowrap shrink-0 transition-colors"
-            >
-              <Printer className="w-3.5 h-3.5 text-[#002F56]" />
-              <span>{t.downloadCatalog}</span>
-            </button>
-          </div>
-        </div>
+            </div>
+          }
+        />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 no-print">
           <div className="lg:col-span-7 rounded-2xl bg-[#F1F5F9] border border-[#002F56]/25 px-4 py-3 flex items-start gap-2.5 text-xs text-[#002F56] leading-relaxed">
@@ -393,6 +420,81 @@ export function CatalogSection({
               </div>
             )}
           </>
+        )}
+
+        {officialPriceListProducts.length > 0 && (
+          <section className="pt-8 border-t border-slate-200 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+              <div>
+                <h2 className="text-xl font-semibold text-[#002F56]">
+                  {language === 'rw'
+                    ? 'Urutonde rw’Ibiciro (RWF)'
+                    : language === 'fr'
+                      ? 'Liste Officielle des Prix (RWF)'
+                      : 'Official Product Price List (RWF)'}
+                </h2>
+                <p className="text-sm text-[#475569] mt-0.5">
+                  {language === 'rw'
+                    ? 'Ibiciro bisanzwe n’iby’abaranguzi mu mafaranga y’u Rwanda (RWF).'
+                    : language === 'fr'
+                      ? 'Prix de détail et tarifs de gros en francs rwandais (RWF).'
+                      : 'Retail selling prices and wholesale rates in Rwandan Francs (RWF).'}
+                </p>
+              </div>
+              <span className="text-xs font-mono-num font-semibold text-[#A16207]">
+                {officialPriceListProducts.length}{' '}
+                {language === 'rw' ? 'imiti' : language === 'fr' ? 'produits' : 'products'}
+              </span>
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#002F56] text-white text-xs uppercase tracking-wider">
+                      <th className="py-3.5 px-4 font-semibold w-12">#</th>
+                      <th className="py-3.5 px-4 font-semibold">
+                        {language === 'rw' ? 'Izina ry’Umuti' : language === 'fr' ? 'Produit' : 'Product Name'}
+                      </th>
+                      <th className="py-3.5 px-4 font-semibold text-right whitespace-nowrap">
+                        {t.retailPrice} (RWF)
+                      </th>
+                      <th className="py-3.5 px-4 font-semibold text-right whitespace-nowrap bg-[#001F3A]">
+                        {t.wholesalePrice} (RWF)
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {officialPriceListProducts.map((item, idx) => (
+                      <tr
+                        key={item.id}
+                        className="hover:bg-[#F8FAFC] transition-colors"
+                      >
+                        <td className="py-3 px-4 font-mono-num text-[#64748B]">{idx + 1}</td>
+                        <td className="py-3 px-4 font-medium text-[#002F56]">
+                          <button
+                            type="button"
+                            onClick={() => onOpenDetail(item)}
+                            className="text-left hover:text-[#00447B] hover:underline focus-visible:outline-none focus-visible:underline"
+                          >
+                            {getStrictText(item.name, language, true)}
+                          </button>
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono-num font-semibold text-[#002F56] whitespace-nowrap">
+                          {formatMoney(item.retailPriceRwf, 'RWF')}
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono-num font-semibold text-[#A16207] bg-[#FEF9EC]/60 whitespace-nowrap">
+                          {item.wholesalePriceRwf !== null && item.wholesalePriceRwf > 0
+                            ? formatMoney(item.wholesalePriceRwf, 'RWF')
+                            : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
         )}
 
         {recentlyViewed.length > 0 && (

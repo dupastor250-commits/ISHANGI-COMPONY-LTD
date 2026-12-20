@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   ChevronDown,
   GraduationCap,
+  Handshake,
   HeartPulse,
   Laptop,
   Mail,
@@ -69,7 +70,12 @@ import { TrainingAndCertificatesSection } from './components/TrainingAndCertific
 import { AccountModal } from './components/AccountModal.tsx';
 import { AdminDashboard } from './components/AdminDashboard.tsx';
 import { ServerUnavailableNotice } from './components/ServerUnavailableNotice.tsx';
-import { AnimatedStat, RevealSection } from './components/MotionPrimitives.tsx';
+import { PageSummaryBanner } from './components/PageSummaryBanner.tsx';
+import { PAGE_SUMMARIES } from './lib/pageSummaries.ts';
+import { RevealSection } from './components/MotionPrimitives.tsx';
+import { MedicineImageCarousel } from './components/MedicineImageCarousel.tsx';
+import { AnimatedLogoIntro } from './components/AnimatedLogoIntro.tsx';
+import { PartnerRegistrationModal } from './components/PartnerRegistrationModal.tsx';
 import GroupApp, {
   GROUP_SECTION_PATHS,
   parseGroupSectionFromLocation,
@@ -202,6 +208,7 @@ export default function App() {
     }
   });
   const [orderDrawerOpen, setOrderDrawerOpen] = useState(false);
+  const [partnerModalOpen, setPartnerModalOpen] = useState(false);
   const [comparedIds, setComparedIds] = useState<string[]>([]);
   const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>([]);
 
@@ -567,20 +574,29 @@ export default function App() {
 
   const renderVirtualCareModule = (standalone = false) => (
     <div className="space-y-6">
-      <div className="max-w-3xl space-y-3">
-        <div className="eyebrow inline-flex items-center gap-3 text-[#a16207]">
-          <span aria-hidden="true" className="h-px w-8 bg-[#eda100]" />
-          <Laptop className="w-4 h-4" />
-          <span>{t.virtualKicker}</span>
+      {standalone ? (
+        <PageSummaryBanner
+          eyebrow={t.virtualKicker}
+          title={t.virtualTitle}
+          summary={PAGE_SUMMARIES[language].virtualCare.summary}
+          bullets={PAGE_SUMMARIES[language].virtualCare.bullets}
+        />
+      ) : (
+        <div className="max-w-3xl space-y-2.5">
+          <div className="eyebrow inline-flex items-center gap-3 text-[#a16207]">
+            <span aria-hidden="true" className="h-px w-8 bg-[#eda100]" />
+            <Laptop className="w-4 h-4" />
+            <span>{t.virtualKicker}</span>
+          </div>
+          <h2
+            className="text-3xl sm:text-4xl font-semibold text-[#002F56] leading-tight"
+            style={{ textWrap: 'balance' }}
+          >
+            {t.virtualTitle}
+          </h2>
+          <p className="text-sm sm:text-base text-[#475569] leading-relaxed line-clamp-2">{t.virtualSubtitle}</p>
         </div>
-        <h2
-          className="text-3xl sm:text-4xl font-semibold text-[#002F56] leading-tight"
-          style={{ textWrap: 'balance' }}
-        >
-          {t.virtualTitle}
-        </h2>
-        <p className="text-sm sm:text-base text-[#475569] leading-relaxed line-clamp-2">{t.virtualSubtitle}</p>
-      </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {[
@@ -627,16 +643,12 @@ export default function App() {
 
   const renderLocationsContent = () => (
     <div className="space-y-8">
-      <div className="space-y-2">
-        <div className="eyebrow inline-flex items-center gap-3 text-[#a16207]">
-          <span aria-hidden="true" className="h-px w-8 bg-[#eda100]" />
-          <span>{t.navLocations}</span>
-        </div>
-        <h2 className="text-3xl sm:text-4xl font-semibold text-[#002F56]" style={{ textWrap: 'balance' }}>
-          {t.locationsTitle}
-        </h2>
-        <p className="text-sm sm:text-base text-[#475569] mt-1 max-w-2xl line-clamp-2">{t.locationsSubtitle}</p>
-      </div>
+      <PageSummaryBanner
+        eyebrow={t.navLocations}
+        title={t.locationsTitle}
+        summary={PAGE_SUMMARIES[language].locations.summary}
+        bullets={PAGE_SUMMARIES[language].locations.bullets}
+      />
 
       {serverUnavailable && data.branches.length === 0 ? (
         <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
@@ -774,16 +786,20 @@ export default function App() {
 
   const renderAboutContent = () => (
     <div className="space-y-8">
+      <PageSummaryBanner
+        eyebrow={t.navAbout}
+        title={t.aboutTitle}
+        summary={PAGE_SUMMARIES[language].about.summary}
+        bullets={PAGE_SUMMARIES[language].about.bullets}
+      />
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <div className="lg:col-span-6 space-y-4">
           <div className="eyebrow inline-flex items-center gap-3 text-[#a16207]">
             <span aria-hidden="true" className="h-px w-8 bg-[#eda100]" />
             <span>{getStrictText(siteContent.slogan, language, true)}</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-semibold text-[#002F56]" style={{ textWrap: 'balance' }}>
-            {t.aboutTitle}
-          </h2>
-          <p className="text-sm sm:text-base text-[#475569] leading-relaxed line-clamp-3">
+          <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
             {getStrictText(siteContent.aboutHistory, language)}
           </p>
           <div className="p-4 rounded-2xl bg-white border border-slate-200 flex items-center gap-4 shadow-xs">
@@ -798,12 +814,12 @@ export default function App() {
           </div>
         </div>
         <div className="lg:col-span-6">
-          <div className="rounded-2xl overflow-hidden border border-slate-200 bg-white p-4 sm:p-5 shadow-xs">
+          <div className="rounded-2xl overflow-hidden border border-emerald-200/70 bg-gradient-to-br from-emerald-50 via-white to-amber-50/40 p-6 sm:p-8 shadow-xs flex items-center justify-center">
             <img
-              src="/assets/aistudio/WhatsApp_Image_2026-11-22_at_02.05.11_3f97b15d.jpeg"
+              src="/assets/aistudio/ishangi-logo-transparent.png"
               alt={`ISHANGI COMPANY L.T.D RWANDA — ${t.brandName}`}
               referrerPolicy="no-referrer"
-              className="w-full aspect-[4/3] object-contain rounded-xl bg-[#f8fafc] p-4"
+              className="w-full max-w-[300px] aspect-square object-contain drop-shadow-lg"
             />
           </div>
         </div>
@@ -931,27 +947,32 @@ export default function App() {
         <div className="max-w-7xl mx-auto pointer-events-auto">
           <nav
             aria-label="Main"
-            className="relative flex h-16 items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white/95 pl-3 pr-2.5 backdrop-blur-xl backdrop-saturate-150 shadow-[0_12px_36px_-16px_rgba(0,47,86,0.18)]"
+            className="relative flex h-16 items-center justify-between gap-2 rounded-2xl border border-[#eda100]/35 bg-gradient-to-r from-[#001f3d]/95 via-[#00345a]/95 to-[#065239]/95 pl-3 pr-2.5 backdrop-blur-xl backdrop-saturate-150 shadow-[0_14px_38px_-14px_rgba(0,22,49,0.55)]"
           >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#fcd34d]/60 to-transparent"
+            />
+
             {/* Official Logo & Wordmark */}
             <button
               type="button"
               onClick={() => navigateSection('home')}
-              className="flex shrink-0 items-center gap-3 rounded-xl pr-2 text-left cursor-pointer focus-visible:outline-none"
+              className="flex shrink-0 items-center gap-2.5 rounded-xl pr-1 text-left cursor-pointer focus-visible:outline-none"
             >
-              <BrandMark size={40} />
+              <BrandMark size={38} className="drop-shadow-[0_0_8px_rgba(252,211,77,0.35)]" />
               <span className="flex flex-col leading-none">
-                <span className="font-display text-[1.0625rem] font-semibold tracking-tight text-[#002F56]">
+                <span className="font-display text-[1rem] font-semibold tracking-tight text-white">
                   ISHANGI
                 </span>
-                <span className="mt-1 text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-[#a16207]">
+                <span className="mt-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.11em] text-[#fcd34d] whitespace-nowrap">
                   Company Ltd Rwanda
                 </span>
               </span>
             </button>
 
             {/* Primary Links */}
-            <ul className="hidden xl:flex min-w-0 items-center gap-1">
+            <ul className="hidden xl:flex shrink-0 items-center gap-0.5">
               {[
                 { id: 'home' as ViewMode, label: t.navHome },
                 { id: 'about' as ViewMode, label: t.navAbout },
@@ -967,10 +988,10 @@ export default function App() {
                         if (item.id === 'catalog') setSelectedCategoryId('');
                         navigateSection(item.id);
                       }}
-                      className={`h-10 rounded-xl px-3 text-[0.875rem] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                      className={`h-9 rounded-xl px-2.5 text-[0.8rem] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                         isActive
-                          ? 'bg-[#002F56] text-white font-semibold'
-                          : 'text-[#002F56]/80 hover:text-[#002F56] hover:bg-[#f1f5f9]'
+                          ? 'bg-white text-[#002F56] font-semibold shadow-xs'
+                          : 'text-white/90 hover:text-white hover:bg-white/12'
                       }`}
                     >
                       {item.label}
@@ -993,14 +1014,14 @@ export default function App() {
                     setTrainingDropdownOpen(false);
                     navigateSection('training');
                   }}
-                  className={`inline-flex h-10 items-center gap-1 rounded-xl px-3 text-[0.875rem] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`inline-flex h-9 items-center gap-1 rounded-xl px-2.5 text-[0.8rem] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     view === 'training' || view === 'certificates' || view === 'promotions'
-                      ? 'bg-[#002F56] text-white font-semibold'
-                      : 'text-[#002F56]/80 hover:text-[#002F56] hover:bg-[#f1f5f9]'
+                      ? 'bg-white text-[#002F56] font-semibold shadow-xs'
+                      : 'text-white/90 hover:text-white hover:bg-white/12'
                   }`}
                 >
                   <span>{t.navTraining}</span>
-                  <ChevronDown className="w-3.5 h-3.5 opacity-75" />
+                  <ChevronDown className="w-3.5 h-3.5 opacity-80 shrink-0" />
                 </button>
                 {trainingDropdownOpen && (
                   <div className="absolute left-0 top-full pt-2 w-60 z-50">
@@ -1062,10 +1083,10 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => navigateSection('locations')}
-                  className={`h-10 rounded-xl px-3 text-[0.875rem] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`h-9 rounded-xl px-2.5 text-[0.8rem] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     view === 'locations'
-                      ? 'bg-[#002F56] text-white font-semibold'
-                      : 'text-[#002F56]/80 hover:text-[#002F56] hover:bg-[#f1f5f9]'
+                      ? 'bg-white text-[#002F56] font-semibold shadow-xs'
+                      : 'text-white/90 hover:text-white hover:bg-white/12'
                   }`}
                 >
                   {t.navLocations}
@@ -1081,33 +1102,33 @@ export default function App() {
                       navigateToPath('/group');
                     }
                   }}
-                  className="inline-flex h-10 items-center gap-1 rounded-xl px-3 text-[0.875rem] font-semibold text-[#00447B] hover:bg-[#f1f5f9] whitespace-nowrap transition-colors"
+                  className="inline-flex h-9 items-center gap-1 rounded-xl px-2.5 text-[0.8rem] font-semibold text-[#fcd34d] hover:text-white hover:bg-white/12 whitespace-nowrap transition-colors"
                 >
                   <span>{t.navGroup}</span>
-                  <ArrowUpRight className="w-3.5 h-3.5 text-[#eda100]" />
+                  <ArrowUpRight className="w-3.5 h-3.5 text-[#fcd34d] shrink-0" />
                 </a>
               </li>
             </ul>
 
             {/* Right Actions */}
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setOrderDrawerOpen(true)}
-                className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full border border-slate-200 bg-[#f8fafc] text-xs font-semibold text-[#002F56] hover:border-[#002F56] transition-colors whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-white/25 bg-white/12 text-xs font-semibold text-white hover:bg-white/22 hover:border-[#fcd34d]/60 transition-colors whitespace-nowrap cursor-pointer"
                 aria-label={t.orderBag}
               >
-                <ShoppingBag className="w-3.5 h-3.5 text-[#002F56]" />
+                <ShoppingBag className="w-3.5 h-3.5 text-[#fcd34d]" />
                 <span className="hidden sm:inline">{t.orderBag}</span>
                 {cartCount > 0 && (
-                  <span className="font-mono-num text-[#a16207] font-bold">({cartCount})</span>
+                  <span className="font-mono-num text-[#fcd34d] font-bold">({cartCount})</span>
                 )}
               </button>
 
               <button
                 type="button"
                 onClick={() => navigateSection('doctors')}
-                className="hidden sm:inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-[#eda100] text-[#001631] text-xs font-semibold hover:bg-[#fcd34d] transition-colors whitespace-nowrap shrink-0 shadow-xs cursor-pointer"
+                className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[#eda100] text-[#001631] text-xs font-semibold hover:bg-[#fcd34d] transition-colors whitespace-nowrap shrink-0 shadow-xs cursor-pointer"
               >
                 <span>{t.heroDoctorCta}</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1116,7 +1137,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen((v) => !v)}
-                className="xl:hidden p-2 rounded-xl border border-slate-200 text-[#002F56] hover:bg-[#f1f5f9]"
+                className="xl:hidden p-2 rounded-xl border border-white/25 bg-white/10 text-white hover:bg-white/20"
                 aria-label={t.menuToggleAria}
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -1220,16 +1241,12 @@ export default function App() {
         {view === 'services' && (
           <div className="bg-[#f8fafc]">
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-              <div className="max-w-3xl space-y-2.5">
-                <div className="eyebrow inline-flex items-center gap-3 text-[#a16207]">
-                  <span aria-hidden="true" className="h-px w-8 bg-[#eda100]" />
-                  <span>{t.navServices}</span>
-                </div>
-                <h1 className="text-3xl sm:text-4xl font-semibold text-[#002F56]" style={{ textWrap: 'balance' }}>
-                  {t.servicesTitle}
-                </h1>
-                <p className="text-base text-[#475569] leading-relaxed line-clamp-2">{t.servicesPageIntro}</p>
-              </div>
+              <PageSummaryBanner
+                eyebrow={t.navServices}
+                title={t.servicesTitle}
+                summary={PAGE_SUMMARIES[language].services.summary}
+                bullets={PAGE_SUMMARIES[language].services.bullets}
+              />
               {renderServicesGrid()}
               <div className="rounded-2xl bg-[#002F56] text-white p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
                 <div className="space-y-1">
@@ -1274,15 +1291,13 @@ export default function App() {
 
         {view === 'catalog' && (
           serverUnavailable && products.length === 0 ? (
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
-              <div className="space-y-1.5">
-                <div className="eyebrow inline-flex items-center gap-3 text-[#a16207]">
-                  <span aria-hidden="true" className="h-px w-8 bg-[#eda100]" />
-                  <span>{t.navPharmacy}</span>
-                </div>
-                <h1 className="text-3xl sm:text-4xl font-semibold text-[#002F56]">{t.featuredTitle}</h1>
-                <p className="text-sm sm:text-base text-[#475569]">{t.featuredSubtitle}</p>
-              </div>
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+              <PageSummaryBanner
+                eyebrow={t.navPharmacy}
+                title={t.navProducts}
+                summary={PAGE_SUMMARIES[language].catalog.summary}
+                bullets={PAGE_SUMMARIES[language].catalog.bullets}
+              />
               <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
             </section>
           ) : (
@@ -1339,8 +1354,13 @@ export default function App() {
         {view === 'promotions' && (
           <div className="bg-[#f8fafc]">
             {serverUnavailable && data.promotions.length === 0 ? (
-              <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
-                <h1 className="text-3xl sm:text-4xl font-semibold text-[#002F56]">{t.promotionsTitle}</h1>
+              <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+                <PageSummaryBanner
+                  eyebrow={t.navPromotions}
+                  title={t.promotionsTitle}
+                  summary={PAGE_SUMMARIES[language].promotions.summary}
+                  bullets={PAGE_SUMMARIES[language].promotions.bullets}
+                />
                 <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
               </section>
             ) : (
@@ -1395,23 +1415,23 @@ export default function App() {
 
         {view === 'doctors' && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-            <div className="rounded-2xl bg-[#002F56] text-white p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
-                <div className="eyebrow text-[#fcd34d]">
-                  {t.navFindDoctor}
-                </div>
-                <h1 className="text-3xl font-semibold text-white mt-1.5">{t.bookPageTitle}</h1>
-                <p className="text-sm text-slate-200 mt-1 line-clamp-2">{t.bookPageSubtitle}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => navigateSection('virtual-care')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#eda100] text-[#001631] text-xs font-semibold hover:bg-[#fcd34d] self-start md:self-auto"
-              >
-                <Video className="w-4 h-4" />
-                <span>{t.navVirtualCare}</span>
-              </button>
-            </div>
+            <PageSummaryBanner
+              dark
+              eyebrow={t.navFindDoctor}
+              title={t.bookPageTitle}
+              summary={PAGE_SUMMARIES[language].doctors.summary}
+              bullets={PAGE_SUMMARIES[language].doctors.bullets}
+              actions={
+                <button
+                  type="button"
+                  onClick={() => navigateSection('virtual-care')}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#eda100] text-[#001631] text-xs font-semibold hover:bg-[#fcd34d]"
+                >
+                  <Video className="w-4 h-4" />
+                  <span>{t.navVirtualCare}</span>
+                </button>
+              }
+            />
             {serverUnavailable && doctors.length === 0 ? (
               <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
             ) : (
@@ -1449,7 +1469,15 @@ export default function App() {
         {view === 'news' && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
             {serverUnavailable && news.length === 0 && videos.length === 0 ? (
-              <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
+              <div className="space-y-6">
+                <PageSummaryBanner
+                  eyebrow={t.navNews}
+                  title={t.newsVideosTitle}
+                  summary={PAGE_SUMMARIES[language].news.summary}
+                  bullets={PAGE_SUMMARIES[language].news.bullets}
+                />
+                <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
+              </div>
             ) : (
               <NewsVideosSection videos={videos} news={news} language={language} />
             )}
@@ -1491,14 +1519,12 @@ export default function App() {
 
         {view === 'contact' && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
-            <div className="space-y-1.5">
-              <div className="eyebrow inline-flex items-center gap-3 text-[#a16207]">
-                <span aria-hidden="true" className="h-px w-8 bg-[#eda100]" />
-                <span>{t.navContact}</span>
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-semibold text-[#002F56]">{t.contactTitle}</h1>
-              <p className="text-base text-[#475569] max-w-2xl line-clamp-2">{t.contactSubtitle}</p>
-            </div>
+            <PageSummaryBanner
+              eyebrow={t.navContact}
+              title={t.contactTitle}
+              summary={PAGE_SUMMARIES[language].contact.summary}
+              bullets={PAGE_SUMMARIES[language].contact.bullets}
+            />
             <InquiryContactSection
               siteContent={siteContent}
               products={products}
@@ -1509,15 +1535,13 @@ export default function App() {
         )}
 
         {view === 'track' && (
-          <section className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-6">
-            <div className="space-y-1.5">
-              <div className="eyebrow inline-flex items-center gap-3 text-[#a16207]">
-                <span aria-hidden="true" className="h-px w-8 bg-[#eda100]" />
-                <span>{t.navTrack}</span>
-              </div>
-              <h1 className="text-3xl font-semibold text-[#002F56]">{t.trackOrderTitle}</h1>
-              <p className="text-sm text-[#475569]">{t.trackOrderHint}</p>
-            </div>
+          <section className="max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+            <PageSummaryBanner
+              eyebrow={t.navTrack}
+              title={t.trackOrderTitle}
+              summary={PAGE_SUMMARIES[language].track.summary}
+              bullets={PAGE_SUMMARIES[language].track.bullets}
+            />
             <form onSubmit={handleTrackSubmit} className="flex flex-col sm:flex-row gap-3">
               <input
                 required
@@ -1638,6 +1662,15 @@ export default function App() {
                       {getStrictText(siteContent.heroSubheadline, language)}
                     </p>
 
+                    <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-xs sm:text-sm text-slate-100">
+                      {PAGE_SUMMARIES[language].home.bullets.map((item, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-[#fcd34d] shrink-0 mt-0.5" />
+                          <span className="leading-snug">{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+
                     <div className="flex flex-wrap items-center gap-3 pt-1">
                       <button
                         type="button"
@@ -1673,15 +1706,11 @@ export default function App() {
                     <div className="lg:col-span-5">
                       <div className="rounded-2xl border border-white/20 bg-white text-[#0f172a] overflow-hidden shadow-2xl">
                         <div className="p-3">
-                          <div className="w-full aspect-[4/3] rounded-xl bg-[#f8fafc] border border-slate-100 p-4 sm:p-5 flex items-center justify-center">
-                            <img
-                              src={siteContent.heroImage}
-                              alt={`${t.brandName} official logo`}
-                              referrerPolicy="no-referrer"
-                              onError={() => setHeroImgFailed(true)}
-                              className="w-full h-full object-contain"
-                            />
-                          </div>
+                          <AnimatedLogoIntro
+                            src="/assets/aistudio/ishangi-logo-transparent.png"
+                            alt={`${t.brandName} official logo`}
+                            onError={() => setHeroImgFailed(true)}
+                          />
                         </div>
 
                         <div className="border-t border-slate-200 divide-y divide-slate-200 text-sm">
@@ -1735,51 +1764,14 @@ export default function App() {
               </div>
             </section>
 
-            {/* SECTION 2: STORY, METRICS & CORE SERVICES */}
+            {/* SECTION 2: MEDICINE CAROUSEL & CORE SERVICES */}
             <section id="services" className="bg-[#f8fafc] py-10 sm:py-14 border-b border-slate-200">
               <RevealSection className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-                  <div className="space-y-2 max-w-2xl">
-                    <div className="eyebrow inline-flex items-center gap-3 text-[#a16207]">
-                      <span aria-hidden="true" className="h-px w-8 bg-[#eda100]" />
-                      <span>{t.aboutPlatformKicker}</span>
-                    </div>
-                    <h2
-                      className="text-3xl sm:text-4xl font-semibold text-[#002F56]"
-                      style={{ textWrap: 'balance' }}
-                    >
-                      {t.servicesTitle}
-                    </h2>
-                    <p className="text-sm sm:text-base text-[#475569] leading-relaxed line-clamp-2">{t.aboutPlatformDesc}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => navigateSection('about')}
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-[#00447B] hover:text-[#002F56] whitespace-nowrap self-start md:self-auto cursor-pointer"
-                  >
-                    <span>{t.aboutLearnMore}</span>
-                    <ArrowUpRight className="w-4 h-4" />
-                  </button>
-                </div>
-
-                {/* Hairline Metrics Strip */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-slate-200 rounded-2xl overflow-hidden border border-slate-200 shadow-xs">
-                  {[
-                    { target: products.length, suffix: '', label: t.stat1Label },
-                    { target: categories.length, suffix: '', label: t.statCategoriesLabel },
-                    { target: documentedFormulasCount, suffix: '', label: t.statPdfFormulasLabel },
-                    { target: data.branches.length, suffix: '', label: t.statBranchesLabel },
-                  ].map((stat, idx) => (
-                    <div key={idx} className="bg-white p-5 text-center space-y-1">
-                      <div className="font-display text-3xl sm:text-4xl font-semibold text-[#002F56] tabular-nums">
-                        {serverUnavailable ? '—' : <AnimatedStat target={stat.target} suffix={stat.suffix} />}
-                      </div>
-                      <p className="text-xs font-medium text-[#475569]">{stat.label}</p>
-                    </div>
-                  ))}
-                </div>
-
-                {renderServicesGrid()}
+                <MedicineImageCarousel
+                  products={products}
+                  language={language}
+                  onSelectProduct={openProductDetail}
+                />
               </RevealSection>
             </section>
 
@@ -1950,123 +1942,44 @@ export default function App() {
               </RevealSection>
             </section>
 
-            {/* SECTION 4: FEATURED PHARMACY DIRECTORY */}
-            <section id="pharmacy" className="bg-[#f8fafc] py-10 sm:py-14 border-b border-slate-200">
-              <RevealSection className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-                  <div className="space-y-1.5 max-w-2xl">
-                    <div className="eyebrow inline-flex items-center gap-3 text-[#a16207]">
-                      <span aria-hidden="true" className="h-px w-8 bg-[#eda100]" />
-                      <span>{t.navPharmacy}</span>
-                    </div>
-                    <h2 className="text-3xl sm:text-4xl font-semibold text-[#002F56]" style={{ textWrap: 'balance' }}>
-                      {t.featuredTitle}
-                    </h2>
-                    <p className="text-sm sm:text-base text-[#475569] line-clamp-2">{t.featuredSubtitle}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => navigateSection('catalog')}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#002F56] text-white text-xs sm:text-sm font-semibold hover:bg-[#00447B] transition-colors whitespace-nowrap self-start md:self-auto shrink-0 cursor-pointer"
-                  >
-                    <span>{t.viewAllProducts}</span>
-                    <ArrowUpRight className="w-4 h-4" />
-                  </button>
-                </div>
-
-                {serverUnavailable && products.length === 0 ? (
-                  <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
-                ) : (
-                  <>
-                    <div className="space-y-3">
-                      <div className="flex flex-wrap items-center gap-5 border-b border-slate-200 pb-2">
-                        <button
-                          type="button"
-                          onClick={() => setHomeShowcaseTab('popular')}
-                          className={`pb-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-                            homeShowcaseTab === 'popular'
-                              ? 'border-[#002F56] text-[#002F56]'
-                              : 'border-transparent text-[#64748b] hover:text-[#002F56]'
-                          }`}
-                        >
-                          {t.showcaseTabPopular}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setHomeShowcaseTab('formulas')}
-                          className={`pb-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-                            homeShowcaseTab === 'formulas'
-                              ? 'border-[#002F56] text-[#002F56]'
-                              : 'border-transparent text-[#64748b] hover:text-[#002F56]'
-                          }`}
-                        >
-                          {t.showcaseTabNew} ({documentedFormulasCount})
-                        </button>
-                      </div>
-
-                      <div className="shelf-scroll flex items-center gap-2 overflow-x-auto pb-1">
-                        <button
-                          type="button"
-                          onClick={() => setHomeCategoryId('')}
-                          className={`px-4 py-1.5 rounded-full text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                            homeCategoryId === ''
-                              ? 'bg-[#002F56] text-white border-[#002F56]'
-                              : 'bg-white text-[#475569] border-slate-200 hover:border-[#002F56] hover:text-[#002F56]'
-                          }`}
-                        >
-                          {t.allCategories} ({featuredProducts.length})
-                        </button>
-                        {categories.map((cat) => {
-                          const count = featuredProducts.filter((p) => p.categoryId === cat.id).length;
-                          return (
-                            <button
-                              key={cat.id}
-                              type="button"
-                              onClick={() => setHomeCategoryId(cat.id)}
-                              className={`px-4 py-1.5 rounded-full text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                                homeCategoryId === cat.id
-                                  ? 'bg-[#002F56] text-white border-[#002F56]'
-                                  : 'bg-white text-[#475569] border-slate-200 hover:border-[#002F56] hover:text-[#002F56]'
-                              }`}
-                            >
-                              {getStrictText(cat.name, language, true)} ({count})
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                      {homeShowcaseProducts.slice(0, 6).map((prod) => (
-                        <ProductCard
-                          key={prod.id}
-                          product={prod}
-                          category={categories.find((c) => c.id === prod.categoryId)}
-                          language={language}
-                          currency={currency}
-                          isCompared={comparedIds.includes(prod.id)}
-                          onToggleCompare={toggleCompare}
-                          onOpenDetail={openProductDetail}
-                          onAddToCart={(p) => addToCart(p, 1)}
-                        />
-                      ))}
-                    </div>
-                  </>
-                )}
-              </RevealSection>
-            </section>
-
-            {/* SECTION 5: MEDICAL SPECIALISTS */}
-            <section id="doctors" className="bg-[#f1f5f9] py-10 sm:py-14 border-b border-slate-200">
+            {/* SECTION 5: PARTNERS & MEDICAL SPECIALISTS */}
+            <section
+              id="doctors"
+              className="bg-white py-12 sm:py-16 border-b border-slate-200"
+            >
               <RevealSection className="max-w-7xl mx-auto px-4 sm:px-6">
                 {serverUnavailable && doctors.length === 0 ? (
-                  <div className="space-y-4">
-                    <div className="space-y-1.5">
-                      <div className="eyebrow inline-flex items-center gap-3 text-[#a16207]">
-                        <span aria-hidden="true" className="h-px w-8 bg-[#eda100]" />
-                        <span>{t.navDoctors}</span>
+                  <div className="space-y-8">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      <div className="space-y-1">
+                        <h2 className="text-2xl sm:text-3xl font-semibold text-[#002F56]">
+                          {t.doctorsTitle}
+                        </h2>
+                        <button
+                          type="button"
+                          onClick={() => navigateSection('doctors')}
+                          className="text-sm font-semibold text-[#A16207] hover:text-[#002F56] hover:underline transition-colors cursor-pointer"
+                        >
+                          {language === 'rw'
+                            ? 'Reba abaganga bose →'
+                            : language === 'fr'
+                              ? 'Voir tous les médecins →'
+                              : 'View all doctors →'}
+                        </button>
                       </div>
-                      <h2 className="text-3xl sm:text-4xl font-semibold text-[#002F56]">{t.doctorsTitle}</h2>
+                      <button
+                        type="button"
+                        onClick={() => setPartnerModalOpen(true)}
+                        className="group inline-flex items-center gap-3 rounded-full border border-[#002F56]/20 bg-[#002F56] hover:bg-[#eda100] pl-3.5 pr-5 py-2.5 text-white hover:text-[#001631] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#002F56]"
+                      >
+                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#fcd34d]/20 group-hover:bg-[#001631]/10 text-[#fcd34d] group-hover:text-[#001631] transition-colors">
+                          <Handshake className="w-4 h-4" strokeWidth={2} />
+                        </span>
+                        <span className="text-base sm:text-lg font-semibold tracking-wide">
+                          Abafatanyabikorwa
+                        </span>
+                        <ArrowUpRight className="w-4 h-4 text-[#fcd34d] group-hover:text-[#001631] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </button>
                     </div>
                     <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
                   </div>
@@ -2077,254 +1990,50 @@ export default function App() {
                     currency={currency}
                     embedded
                     onOpenFullDoctors={() => navigateSection('doctors')}
+                    onOpenPartnersForm={() => setPartnerModalOpen(true)}
                   />
                 )}
               </RevealSection>
             </section>
 
-            {/* SECTION 6: ISHANGI GROUP SUBSIDIARY SPOTLIGHT */}
-            <section id="ishangi-group" className="bg-[#f8fafc] border-b border-slate-200 py-10 sm:py-14">
-              <RevealSection className="max-w-7xl mx-auto px-4 sm:px-6">
-                <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs">
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-                    <div className="lg:col-span-7 space-y-3">
-                      <span className="eyebrow inline-flex items-center gap-2 text-[#a16207]">
-                        <Radio className="w-4 h-4 text-[#002F56]" />
-                        <span>{t.groupSubtitleTag}</span>
-                      </span>
-                      <h2 className="text-2xl sm:text-4xl font-semibold text-[#002F56]" style={{ textWrap: 'balance' }}>
-                        ISHANGI GROUP · Radio, TV, Sports &amp; Outreach
-                      </h2>
-                      <p className="text-sm sm:text-base text-[#475569] leading-relaxed max-w-2xl line-clamp-2">
-                        {siteContent.groupIntro
-                          ? getStrictText(siteContent.groupIntro, language)
-                          : t.aboutPlatformDesc}
-                      </p>
-                      <div className="pt-1">
-                        <a
-                          href={groupWebsiteHref}
-                          onClick={(e) => {
-                            if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
-                              e.preventDefault();
-                              navigateToPath('/group');
-                            }
-                          }}
-                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#eda100] text-[#001631] text-sm font-semibold hover:bg-[#fcd34d] transition-colors shadow-xs"
-                        >
-                          <span>{t.navGroup}</span>
-                          <ArrowUpRight className="w-4 h-4" />
-                        </a>
-                      </div>
+            {/* SECTION 7: TESTIMONIALS */}
+            {writtenTestimonials.length > 0 && (
+              <section id="contact" className="bg-[#f1f5f9] py-10 sm:py-14">
+                <RevealSection className="max-w-7xl mx-auto px-4 sm:px-6 space-y-4">
+                  <div>
+                    <div className="eyebrow inline-flex items-center gap-3 text-[#a16207]">
+                      <span aria-hidden="true" className="h-px w-8 bg-[#eda100]" />
+                      <span>{t.testimonialsTitle}</span>
                     </div>
-
-                    <div className="lg:col-span-5 grid grid-cols-2 gap-3 text-xs">
-                      {[
-                        {
-                          icon: Radio,
-                          path: '/group/radio-tv',
-                          title:
-                            language === 'rw'
-                              ? 'Radiyo & TV Online'
-                              : language === 'fr'
-                                ? 'Radio & TV en Ligne'
-                                : 'Radio & TV Online',
-                          count: `${data.groupMediaPrograms.filter((m) => m.status === 'published').length} ${language === 'rw' ? 'Ibiganiro' : language === 'fr' ? 'Émissions' : 'Programs'}`,
-                        },
-                        {
-                          icon: Megaphone,
-                          path: '/group/entertainment',
-                          title:
-                            language === 'rw'
-                              ? 'Imyidagaduro & Siporo'
-                              : language === 'fr'
-                                ? 'Sport & Divertissement'
-                                : 'Sports & Entertainment',
-                          count: `${data.groupActivities.filter((a) => a.publishedStatus === 'published').length} ${language === 'rw' ? 'Ibikorwa' : language === 'fr' ? 'Activités' : 'Activities'}`,
-                        },
-                        {
-                          icon: GraduationCap,
-                          path: '/group/films',
-                          title:
-                            language === 'rw'
-                              ? 'Amarushanwa & Filime'
-                              : language === 'fr'
-                                ? 'Talents & Cinéma'
-                                : 'Talents & Films',
-                          count: `${data.galleryItems.filter((g) => g.status === 'published').length} ${language === 'rw' ? 'Amafoto/Video' : language === 'fr' ? 'Médias' : 'Gallery Items'}`,
-                        },
-                        {
-                          icon: Award,
-                          path: '/group/outreach',
-                          title:
-                            language === 'rw'
-                              ? 'Gufasha Abaturage'
-                              : language === 'fr'
-                                ? 'Actions Sociales'
-                                : 'Community Outreach',
-                          count: 'ISHANGI COMPANY LTD',
-                        },
-                      ].map((card) => {
-                        const Icon = card.icon;
-                        return (
-                          <a
-                            key={card.title}
-                            href={card.path}
-                            onClick={(e) => {
-                              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
-                                e.preventDefault();
-                                navigateToPath(card.path);
-                              }
-                            }}
-                            className="text-left bg-[#f8fafc] hover:bg-[#f1f5f9] border border-slate-200 hover:border-[#002F56] rounded-2xl p-4 space-y-1.5 transition-colors block shadow-2xs"
-                          >
-                            <Icon className="w-4 h-4 text-[#002F56]" />
-                            <div className="font-semibold text-[#002F56]">{card.title}</div>
-                            <div className="text-[11px] font-mono-num text-[#a16207] font-medium">{card.count}</div>
-                          </a>
-                        );
-                      })}
-                    </div>
+                    <p className="text-sm text-[#475569] mt-1">{t.testimonialsSubtitle}</p>
                   </div>
-                </div>
-              </RevealSection>
-            </section>
-
-            {/* SECTION 7: TESTIMONIALS, LOCATIONS & NEWSLETTER HUB */}
-            <section id="contact" className="bg-[#f1f5f9] py-10 sm:py-14">
-              <RevealSection className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
-                {writtenTestimonials.length > 0 && (
-                  <div className="space-y-4">
-                    <div>
-                      <div className="eyebrow inline-flex items-center gap-3 text-[#a16207]">
-                        <span aria-hidden="true" className="h-px w-8 bg-[#eda100]" />
-                        <span>{t.testimonialsTitle}</span>
-                      </div>
-                      <p className="text-sm text-[#475569] mt-1">{t.testimonialsSubtitle}</p>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                      {writtenTestimonials.slice(0, 3).map((item) => (
-                        <article
-                          key={item.id}
-                          className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 flex flex-col justify-between shadow-xs"
-                        >
-                          <div>
-                            <div className="flex items-center gap-2 text-xs text-[#a16207] font-semibold mb-1.5">
-                              <CheckCircle2 className="w-4 h-4 text-[#002F56]" />
-                              <span>{item.location}</span>
-                            </div>
-                            <h3 className="font-semibold text-[#002F56] text-base mb-1">
-                              {getStrictText(item.title, language, true)}
-                            </h3>
-                            <p className="text-sm text-[#475569] leading-relaxed line-clamp-3">
-                              “{getStrictText(item.content, language)}”
-                            </p>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    {writtenTestimonials.slice(0, 3).map((item) => (
+                      <article
+                        key={item.id}
+                        className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 flex flex-col justify-between shadow-xs"
+                      >
+                        <div>
+                          <div className="flex items-center gap-2 text-xs text-[#a16207] font-semibold mb-1.5">
+                            <CheckCircle2 className="w-4 h-4 text-[#002F56]" />
+                            <span>{item.location}</span>
                           </div>
-                          <div className="pt-2.5 border-t border-slate-200 text-xs font-semibold text-[#002F56]">
-                            {item.customerName}
-                          </div>
-                        </article>
-                      ))}
-                    </div>
+                          <h3 className="font-semibold text-[#002F56] text-base mb-1">
+                            {getStrictText(item.title, language, true)}
+                          </h3>
+                          <p className="text-sm text-[#475569] leading-relaxed line-clamp-3">
+                            “{getStrictText(item.content, language)}”
+                          </p>
+                        </div>
+                        <div className="pt-2.5 border-t border-slate-200 text-xs font-semibold text-[#002F56]">
+                          {item.customerName}
+                        </div>
+                      </article>
+                    ))}
                   </div>
-                )}
-
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                  {/* Locations & Wholesale Hub */}
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 flex flex-col justify-between gap-4 shadow-xs">
-                    <div className="space-y-2">
-                      <div className="eyebrow text-[#a16207]">
-                        {t.locationsTitle}
-                      </div>
-                      <h3 className="text-2xl font-semibold text-[#002F56]">{t.locationLabelShort}</h3>
-                      <p className="text-sm text-[#475569] leading-relaxed line-clamp-2">{t.locationsSubtitle}</p>
-                    </div>
-                    <div className="flex flex-wrap gap-3 pt-3 border-t border-slate-200">
-                      <button
-                        type="button"
-                        onClick={() => navigateSection('locations')}
-                        className="px-5 py-2.5 rounded-full bg-[#002F56] text-white text-xs font-semibold hover:bg-[#00447B] cursor-pointer"
-                      >
-                        {t.navLocations} →
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigateSection('wholesale')}
-                        className="px-4 py-2.5 rounded-full border border-slate-300 text-[#002F56] text-xs font-semibold hover:bg-[#f1f5f9] cursor-pointer"
-                      >
-                        {t.navWholesale}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Direct Contact & Newsletter Hub */}
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 flex flex-col justify-between gap-4 shadow-xs">
-                    <div className="space-y-2">
-                      <div className="eyebrow text-[#a16207]">
-                        {t.contactTitle}
-                      </div>
-                      <h3 className="text-2xl font-semibold text-[#002F56]">{t.newsletterTitle}</h3>
-                      <p className="text-sm text-[#475569] leading-relaxed line-clamp-2">{t.contactSubtitle}</p>
-                      {newsletterDone ? (
-                        <p className="text-sm font-semibold text-[#002F56]">{t.subscribedSuccess}</p>
-                      ) : (
-                        <form
-                          onSubmit={async (e) => {
-                            e.preventDefault();
-                            setNewsletterErr('');
-                            try {
-                              await api.subscribeNewsletter(newsletterEmail, language);
-                              setNewsletterDone(true);
-                              setNewsletterEmail('');
-                            } catch (err: any) {
-                              setNewsletterErr(localizeError(err?.message, language));
-                            }
-                          }}
-                          className="flex flex-col sm:flex-row gap-2.5 pt-1"
-                        >
-                          <input
-                            required
-                            type="email"
-                            value={newsletterEmail}
-                            onChange={(e) => setNewsletterEmail(e.target.value)}
-                            placeholder={t.newsletterPlaceholder}
-                            className="flex-1 rounded-xl border border-slate-200 bg-[#f8fafc] px-4 py-2.5 text-sm text-[#0f172a] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
-                          />
-                          <button
-                            type="submit"
-                            className="px-5 py-2.5 rounded-full bg-[#eda100] text-[#001631] text-xs font-semibold hover:bg-[#fcd34d] whitespace-nowrap shrink-0 cursor-pointer"
-                          >
-                            {t.subscribeBtn}
-                          </button>
-                        </form>
-                      )}
-                      {newsletterErr && <p className="text-xs text-red-700">{newsletterErr}</p>}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-4 pt-3 border-t border-slate-200 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => navigateSection('contact')}
-                        className="font-semibold text-[#00447B] hover:underline cursor-pointer"
-                      >
-                        {t.sendInquiry} →
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigateSection('track')}
-                        className="font-semibold text-[#a16207] hover:underline cursor-pointer"
-                      >
-                        {t.navTrack}
-                      </button>
-                      <a
-                        href={`tel:${siteContent.phone.replace(/\s+/g, '')}`}
-                        className="font-mono-num text-[#475569] hover:text-[#002F56]"
-                      >
-                        {siteContent.phone}
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              </RevealSection>
-            </section>
+                </RevealSection>
+              </section>
+            )}
           </>
         )}
       </main>
@@ -2565,6 +2274,11 @@ export default function App() {
           </button>
         </div>
       )}
+      <PartnerRegistrationModal
+        open={partnerModalOpen}
+        language={language}
+        onClose={() => setPartnerModalOpen(false)}
+      />
     </div>
   );
 }

@@ -1473,9 +1473,9 @@ function buildIshangiCatalogSeed(now, branchId) {
         slug: "sinnamon-from-ishangi",
         sku: "ISH-HW-007",
         name: {
-          rw: "SINNAMON from ISHANGI",
-          en: "SINNAMON from ISHANGI",
-          fr: "SINNAMON from ISHANGI"
+          rw: "Sinamoni",
+          en: "Sinamoni",
+          fr: "Sinamoni"
         },
         categoryId: "cat-herbal-wellness",
         shortSummary: {
@@ -1493,8 +1493,8 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Dizziness, appetite, fatigue, and family wellness support (per brochure).",
           fr: "Vertiges, app\xE9tit, fatigue et soutien familial (selon la brochure)."
         },
-        retailPriceRwf: 0,
-        wholesalePriceRwf: null,
+        retailPriceRwf: 5e3,
+        wholesalePriceRwf: 3e3,
         packaging: {
           rw: "Icupa rya 300ml",
           en: "300ml bottle",
@@ -1542,9 +1542,9 @@ function buildIshangiCatalogSeed(now, branchId) {
         slug: "ishangi-balanced-care-formula",
         sku: "ISH-HS-006",
         name: {
-          rw: "ISHANGI PRODUCTS [Name Unclear - Needs Review]",
-          en: "ISHANGI PRODUCTS [Name Unclear - Needs Review]",
-          fr: "ISHANGI PRODUCTS [Name Unclear - Needs Review]"
+          rw: "Ishangi Product",
+          en: "Ishangi Product",
+          fr: "Ishangi Product"
         },
         categoryId: "cat-herbal-supplements",
         shortSummary: {
@@ -1562,8 +1562,8 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Hormonal, kidney/bladder, joint, fatigue, and digestive support (per brochure).",
           fr: "\xC9quilibre hormonal, reins/vessie, articulations, fatigue et digestion (selon brochure)."
         },
-        retailPriceRwf: 0,
-        wholesalePriceRwf: null,
+        retailPriceRwf: 9500,
+        wholesalePriceRwf: 7e3,
         packaging: {
           rw: "Icupa rya 300ml",
           en: "300ml",
@@ -1611,9 +1611,9 @@ function buildIshangiCatalogSeed(now, branchId) {
         slug: "ineza-from-ishangi",
         sku: "ISH-HW-008",
         name: {
-          rw: "INEZA from ISHANGI",
-          en: "INEZA from ISHANGI",
-          fr: "INEZA from ISHANGI"
+          rw: "Ineza",
+          en: "Ineza",
+          fr: "Ineza"
         },
         categoryId: "cat-herbal-wellness",
         shortSummary: {
@@ -1631,8 +1631,8 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Menstrual & hormonal balance, cardiovascular, cholesterol, and immune support (per brochure).",
           fr: "\xC9quilibre menstruel et hormonal, soutien cardiovasculaire et immunitaire (selon brochure)."
         },
-        retailPriceRwf: 0,
-        wholesalePriceRwf: null,
+        retailPriceRwf: 5e3,
+        wholesalePriceRwf: 3e3,
         packaging: {
           rw: "Icupa rya 300ml",
           en: "300ml",
@@ -1680,9 +1680,9 @@ function buildIshangiCatalogSeed(now, branchId) {
         slug: "umunyagasozi-and-rukogota",
         sku: "ISH-TH-004",
         name: {
-          rw: '"UMUNYAGASOZI AND RUKOGOTA"',
-          en: '"UMUNYAGASOZI AND RUKOGOTA"',
-          fr: '"UMUNYAGASOZI AND RUKOGOTA"'
+          rw: "Umunyagasozi",
+          en: "Umunyagasozi",
+          fr: "Umunyagasozi"
         },
         categoryId: "cat-traditional-herbal",
         shortSummary: {
@@ -1700,8 +1700,8 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Stress calm, nervous wellness, gastrointestinal, cardiovascular, and immune support (per brochure).",
           fr: "Gestion du stress, \xE9quilibre nerveux, digestion, c\u0153ur et immunit\xE9 (selon brochure)."
         },
-        retailPriceRwf: 0,
-        wholesalePriceRwf: null,
+        retailPriceRwf: 8500,
+        wholesalePriceRwf: 6e3,
         packaging: {
           rw: "300ml (cyangwa ifu)",
           en: "300ml (powder or liquid)",
@@ -1749,9 +1749,9 @@ function buildIshangiCatalogSeed(now, branchId) {
         slug: "lions-slaughter-from-ishangi",
         sku: "ISH-HS-014",
         name: {
-          rw: "LIONS SLAGHTER from ISHANGI",
-          en: "LIONS SLAGHTER from ISHANGI",
-          fr: "LIONS SLAGHTER from ISHANGI"
+          rw: "Lion Seragati",
+          en: "Lion Seragati",
+          fr: "Lion Seragati"
         },
         categoryId: "cat-herbal-supplements",
         shortSummary: {
@@ -1769,8 +1769,8 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Detoxification, digestive/stomach mucosa, liver, prostate, and weight wellness (per brochure).",
           fr: "D\xE9toxification, confort gastrique, foie, prostate et contr\xF4le du poids (selon brochure)."
         },
-        retailPriceRwf: 0,
-        wholesalePriceRwf: null,
+        retailPriceRwf: 5e3,
+        wholesalePriceRwf: 3e3,
         packaging: {
           rw: "300ml (amazi cyangwa ibinini)",
           en: "300ml (liquid or tablets)",
@@ -1818,9 +1818,9 @@ function buildIshangiCatalogSeed(now, branchId) {
         slug: "habtu-nem-and-mukorokombe",
         sku: "ISH-TH-012",
         name: {
-          rw: "HABTU NEM AND MUKOROKOMBE",
-          en: "HABTU NEM AND MUKOROKOMBE",
-          fr: "HABTU NEM AND MUKOROKOMBE"
+          rw: "Habatunemu",
+          en: "Habatunemu",
+          fr: "Habatunemu"
         },
         categoryId: "cat-traditional-herbal",
         shortSummary: {
@@ -1838,8 +1838,8 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Respiratory, gastrointestinal, detoxification, blood-sugar & cardiovascular wellness (per brochure).",
           fr: "Soutien respiratoire, digestif, d\xE9toxification, glyc\xE9mie et c\u0153ur (selon brochure)."
         },
-        retailPriceRwf: 0,
-        wholesalePriceRwf: null,
+        retailPriceRwf: 5e3,
+        wholesalePriceRwf: 3e3,
         packaging: {
           rw: "300ml (cyangwa ibinini n\u2019ifu)",
           en: "300ml (tablets & powder also noted)",
@@ -2025,9 +2025,9 @@ function buildIshangiCatalogSeed(now, branchId) {
         slug: "giseng-from-ishangi",
         sku: "ISH-HS-015",
         name: {
-          rw: "Giseng from Ishangi",
-          en: "Giseng from Ishangi",
-          fr: "Giseng from Ishangi"
+          rw: "Gisenge CPS",
+          en: "Gisenge CPS",
+          fr: "Gisenge CPS"
         },
         categoryId: "cat-herbal-supplements",
         shortSummary: {
@@ -2045,8 +2045,8 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Mental relaxation, blood-sugar, respiratory, kidney, stomach & anti-fatigue support (per brochure).",
           fr: "D\xE9tente c\xE9r\xE9brale, glyc\xE9mie, respiration, reins, estomac et fatigue (selon brochure)."
         },
-        retailPriceRwf: 0,
-        wholesalePriceRwf: null,
+        retailPriceRwf: 3e4,
+        wholesalePriceRwf: 26e3,
         packaging: {
           rw: "150 gr (haboneka n\u2019ibinini)",
           en: "150 gr (tablets also noted)",
@@ -2095,9 +2095,9 @@ function buildIshangiCatalogSeed(now, branchId) {
         slug: "lucendne-mukork-igisubizo-cyubuzima",
         sku: "ISH-HW-003",
         name: {
-          rw: "LUCENDNE MUKORK \u2014 IGISU BIZO CY'UBUZIMA",
-          en: "LUCENDNE MUKORK \u2014 IGISU BIZO CY'UBUZIMA",
-          fr: "LUCENDNE MUKORK \u2014 IGISU BIZO CY'UBUZIMA"
+          rw: "Rusendina",
+          en: "Rusendina",
+          fr: "Rusendina"
         },
         categoryId: "cat-herbal-wellness",
         shortSummary: {
@@ -2115,8 +2115,8 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Respiratory, nerve/anti-fatigue, kidney, and immune wellness (per brochure).",
           fr: "Confort respiratoire, nerfs, anti-fatigue, reins et immunit\xE9 (selon brochure)."
         },
-        retailPriceRwf: 0,
-        wholesalePriceRwf: null,
+        retailPriceRwf: 5e3,
+        wholesalePriceRwf: 3500,
         packaging: {
           rw: "Icupa rya 300ml",
           en: "300ml",
@@ -2164,9 +2164,9 @@ function buildIshangiCatalogSeed(now, branchId) {
         slug: "detox-and-cps-siluo",
         sku: "ISH-HS-010",
         name: {
-          rw: "DETOX & CPS+SILUO",
-          en: "DETOX & CPS+SILUO",
-          fr: "DETOX & CPS+SILUO"
+          rw: "Detocs",
+          en: "Detocs",
+          fr: "Detocs"
         },
         categoryId: "cat-herbal-supplements",
         shortSummary: {
@@ -2184,8 +2184,8 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Detoxification, digestive/stomach mucosa, weight, liver, kidney & prostate support (per brochure).",
           fr: "D\xE9toxification, confort gastrique, poids, foie, reins et prostate (selon brochure)."
         },
-        retailPriceRwf: 0,
-        wholesalePriceRwf: null,
+        retailPriceRwf: 7e3,
+        wholesalePriceRwf: 4600,
         packaging: {
           rw: "Ibinini 3 (3cps)",
           en: "3cps",
@@ -2233,9 +2233,9 @@ function buildIshangiCatalogSeed(now, branchId) {
         slug: "rudahusha-from-ishangi",
         sku: "ISH-TH-013",
         name: {
-          rw: "RUDAHUSHA from ISHANGI COMPANY LTD RWANDA",
-          en: "RUDAHUSHA from ISHANGI COMPANY LTD RWANDA",
-          fr: "RUDAHUSHA from ISHANGI COMPANY LTD RWANDA"
+          rw: "Mudahusha",
+          en: "Mudahusha",
+          fr: "Mudahusha"
         },
         categoryId: "cat-traditional-herbal",
         shortSummary: {
@@ -2253,8 +2253,8 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Stress calm, neurological, gastrointestinal, cardiovascular, and immune support (per brochure).",
           fr: "Gestion du stress, sph\xE8re digestive, cardiovasculaire et immunit\xE9 (selon brochure)."
         },
-        retailPriceRwf: 0,
-        wholesalePriceRwf: null,
+        retailPriceRwf: 8500,
+        wholesalePriceRwf: 6e3,
         packaging: {
           rw: "200gl / 300ml",
           en: "200gl / 300ml",
@@ -2302,9 +2302,9 @@ function buildIshangiCatalogSeed(now, branchId) {
         slug: "cordy-product-combine",
         sku: "ISH-HS-011",
         name: {
-          rw: "Cordy Prodect combine",
-          en: "Cordy Prodect combine",
-          fr: "Cordy Prodect combine"
+          rw: "Colodey Combine",
+          en: "Colodey Combine",
+          fr: "Colodey Combine"
         },
         categoryId: "cat-herbal-supplements",
         shortSummary: {
@@ -2322,8 +2322,8 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Nerve, kidney, pancreas, bladder, liver, respiratory & immune support (per brochure).",
           fr: "Soutien nerveux, r\xE9nal, v\xE9sical, h\xE9patique, respiratoire et immunitaire (selon brochure)."
         },
-        retailPriceRwf: 0,
-        wholesalePriceRwf: null,
+        retailPriceRwf: 5e3,
+        wholesalePriceRwf: 3e3,
         packaging: {
           rw: "350ml / 125ml",
           en: "350ml / 125ml",
@@ -2371,9 +2371,9 @@ function buildIshangiCatalogSeed(now, branchId) {
         slug: "instant-mixture-with-tongkat-ali",
         sku: "ISH-HS-002",
         name: {
-          rw: "INSTANT MIXTURE WITH TONGKAT ALI",
-          en: "INSTANT MIXTURE WITH TONGKAT ALI",
-          fr: "INSTANT MIXTURE WITH TONGKAT ALI"
+          rw: "Tongakati CPS",
+          en: "Tongakati CPS",
+          fr: "Tongakati CPS"
         },
         categoryId: "cat-herbal-supplements",
         shortSummary: {
@@ -2391,8 +2391,8 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Circulation, kidney, bladder, prostate, back & vitality support (per brochure).",
           fr: "Circulation, reins, vessie, prostate, dos et vitalit\xE9 (selon brochure)."
         },
-        retailPriceRwf: 0,
-        wholesalePriceRwf: null,
+        retailPriceRwf: 15e3,
+        wholesalePriceRwf: 11500,
         packaging: {
           rw: "Icupa rya 300ml (cyangwa ifu nk\u2019icyayi)",
           en: "300ml (or powder as tea)",
@@ -2440,9 +2440,9 @@ function buildIshangiCatalogSeed(now, branchId) {
         slug: "ishangi-lowgar",
         sku: "ISH-HW-001",
         name: {
-          rw: "Ishangi Lowgar",
-          en: "Ishangi Lowgar",
-          fr: "Ishangi Lowgar"
+          rw: "Ishangi Rowaga",
+          en: "Ishangi Rowaga",
+          fr: "Ishangi Rowaga"
         },
         categoryId: "cat-herbal-wellness",
         shortSummary: {
@@ -2460,8 +2460,8 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Type II diabetes symptom wellness, blood-sugar & energy support (per brochure).",
           fr: "Accompagnement du diab\xE8te de type II, glyc\xE9mie et vitalit\xE9 (selon brochure)."
         },
-        retailPriceRwf: 0,
-        wholesalePriceRwf: null,
+        retailPriceRwf: 5e3,
+        wholesalePriceRwf: 3e3,
         packaging: {
           rw: "Icupa rya 300ml (haboneka n\u2019ifu n\u2019ibinini)",
           en: "300ml (powder & tablets also noted)",
@@ -3187,6 +3187,262 @@ function buildIshangiCatalogSeed(now, branchId) {
         lowStockThreshold: 12,
         requiresPrescription: true,
         isDemoEntry: true,
+        createdAt: now,
+        updatedAt: now
+      }
+    },
+    {
+      initialStock: 80,
+      product: {
+        id: "prod-ishangi-green-cps",
+        slug: "green-cps",
+        sku: "ISH-HS-016",
+        name: {
+          rw: "Green CPS",
+          en: "Green CPS",
+          fr: "Green CPS"
+        },
+        categoryId: "cat-herbal-supplements",
+        shortSummary: {
+          rw: "Inyunganirimirire y\u2019ibimera bya ISHANGI COMPANY LTD iboneka ku giciro gisanzwe n\u2019icyo kurangura.",
+          en: "ISHANGI COMPANY LTD herbal capsule supplement available at retail and wholesale prices.",
+          fr: "Compl\xE9ment alimentaire naturel ISHANGI COMPANY LTD disponible au d\xE9tail et en gros."
+        },
+        description: {
+          rw: "Green CPS ni igicuruzwa cya ISHANGI COMPANY LTD gitangwa ku giciro cy\u2019ubucuruzi gisanzwe (15,000 RWF) n\u2019icyo kurangura (13,500 RWF). Baza muganga cyangwa umuhanga mu miti mbere yo gukoresha.",
+          en: "Green CPS is an ISHANGI COMPANY LTD herbal supplement offered at 15,000 RWF retail and 13,500 RWF wholesale. Consult our pharmacist or doctor for usage guidance.",
+          fr: "Green CPS est un compl\xE9ment ISHANGI COMPANY LTD propos\xE9 \xE0 15 000 RWF au d\xE9tail et 13 500 RWF en gros. Consultez notre pharmacien pour la posologie."
+        },
+        medicalUse: {
+          rw: "Inyunganirimirire y\u2019ubuzima bwa buri munsi (baza muganga).",
+          en: "Daily herbal wellness support (consult a specialist).",
+          fr: "Soutien quotidien naturel (demandez conseil)."
+        },
+        retailPriceRwf: 15e3,
+        wholesalePriceRwf: 13500,
+        packaging: {
+          rw: "Igifuniko cya CPS",
+          en: "Capsule pack (CPS)",
+          fr: "Bo\xEEte de g\xE9lules (CPS)"
+        },
+        packageSize: "CPS",
+        ingredients: { rw: "", en: "", fr: "" },
+        usageInfo: {
+          rw: "Koresha ukurikije inama za muganga cyangwa umuhanga mu miti wa ISHANGI.",
+          en: "Use as directed by an ISHANGI doctor or pharmacist.",
+          fr: "Utiliser selon les conseils d\u2019un m\xE9decin ou pharmacien ISHANGI."
+        },
+        manufacturerInfo: "ISHANGI COMPANY LTD Rwanda",
+        productOrigin: "Rwanda",
+        registrationInfo: "Official ISHANGI COMPANY LTD price list",
+        warnings: {
+          rw: "Bika kure y\u2019abana. Baza muganga niba utwite cyangwa wonsa.",
+          en: "Keep out of reach of children. Consult a doctor if pregnant or nursing.",
+          fr: "Tenir hors de port\xE9e des enfants. Consultez un m\xE9decin en cas de grossesse."
+        },
+        storageInstructions: {
+          rw: "Bika ahantu hafutse kandi humutse.",
+          en: "Store in a cool, dry place away from sunlight.",
+          fr: "Conserver dans un endroit frais et sec."
+        },
+        images: [],
+        status: "published",
+        featured: true,
+        available: true,
+        lowStockThreshold: 12,
+        isDemoEntry: false,
+        createdAt: now,
+        updatedAt: now
+      }
+    },
+    {
+      initialStock: 60,
+      product: {
+        id: "prod-ishangi-redical",
+        slug: "redical",
+        sku: "ISH-HS-017",
+        name: {
+          rw: "Redical",
+          en: "Redical",
+          fr: "Redical"
+        },
+        categoryId: "cat-herbal-supplements",
+        shortSummary: {
+          rw: "Igicuruzwa cy\u2019umwimerere cya ISHANGI COMPANY LTD kiboneka ku giciro gisanzwe n\u2019icyo kurangura.",
+          en: "ISHANGI COMPANY LTD natural supplement available at retail and wholesale prices.",
+          fr: "Compl\xE9ment naturel ISHANGI COMPANY LTD disponible au d\xE9tail et en gros."
+        },
+        description: {
+          rw: "Redical ni igicuruzwa cya ISHANGI COMPANY LTD gitangwa ku giciro gisanzwe (30,000 RWF) n\u2019icyo kurangura (26,000 RWF). Vugana n\u2019umuhanga mu miti kugira ngo akugire inama.",
+          en: "Redical is an ISHANGI COMPANY LTD herbal product offered at 30,000 RWF retail and 26,000 RWF wholesale. Contact our pharmacy desk for dosage guidance.",
+          fr: "Redical est un produit ISHANGI COMPANY LTD propos\xE9 \xE0 30 000 RWF au d\xE9tail et 26 000 RWF en gros. Contactez notre pharmacie pour des conseils."
+        },
+        medicalUse: {
+          rw: "Inyunganirimirire y\u2019ubuzima (baza muganga).",
+          en: "Natural health supplement (consult a specialist).",
+          fr: "Compl\xE9ment de sant\xE9 naturel (demandez conseil)."
+        },
+        retailPriceRwf: 3e4,
+        wholesalePriceRwf: 26e3,
+        packaging: {
+          rw: "Igifuniko cy\u2019umwimerere",
+          en: "Standard pack",
+          fr: "Emballage standard"
+        },
+        packageSize: "Standard",
+        ingredients: { rw: "", en: "", fr: "" },
+        usageInfo: {
+          rw: "Koresha ukurikije inama za muganga cyangwa umuhanga mu miti wa ISHANGI.",
+          en: "Use as directed by an ISHANGI doctor or pharmacist.",
+          fr: "Utiliser selon les conseils d\u2019un m\xE9decin ou pharmacien ISHANGI."
+        },
+        manufacturerInfo: "ISHANGI COMPANY LTD Rwanda",
+        productOrigin: "Rwanda",
+        registrationInfo: "Official ISHANGI COMPANY LTD price list",
+        warnings: {
+          rw: "Bika kure y\u2019abana. Baza muganga mbere yo gukoresha niba ufite indi miti ufata.",
+          en: "Keep out of reach of children. Consult a clinician before combining with other medicines.",
+          fr: "Tenir hors de port\xE9e des enfants. Consultez un m\xE9decin avant toute association."
+        },
+        storageInstructions: {
+          rw: "Bika ahantu hafutse kandi humutse.",
+          en: "Store in a cool, dry place away from sunlight.",
+          fr: "Conserver dans un endroit frais et sec."
+        },
+        images: [],
+        status: "published",
+        featured: true,
+        available: true,
+        lowStockThreshold: 10,
+        isDemoEntry: false,
+        createdAt: now,
+        updatedAt: now
+      }
+    },
+    {
+      initialStock: 100,
+      product: {
+        id: "prod-ishangi-totolpest",
+        slug: "totolpest",
+        sku: "ISH-GW-018",
+        name: {
+          rw: "Totolpest",
+          en: "Totolpest",
+          fr: "Totolpest"
+        },
+        categoryId: "cat-general-wellness",
+        shortSummary: {
+          rw: "Igicuruzwa cya ISHANGI COMPANY LTD kiboneka ku giciro gisanzwe n\u2019icyo kurangura.",
+          en: "ISHANGI COMPANY LTD wellness product available at retail and wholesale prices.",
+          fr: "Produit de bien-\xEAtre ISHANGI COMPANY LTD disponible au d\xE9tail et en gros."
+        },
+        description: {
+          rw: "Totolpest ni igicuruzwa cya ISHANGI COMPANY LTD gitangwa ku giciro gisanzwe (5,000 RWF) n\u2019icyo kurangura (3,000 RWF). Baza ikipe yacu y\u2019isuku n\u2019ubuzima uko gikoreshwa.",
+          en: "Totolpest is an ISHANGI COMPANY LTD product offered at 5,000 RWF retail and 3,000 RWF wholesale. Contact our pharmacy team for usage instructions.",
+          fr: "Totolpest est un produit ISHANGI COMPANY LTD propos\xE9 \xE0 5 000 RWF au d\xE9tail et 3 000 RWF en gros. Contactez notre \xE9quipe pour les conseils d\u2019usage."
+        },
+        medicalUse: {
+          rw: "Ubuzima n\u2019isuku ya buri munsi (baza umuhanga mu miti).",
+          en: "Daily care and wellness support (ask our pharmacist).",
+          fr: "Soin quotidien et bien-\xEAtre (demandez conseil)."
+        },
+        retailPriceRwf: 5e3,
+        wholesalePriceRwf: 3e3,
+        packaging: {
+          rw: "Igifuniko gisanzwe",
+          en: "Standard pack",
+          fr: "Emballage standard"
+        },
+        packageSize: "Standard",
+        ingredients: { rw: "", en: "", fr: "" },
+        usageInfo: {
+          rw: "Koresha ukurikije amabwiriza atangwa na ISHANGI COMPANY LTD.",
+          en: "Follow usage instructions provided by ISHANGI COMPANY LTD.",
+          fr: "Suivre les instructions fournies par ISHANGI COMPANY LTD."
+        },
+        manufacturerInfo: "ISHANGI COMPANY LTD Rwanda",
+        productOrigin: "Rwanda",
+        registrationInfo: "Official ISHANGI COMPANY LTD price list",
+        warnings: {
+          rw: "Bika kure y\u2019abana. Koresha gusa uko wabigiriwemo inama.",
+          en: "Keep out of reach of children. Use only as directed.",
+          fr: "Tenir hors de port\xE9e des enfants. Utiliser conform\xE9ment aux conseils."
+        },
+        storageInstructions: {
+          rw: "Bika ahantu hafutse kandi humutse.",
+          en: "Store in a cool, dry place.",
+          fr: "Conserver dans un endroit frais et sec."
+        },
+        images: [],
+        status: "published",
+        featured: true,
+        available: true,
+        lowStockThreshold: 12,
+        isDemoEntry: false,
+        createdAt: now,
+        updatedAt: now
+      }
+    },
+    {
+      initialStock: 100,
+      product: {
+        id: "prod-ishangi-terimbere-mugabo",
+        slug: "terimbere-mugabo",
+        sku: "ISH-HW-019",
+        name: {
+          rw: "Terimbere Mugabo",
+          en: "Terimbere Mugabo",
+          fr: "Terimbere Mugabo"
+        },
+        categoryId: "cat-herbal-wellness",
+        shortSummary: {
+          rw: "Igicuruzwa cy\u2019ibimera cya ISHANGI COMPANY LTD kiboneka ku giciro gisanzwe n\u2019icyo kurangura.",
+          en: "ISHANGI COMPANY LTD herbal wellness formula available at retail and wholesale prices.",
+          fr: "Formule bien-\xEAtre ISHANGI COMPANY LTD disponible au d\xE9tail et en gros."
+        },
+        description: {
+          rw: "Terimbere Mugabo ni igicuruzwa cya ISHANGI COMPANY LTD gitangwa ku giciro gisanzwe (5,000 RWF) n\u2019icyo kurangura (3,000 RWF). Baza muganga cyangwa umuhanga mu miti mbere yo gukoresha.",
+          en: "Terimbere Mugabo is an ISHANGI COMPANY LTD herbal wellness formula offered at 5,000 RWF retail and 3,000 RWF wholesale. Speak with our medical team for usage guidance.",
+          fr: "Terimbere Mugabo est une formule ISHANGI COMPANY LTD propos\xE9e \xE0 5 000 RWF au d\xE9tail et 3 000 RWF en gros. Consultez notre \xE9quipe m\xE9dicale pour la posologie."
+        },
+        medicalUse: {
+          rw: "Ubuzima bw\u2019imbaraga n\u2019ubuziranenge (baza muganga).",
+          en: "Men\u2019s vitality and herbal wellness support (consult a specialist).",
+          fr: "Vitalit\xE9 masculine et bien-\xEAtre naturel (demandez conseil)."
+        },
+        retailPriceRwf: 5e3,
+        wholesalePriceRwf: 3e3,
+        packaging: {
+          rw: "Igifuniko gisanzwe",
+          en: "Standard pack",
+          fr: "Emballage standard"
+        },
+        packageSize: "Standard",
+        ingredients: { rw: "", en: "", fr: "" },
+        usageInfo: {
+          rw: "Koresha ukurikije inama za muganga cyangwa umuhanga mu miti wa ISHANGI.",
+          en: "Use as directed by an ISHANGI doctor or pharmacist.",
+          fr: "Utiliser selon les conseils d\u2019un m\xE9decin ou pharmacien ISHANGI."
+        },
+        manufacturerInfo: "ISHANGI COMPANY LTD Rwanda",
+        productOrigin: "Rwanda",
+        registrationInfo: "Official ISHANGI COMPANY LTD price list",
+        warnings: {
+          rw: "Bika kure y\u2019abana. Baza muganga mbere yo gukoresha niba ufite uburwayi bukomeye.",
+          en: "Keep out of reach of children. Consult a doctor if managing chronic conditions.",
+          fr: "Tenir hors de port\xE9e des enfants. Consultez un m\xE9decin en cas de traitement en cours."
+        },
+        storageInstructions: {
+          rw: "Bika ahantu hafutse kandi humutse.",
+          en: "Store in a cool, dry place away from sunlight.",
+          fr: "Conserver dans un endroit frais et sec."
+        },
+        images: [],
+        status: "published",
+        featured: true,
+        available: true,
+        lowStockThreshold: 12,
+        isDemoEntry: false,
         createdAt: now,
         updatedAt: now
       }
@@ -3967,6 +4223,25 @@ var LEGACY_INVENTED_PRICES = {
   "ISH-HS-014": 17500,
   "ISH-HS-015": 16e3
 };
+var OFFICIAL_ISHANGI_PRICE_LIST = {
+  "ISH-TH-004": { name: "Umunyagasozi", retailPriceRwf: 8500, wholesalePriceRwf: 6e3 },
+  "ISH-TH-013": { name: "Mudahusha", retailPriceRwf: 8500, wholesalePriceRwf: 6e3 },
+  "ISH-HW-007": { name: "Sinamoni", retailPriceRwf: 5e3, wholesalePriceRwf: 3e3 },
+  "ISH-TH-012": { name: "Habatunemu", retailPriceRwf: 5e3, wholesalePriceRwf: 3e3 },
+  "ISH-HS-014": { name: "Lion Seragati", retailPriceRwf: 5e3, wholesalePriceRwf: 3e3 },
+  "ISH-HW-003": { name: "Rusendina", retailPriceRwf: 5e3, wholesalePriceRwf: 3500 },
+  "ISH-HW-008": { name: "Ineza", retailPriceRwf: 5e3, wholesalePriceRwf: 3e3 },
+  "ISH-HS-002": { name: "Tongakati CPS", retailPriceRwf: 15e3, wholesalePriceRwf: 11500 },
+  "ISH-HS-016": { name: "Green CPS", retailPriceRwf: 15e3, wholesalePriceRwf: 13500 },
+  "ISH-HW-001": { name: "Ishangi Rowaga", retailPriceRwf: 5e3, wholesalePriceRwf: 3e3 },
+  "ISH-HS-015": { name: "Gisenge CPS", retailPriceRwf: 3e4, wholesalePriceRwf: 26e3 },
+  "ISH-HS-017": { name: "Redical", retailPriceRwf: 3e4, wholesalePriceRwf: 26e3 },
+  "ISH-GW-018": { name: "Totolpest", retailPriceRwf: 5e3, wholesalePriceRwf: 3e3 },
+  "ISH-HW-019": { name: "Terimbere Mugabo", retailPriceRwf: 5e3, wholesalePriceRwf: 3e3 },
+  "ISH-HS-010": { name: "Detocs", retailPriceRwf: 7e3, wholesalePriceRwf: 4600 },
+  "ISH-HS-006": { name: "Ishangi Product", retailPriceRwf: 9500, wholesalePriceRwf: 7e3 },
+  "ISH-HS-011": { name: "Colodey Combine", retailPriceRwf: 5e3, wholesalePriceRwf: 3e3 }
+};
 function hydrateStoreData(raw, localFallback) {
   const initial = createInitialStoreData();
   const existingCategories = raw.categories && raw.categories.length > 0 ? [...raw.categories] : [...initial.categories];
@@ -3990,12 +4265,23 @@ function hydrateStoreData(raw, localFallback) {
     );
     const legacyPrice = LEGACY_INVENTED_PRICES[p.sku];
     const shouldResetLegacyPrice = shouldUpgradePdf && typeof legacyPrice === "number" && p.retailPriceRwf === legacyPrice;
+    const officialEntry = OFFICIAL_ISHANGI_PRICE_LIST[p.sku];
+    const isUnpricedLegacy = !p.retailPriceRwf || p.retailPriceRwf <= 0 || p.wholesalePriceRwf === null || p.wholesalePriceRwf === void 0 || shouldResetLegacyPrice;
+    const shouldApplyOfficialPrice = Boolean(officialEntry && isUnpricedLegacy);
+    const hasPlaceholderName = typeof p.name?.en === "string" && p.name.en.includes("Name Unclear");
+    const resolvedName = shouldApplyOfficialPrice && officialEntry ? {
+      en: officialEntry.name,
+      rw: officialEntry.name,
+      fr: officialEntry.name
+    } : shouldUpgradePdf && seedMatch ? seedMatch.name : {
+      ...p.name || { en: "", rw: "", fr: "" },
+      en: hasPlaceholderName && officialEntry ? officialEntry.name : p.name?.en ?? "",
+      fr: hasPlaceholderName && officialEntry ? officialEntry.name : p.name?.fr ?? "",
+      rw: hasPlaceholderName && officialEntry ? officialEntry.name : p.name?.rw === "Igipfunyika cy\u2019Imiti Rusange (Clinic/Pharmacy)" ? "Igipfunyika cy\u2019Imiti Rusange y\u2019Amavuriro n\u2019Amafarumasi" : p.name?.rw ?? ""
+    };
     return {
       ...p,
-      name: shouldUpgradePdf && seedMatch ? seedMatch.name : {
-        ...p.name || { en: "", rw: "", fr: "" },
-        rw: p.name?.rw === "Igipfunyika cy\u2019Imiti Rusange (Clinic/Pharmacy)" ? "Igipfunyika cy\u2019Imiti Rusange y\u2019Amavuriro n\u2019Amafarumasi" : p.name?.rw ?? ""
-      },
+      name: resolvedName,
       shortSummary: shouldUpgradePdf && seedMatch ? seedMatch.shortSummary : p.shortSummary,
       description: shouldUpgradePdf && seedMatch ? seedMatch.description : p.description,
       medicalUse: shouldUpgradePdf && seedMatch ? seedMatch.medicalUse : p.medicalUse ?? { en: "", rw: "", fr: "" },
@@ -4008,8 +4294,8 @@ function hydrateStoreData(raw, localFallback) {
       warnings: shouldUpgradePdf && seedMatch ? seedMatch.warnings : p.warnings,
       storageInstructions: shouldUpgradePdf && seedMatch ? seedMatch.storageInstructions : p.storageInstructions,
       images: shouldUpgradePdf && seedMatch ? seedMatch.images : currentImages,
-      retailPriceRwf: shouldResetLegacyPrice ? 0 : p.retailPriceRwf,
-      wholesalePriceRwf: shouldResetLegacyPrice ? null : p.wholesalePriceRwf,
+      retailPriceRwf: shouldApplyOfficialPrice && officialEntry ? officialEntry.retailPriceRwf : shouldResetLegacyPrice ? 0 : p.retailPriceRwf,
+      wholesalePriceRwf: shouldApplyOfficialPrice && officialEntry ? officialEntry.wholesalePriceRwf : shouldResetLegacyPrice ? null : p.wholesalePriceRwf,
       featured: shouldUpgradePdf ? true : p.featured,
       productOrigin: p.productOrigin ?? "Rwanda",
       requiresPrescription: typeof p.requiresPrescription === "boolean" ? p.requiresPrescription : Boolean(localMatch?.requiresPrescription ?? seedMatch?.requiresPrescription)
@@ -4308,7 +4594,7 @@ async function readStore() {
       const hydrated = hydrateStoreData(supa, localOrSeed);
       const needsSync = hydrated.products.length !== supa.products.length || JSON.stringify(hydrated.siteContent) !== JSON.stringify(supa.siteContent) || JSON.stringify(hydrated.branches) !== JSON.stringify(supa.branches) || JSON.stringify(hydrated.doctors) !== JSON.stringify(supa.doctors) || JSON.stringify(hydrated.videos) !== JSON.stringify(supa.videos) || JSON.stringify(hydrated.news) !== JSON.stringify(supa.news) || JSON.stringify(hydrated.testimonials) !== JSON.stringify(supa.testimonials) || JSON.stringify(hydrated.stockMovements) !== JSON.stringify(supa.stockMovements) || JSON.stringify(hydrated.users) !== JSON.stringify(supa.users) || JSON.stringify(hydrated.auditLogs) !== JSON.stringify(supa.auditLogs) || hydrated.products.some((p) => {
         const orig = supa.products.find((sp) => sp.id === p.id);
-        return !orig || JSON.stringify(orig.images) !== JSON.stringify(p.images);
+        return !orig || JSON.stringify(orig.images) !== JSON.stringify(p.images) || orig.retailPriceRwf !== p.retailPriceRwf || orig.wholesalePriceRwf !== p.wholesalePriceRwf || JSON.stringify(orig.name) !== JSON.stringify(p.name);
       });
       if (needsSync) {
         await persistLocalStore(hydrated);
@@ -4380,7 +4666,6 @@ var ADMIN_PANEL_ROLES = [
   "Inventory Manager"
 ];
 var PORT = Number(process.env.PORT || 3e3);
-var isProduction = process.env.NODE_ENV === "production" || Boolean(process.env.K_SERVICE);
 var rateBuckets = /* @__PURE__ */ new Map();
 function rateLimit(keyPrefix, windowMs, maxRequests) {
   return (req, res, next) => {

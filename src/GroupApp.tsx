@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Calendar,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -36,6 +37,8 @@ import {
 } from './i18n.ts';
 import { BrandMark } from './components/BrandMark.tsx';
 import { ServerUnavailableNotice } from './components/ServerUnavailableNotice.tsx';
+import { PageSummaryBanner } from './components/PageSummaryBanner.tsx';
+import { PAGE_SUMMARIES } from './lib/pageSummaries.ts';
 
 export type GroupSectionKey =
   | 'home'
@@ -696,6 +699,15 @@ export default function GroupApp({
                       {getStrictText(siteContent.groupIntro, language)}
                     </p>
 
+                    <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-xs sm:text-sm text-slate-100">
+                      {PAGE_SUMMARIES[language].groupHome.bullets.map((item, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-[#fcd34d] shrink-0 mt-0.5" />
+                          <span className="leading-snug">{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+
                     <div className="flex flex-wrap items-center gap-3 pt-1">
                       <button
                         type="button"
@@ -999,19 +1011,18 @@ export default function GroupApp({
         {/* ABOUT US */}
         {section === 'about' && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
-            <div className="max-w-3xl space-y-4">
-              <span className="eyebrow text-[#a16207]">{t.groupSubtitleTag}</span>
-              <h1 className="text-3xl sm:text-5xl font-semibold text-[#002F56]">
-                {language === 'rw'
+            <PageSummaryBanner
+              eyebrow={t.groupSubtitleTag}
+              title={
+                language === 'rw'
                   ? 'Abo Turi Bo — ISHANGI GROUP'
                   : language === 'fr'
                     ? 'À propos de ISHANGI GROUP'
-                    : 'About ISHANGI GROUP'}
-              </h1>
-              <p className="text-base text-[#475569] leading-relaxed">
-                {getStrictText(siteContent.groupIntro, language)}
-              </p>
-            </div>
+                    : 'About ISHANGI GROUP'
+              }
+              summary={PAGE_SUMMARIES[language].groupAbout.summary}
+              bullets={PAGE_SUMMARIES[language].groupAbout.bullets}
+            />
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {[
@@ -1055,10 +1066,12 @@ export default function GroupApp({
         {/* RADIO & TV ONLINE */}
         {section === 'radio' && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
-            <div className="space-y-2">
-              <span className="eyebrow text-[#a16207]">ISHANGI MEDIA</span>
-              <h1 className="text-3xl sm:text-5xl font-semibold text-[#002F56]">{navLabels.radio}</h1>
-            </div>
+            <PageSummaryBanner
+              eyebrow="ISHANGI MEDIA"
+              title={navLabels.radio}
+              summary={PAGE_SUMMARIES[language].groupRadio.summary}
+              bullets={PAGE_SUMMARIES[language].groupRadio.bullets}
+            />
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <div className="lg:col-span-8 space-y-3">
@@ -1214,10 +1227,12 @@ export default function GroupApp({
         {/* ENTERTAINMENT */}
         {section === 'entertainment' && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-            <div className="space-y-2">
-              <span className="eyebrow text-[#a16207]">ISHANGI GROUP</span>
-              <h1 className="text-3xl sm:text-5xl font-semibold text-[#002F56]">{navLabels.entertainment}</h1>
-            </div>
+            <PageSummaryBanner
+              eyebrow="ISHANGI GROUP"
+              title={navLabels.entertainment}
+              summary={PAGE_SUMMARIES[language].groupEntertainment.summary}
+              bullets={PAGE_SUMMARIES[language].groupEntertainment.bullets}
+            />
             {renderActivitiesGrid(
               'entertainment',
               language === 'rw'
@@ -1230,19 +1245,21 @@ export default function GroupApp({
         {/* SPORTS */}
         {section === 'sports' && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="space-y-2">
-                <span className="eyebrow text-[#a16207]">ISHANGI GROUP</span>
-                <h1 className="text-3xl sm:text-5xl font-semibold text-[#002F56]">{navLabels.sports}</h1>
-              </div>
-              <button
-                type="button"
-                onClick={() => navigateTo('football')}
-                className="px-5 py-2.5 rounded-full bg-[#002F56] text-white text-xs font-semibold hover:bg-[#00447B] transition-colors"
-              >
-                {navLabels.football} →
-              </button>
-            </div>
+            <PageSummaryBanner
+              eyebrow="ISHANGI GROUP"
+              title={navLabels.sports}
+              summary={PAGE_SUMMARIES[language].groupSports.summary}
+              bullets={PAGE_SUMMARIES[language].groupSports.bullets}
+              actions={
+                <button
+                  type="button"
+                  onClick={() => navigateTo('football')}
+                  className="px-5 py-2.5 rounded-full bg-[#002F56] text-white text-xs font-semibold hover:bg-[#00447B] transition-colors"
+                >
+                  {navLabels.football} →
+                </button>
+              }
+            />
             {renderActivitiesGrid(
               'sports',
               language === 'rw'
@@ -1255,10 +1272,12 @@ export default function GroupApp({
         {/* FOOTBALL */}
         {section === 'football' && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
-            <div className="space-y-2">
-              <span className="eyebrow text-[#a16207]">{navLabels.sports}</span>
-              <h1 className="text-3xl sm:text-5xl font-semibold text-[#002F56]">{navLabels.football}</h1>
-            </div>
+            <PageSummaryBanner
+              eyebrow={navLabels.sports}
+              title={navLabels.football}
+              summary={PAGE_SUMMARIES[language].groupFootball.summary}
+              bullets={PAGE_SUMMARIES[language].groupFootball.bullets}
+            />
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4 shadow-xs">
@@ -1367,10 +1386,12 @@ export default function GroupApp({
         {/* TALENT SHOWS */}
         {section === 'talent' && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-            <div className="space-y-2">
-              <span className="eyebrow text-[#a16207]">ISHANGI GROUP</span>
-              <h1 className="text-3xl sm:text-5xl font-semibold text-[#002F56]">{navLabels.talent}</h1>
-            </div>
+            <PageSummaryBanner
+              eyebrow="ISHANGI GROUP"
+              title={navLabels.talent}
+              summary={PAGE_SUMMARIES[language].groupTalent.summary}
+              bullets={PAGE_SUMMARIES[language].groupTalent.bullets}
+            />
             {renderActivitiesGrid(
               'talent_show',
               language === 'rw'
@@ -1383,10 +1404,12 @@ export default function GroupApp({
         {/* FILMS & MOVIES */}
         {section === 'films' && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-            <div className="space-y-2">
-              <span className="eyebrow text-[#a16207]">ISHANGI GROUP</span>
-              <h1 className="text-3xl sm:text-5xl font-semibold text-[#002F56]">{navLabels.films}</h1>
-            </div>
+            <PageSummaryBanner
+              eyebrow="ISHANGI GROUP"
+              title={navLabels.films}
+              summary={PAGE_SUMMARIES[language].groupFilms.summary}
+              bullets={PAGE_SUMMARIES[language].groupFilms.bullets}
+            />
             {renderActivitiesGrid(
               'film',
               language === 'rw'
@@ -1399,13 +1422,12 @@ export default function GroupApp({
         {/* COMMUNITY OUTREACH */}
         {section === 'outreach' && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-            <div className="space-y-2 max-w-3xl">
-              <span className="eyebrow text-[#a16207]">ISHANGI GROUP</span>
-              <h1 className="text-3xl sm:text-5xl font-semibold text-[#002F56]">{navLabels.outreach}</h1>
-              <p className="text-sm sm:text-base text-[#475569]">
-                {getStrictText(siteContent.groupImpact, language)}
-              </p>
-            </div>
+            <PageSummaryBanner
+              eyebrow="ISHANGI GROUP"
+              title={navLabels.outreach}
+              summary={PAGE_SUMMARIES[language].groupOutreach.summary}
+              bullets={PAGE_SUMMARIES[language].groupOutreach.bullets}
+            />
             {renderActivitiesGrid(
               'outreach',
               language === 'rw'
@@ -1418,10 +1440,12 @@ export default function GroupApp({
         {/* GALLERY */}
         {section === 'gallery' && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-            <div className="space-y-2">
-              <span className="eyebrow text-[#a16207]">ISHANGI GROUP</span>
-              <h1 className="text-3xl sm:text-5xl font-semibold text-[#002F56]">{navLabels.gallery}</h1>
-            </div>
+            <PageSummaryBanner
+              eyebrow="ISHANGI GROUP"
+              title={navLabels.gallery}
+              summary={PAGE_SUMMARIES[language].groupGallery.summary}
+              bullets={PAGE_SUMMARIES[language].groupGallery.bullets}
+            />
 
             <div className="flex flex-wrap gap-2">
               {(
@@ -1503,10 +1527,12 @@ export default function GroupApp({
         {/* NEWS & UPDATES */}
         {section === 'news' && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-            <div className="space-y-2">
-              <span className="eyebrow text-[#a16207]">ISHANGI GROUP</span>
-              <h1 className="text-3xl sm:text-5xl font-semibold text-[#002F56]">{navLabels.news}</h1>
-            </div>
+            <PageSummaryBanner
+              eyebrow="ISHANGI GROUP"
+              title={navLabels.news}
+              summary={PAGE_SUMMARIES[language].groupNews.summary}
+              bullets={PAGE_SUMMARIES[language].groupNews.bullets}
+            />
 
             {news.length === 0 ? (
               serverUnavailable ? (
@@ -1554,10 +1580,12 @@ export default function GroupApp({
         {/* CONTACT US */}
         {section === 'contact' && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-            <div className="space-y-2">
-              <span className="eyebrow text-[#a16207]">ISHANGI GROUP</span>
-              <h1 className="text-3xl sm:text-5xl font-semibold text-[#002F56]">{navLabels.contact}</h1>
-            </div>
+            <PageSummaryBanner
+              eyebrow="ISHANGI GROUP"
+              title={navLabels.contact}
+              summary={PAGE_SUMMARIES[language].groupContact.summary}
+              bullets={PAGE_SUMMARIES[language].groupContact.bullets}
+            />
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               <div className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-6 space-y-5 shadow-xs">

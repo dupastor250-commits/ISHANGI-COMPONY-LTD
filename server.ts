@@ -71,7 +71,6 @@ const ADMIN_PANEL_ROLES: AdminRole[] = [
 ];
 
 const PORT = Number(process.env.PORT || 3000);
-const isProduction = process.env.NODE_ENV === 'production' || Boolean(process.env.K_SERVICE);
 
 // Simple sliding-window in-memory rate limiter
 const rateBuckets = new Map<string, number[]>();
@@ -3650,7 +3649,23 @@ async function startServer() {
   // and ISHANGI GROUP (/group/*) with one shared backend & database.
   // =========================================================================
 
-  if (!isProduction) {
+  const distDir = path.resolve(process.cwd(), 'dist');
+  const distIndexPath = path.join(distDir, 'index.html');
+  let hasDistBuild = false;
+  try {
+    await fs.access(distIndexPath);
+    hasDistBuild = true;
+  } catch {
+    hasDistBuild = false;
+  }
+
+  const isDevLifecycle = process.env.npm_lifecycle_event === 'dev';
+  const useStaticDist =
+    hasDistBuild &&
+    !isDevLifecycle &&
+    (process.env.NODE_ENV === 'production' || Boolean(process.env.K_SERVICE));
+
+  if (!useStaticDist) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -3681,10 +3696,9 @@ async function startServer() {
 
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distDir, { index: false }));
     app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+      res.sendFile(distIndexPath);
     });
   }
 

@@ -2,6 +2,8 @@ import { ArrowRight, Calendar } from 'lucide-react';
 import type { Language, Promotion } from '../types.ts';
 import type { PublicProduct } from '../lib/api.ts';
 import { getStrictText, localizePromotionStatus, TRANSLATIONS } from '../i18n.ts';
+import { PAGE_SUMMARIES } from '../lib/pageSummaries.ts';
+import { PageSummaryBanner } from './PageSummaryBanner.tsx';
 
 interface PromotionsSectionProps {
   promotions: Promotion[];
@@ -26,12 +28,19 @@ export function PromotionsSection({
   const visible = promotions.filter((p) => p.status === 'active' || p.status === 'upcoming');
   const displayList = compact ? visible.slice(0, 3) : visible;
 
+  const promoIntro = PAGE_SUMMARIES[language].promotions;
+
   if (displayList.length === 0) {
     if (compact) return null;
     return (
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+        <PageSummaryBanner
+          eyebrow={t.navPromotions}
+          title={t.promotionsTitle}
+          summary={promoIntro.summary}
+          bullets={promoIntro.bullets}
+        />
         <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-2 shadow-xs">
-          <h2 className="text-2xl font-semibold text-[#002F56]">{t.promotionsTitle}</h2>
           <p className="text-sm text-[#475569] max-w-xl mx-auto">
             {language === 'rw'
               ? 'Nta poromosiyo cyangwa itangazo rihari ubu. Garuka vuba cyangwa ubaze muganga.'
@@ -45,30 +54,39 @@ export function PromotionsSection({
   }
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
-        <div>
-          <div className="eyebrow text-[#A16207]">{t.navPromotions}</div>
-          <h2 className="text-3xl font-semibold text-[#002F56] mt-1">{t.promotionsTitle}</h2>
-          <p className="text-sm text-[#475569] mt-1 max-w-2xl">{t.promotionsSubtitle}</p>
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+      {compact ? (
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div className="eyebrow text-[#A16207]">{t.navPromotions}</div>
+            <h2 className="text-3xl font-semibold text-[#002F56] mt-1">{t.promotionsTitle}</h2>
+            <p className="text-sm text-[#475569] mt-1 max-w-2xl">{t.promotionsSubtitle}</p>
+          </div>
+          {onViewAllPromotions && (
+            <button
+              type="button"
+              onClick={onViewAllPromotions}
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#002F56] hover:text-[#00447B] transition-colors"
+            >
+              <span>
+                {language === 'rw'
+                  ? 'Reba Poromosiyo Zose'
+                  : language === 'fr'
+                    ? 'Voir Toutes les Promotions'
+                    : 'View All Promotions'}
+              </span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          )}
         </div>
-        {compact && onViewAllPromotions && (
-          <button
-            type="button"
-            onClick={onViewAllPromotions}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[#002F56] hover:text-[#00447B] transition-colors"
-          >
-            <span>
-              {language === 'rw'
-                ? 'Reba Poromosiyo Zose'
-                : language === 'fr'
-                  ? 'Voir Toutes les Promotions'
-                  : 'View All Promotions'}
-            </span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        )}
-      </div>
+      ) : (
+        <PageSummaryBanner
+          eyebrow={t.navPromotions}
+          title={t.promotionsTitle}
+          summary={promoIntro.summary}
+          bullets={promoIntro.bullets}
+        />
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {displayList.map((promo) => {

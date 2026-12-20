@@ -7,6 +7,8 @@ import {
   localizeVideoCategory,
   TRANSLATIONS,
 } from '../i18n.ts';
+import { PAGE_SUMMARIES } from '../lib/pageSummaries.ts';
+import { PageSummaryBanner } from './PageSummaryBanner.tsx';
 
 interface NewsVideosSectionProps {
   videos: VideoItem[];
@@ -140,21 +142,30 @@ export function NewsVideosSection({
 
   return (
     <div className="space-y-8 text-[#002F56]">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h2 className="text-3xl sm:text-4xl font-semibold text-[#002F56]">{t.newsVideosTitle}</h2>
-          <p className="text-sm sm:text-base text-[#475569] mt-2 max-w-2xl">{t.newsVideosSubtitle}</p>
+      {embedded ? (
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <h2 className="text-3xl sm:text-4xl font-semibold text-[#002F56]">{t.newsVideosTitle}</h2>
+            <p className="text-sm sm:text-base text-[#475569] mt-1.5 max-w-2xl">{t.newsVideosSubtitle}</p>
+          </div>
+          {onOpenFullNews && (
+            <button
+              type="button"
+              onClick={onOpenFullNews}
+              className="text-sm font-semibold text-[#A16207] hover:text-[#00447B] transition-colors self-start md:self-auto whitespace-nowrap"
+            >
+              {copy.viewAll}
+            </button>
+          )}
         </div>
-        {embedded && onOpenFullNews && (
-          <button
-            type="button"
-            onClick={onOpenFullNews}
-            className="text-sm font-semibold text-[#A16207] hover:text-[#00447B] transition-colors self-start md:self-auto whitespace-nowrap"
-          >
-            {copy.viewAll}
-          </button>
-        )}
-      </div>
+      ) : (
+        <PageSummaryBanner
+          eyebrow={t.navNews}
+          title={t.newsVideosTitle}
+          summary={PAGE_SUMMARIES[language].news.summary}
+          bullets={PAGE_SUMMARIES[language].news.bullets}
+        />
+      )}
 
       {!embedded && (
         <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 shadow-xs">

@@ -427,6 +427,23 @@ export function ProductDetailView({
                 {getStrictText(product.description, language)}
               </p>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-3">
+                  <div className="text-xs font-medium text-[#64748B]">{t.retailPrice}</div>
+                  <div className="text-xl font-bold font-mono-num text-[#002F56] mt-0.5">
+                    {product.retailPriceRwf > 0 ? formatMoney(product.retailPriceRwf, currency) : t.priceNotSet}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[#EDA100]/45 bg-[#FEF9EC] px-4 py-3">
+                  <div className="text-xs font-medium text-[#A16207]">{t.wholesalePrice}</div>
+                  <div className="text-xl font-bold font-mono-num text-[#A16207] mt-0.5">
+                    {product.wholesalePriceRwf !== null && product.wholesalePriceRwf > 0
+                      ? formatMoney(product.wholesalePriceRwf, currency)
+                      : '—'}
+                  </div>
+                </div>
+              </div>
+
               <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-[#F1F5F9] border border-slate-200">
                 <button
                   type="button"

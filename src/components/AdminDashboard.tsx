@@ -4215,13 +4215,24 @@ export function AdminDashboard({
                           <td className="py-3 px-4">
                             <div className="font-semibold text-[#002F56]">{wp.businessName}</div>
                             <div className="text-xs text-[#002F56]">{localizeBusinessType(wp.businessType, language)}</div>
+                            {wp.notes && (
+                              <div className="text-[11px] text-[#475569] mt-1 max-w-xs line-clamp-2">{wp.notes}</div>
+                            )}
                           </td>
                           <td className="py-3 px-4 text-xs">
-                            <div>{wp.contactPerson}</div>
+                            <div className="font-medium text-[#002F56]">{wp.contactPerson}</div>
                             <div className="font-mono-num text-[#475569]">{wp.phone}</div>
+                            {wp.email && <div className="text-[#475569]">{wp.email}</div>}
                           </td>
                           <td className="py-3 px-4 text-xs">
-                            {localizeProvince(wp.province, language)} · {wp.district}
+                            <div>
+                              {wp.province && wp.province !== 'Rwanda'
+                                ? `${localizeProvince(wp.province, language)} · ${wp.district}`
+                                : wp.district}
+                            </div>
+                            {wp.businessLocation && wp.businessLocation !== wp.district && (
+                              <div className="text-[11px] text-[#64748B]">{wp.businessLocation}</div>
+                            )}
                           </td>
                           <td className="py-3 px-4">
                             <input

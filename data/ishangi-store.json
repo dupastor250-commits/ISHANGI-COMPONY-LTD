@@ -213,13 +213,681 @@
   ],
   "products": [
     {
+      "id": "prod-ishangi-totolpest",
+      "slug": "totolpest",
+      "sku": "ISH-GW-018",
+      "name": {
+        "en": "Totolpest",
+        "fr": "Totolpest",
+        "rw": "Totolpest"
+      },
+      "categoryId": "cat-general-wellness",
+      "shortSummary": {
+        "en": "ISHANGI COMPANY LTD wellness product available at retail and wholesale prices.",
+        "fr": "Produit de bien-être ISHANGI COMPANY LTD disponible au détail et en gros.",
+        "rw": "Igicuruzwa cya ISHANGI COMPANY LTD kiboneka ku giciro gisanzwe n’icyo kurangura."
+      },
+      "description": {
+        "en": "Totolpest is an ISHANGI COMPANY LTD product offered at 5,000 RWF retail and 3,000 RWF wholesale. Contact our pharmacy team for usage instructions.",
+        "fr": "Totolpest est un produit ISHANGI COMPANY LTD proposé à 5 000 RWF au détail et 3 000 RWF en gros. Contactez notre équipe pour les conseils d’usage.",
+        "rw": "Totolpest ni igicuruzwa cya ISHANGI COMPANY LTD gitangwa ku giciro gisanzwe (5,000 RWF) n’icyo kurangura (3,000 RWF). Baza ikipe yacu y’isuku n’ubuzima uko gikoreshwa."
+      },
+      "medicalUse": {
+        "en": "Daily care and wellness support (ask our pharmacist).",
+        "fr": "Soin quotidien et bien-être (demandez conseil).",
+        "rw": "Ubuzima n’isuku ya buri munsi (baza umuhanga mu miti)."
+      },
+      "retailPriceRwf": 5000,
+      "wholesalePriceRwf": 3000,
+      "packaging": {
+        "en": "Standard pack",
+        "fr": "Emballage standard",
+        "rw": "Igifuniko gisanzwe"
+      },
+      "packageSize": "Standard",
+      "ingredients": {
+        "en": "",
+        "fr": "",
+        "rw": ""
+      },
+      "usageInfo": {
+        "en": "Follow usage instructions provided by ISHANGI COMPANY LTD.",
+        "fr": "Suivre les instructions fournies par ISHANGI COMPANY LTD.",
+        "rw": "Koresha ukurikije amabwiriza atangwa na ISHANGI COMPANY LTD."
+      },
+      "manufacturerInfo": "ISHANGI COMPANY LTD Rwanda",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "Official ISHANGI COMPANY LTD price list",
+      "warnings": {
+        "en": "Keep out of reach of children. Use only as directed.",
+        "fr": "Tenir hors de portée des enfants. Utiliser conformément aux conseils.",
+        "rw": "Bika kure y’abana. Koresha gusa uko wabigiriwemo inama."
+      },
+      "storageInstructions": {
+        "en": "Store in a cool, dry place.",
+        "fr": "Conserver dans un endroit frais et sec.",
+        "rw": "Bika ahantu hafutse kandi humutse."
+      },
+      "images": [],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 12,
+      "isDemoEntry": false,
+      "createdAt": "2026-12-19T17:52:33.532+00:00",
+      "updatedAt": "2026-12-19T17:52:33.532+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-ishangi-terimbere-mugabo",
+      "slug": "terimbere-mugabo",
+      "sku": "ISH-HW-019",
+      "name": {
+        "en": "Terimbere Mugabo",
+        "fr": "Terimbere Mugabo",
+        "rw": "Terimbere Mugabo"
+      },
+      "categoryId": "cat-herbal-wellness",
+      "shortSummary": {
+        "en": "ISHANGI COMPANY LTD herbal wellness formula available at retail and wholesale prices.",
+        "fr": "Formule bien-être ISHANGI COMPANY LTD disponible au détail et en gros.",
+        "rw": "Igicuruzwa cy’ibimera cya ISHANGI COMPANY LTD kiboneka ku giciro gisanzwe n’icyo kurangura."
+      },
+      "description": {
+        "en": "Terimbere Mugabo is an ISHANGI COMPANY LTD herbal wellness formula offered at 5,000 RWF retail and 3,000 RWF wholesale. Speak with our medical team for usage guidance.",
+        "fr": "Terimbere Mugabo est une formule ISHANGI COMPANY LTD proposée à 5 000 RWF au détail et 3 000 RWF en gros. Consultez notre équipe médicale pour la posologie.",
+        "rw": "Terimbere Mugabo ni igicuruzwa cya ISHANGI COMPANY LTD gitangwa ku giciro gisanzwe (5,000 RWF) n’icyo kurangura (3,000 RWF). Baza muganga cyangwa umuhanga mu miti mbere yo gukoresha."
+      },
+      "medicalUse": {
+        "en": "Men’s vitality and herbal wellness support (consult a specialist).",
+        "fr": "Vitalité masculine et bien-être naturel (demandez conseil).",
+        "rw": "Ubuzima bw’imbaraga n’ubuziranenge (baza muganga)."
+      },
+      "retailPriceRwf": 5000,
+      "wholesalePriceRwf": 3000,
+      "packaging": {
+        "en": "Standard pack",
+        "fr": "Emballage standard",
+        "rw": "Igifuniko gisanzwe"
+      },
+      "packageSize": "Standard",
+      "ingredients": {
+        "en": "",
+        "fr": "",
+        "rw": ""
+      },
+      "usageInfo": {
+        "en": "Use as directed by an ISHANGI doctor or pharmacist.",
+        "fr": "Utiliser selon les conseils d’un médecin ou pharmacien ISHANGI.",
+        "rw": "Koresha ukurikije inama za muganga cyangwa umuhanga mu miti wa ISHANGI."
+      },
+      "manufacturerInfo": "ISHANGI COMPANY LTD Rwanda",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "Official ISHANGI COMPANY LTD price list",
+      "warnings": {
+        "en": "Keep out of reach of children. Consult a doctor if managing chronic conditions.",
+        "fr": "Tenir hors de portée des enfants. Consultez un médecin en cas de traitement en cours.",
+        "rw": "Bika kure y’abana. Baza muganga mbere yo gukoresha niba ufite uburwayi bukomeye."
+      },
+      "storageInstructions": {
+        "en": "Store in a cool, dry place away from sunlight.",
+        "fr": "Conserver dans un endroit frais et sec.",
+        "rw": "Bika ahantu hafutse kandi humutse."
+      },
+      "images": [],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 12,
+      "isDemoEntry": false,
+      "createdAt": "2026-12-19T17:52:33.532+00:00",
+      "updatedAt": "2026-12-19T17:52:33.532+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-ishangi-green-cps",
+      "slug": "green-cps",
+      "sku": "ISH-HS-016",
+      "name": {
+        "en": "Green CPS",
+        "fr": "Green CPS",
+        "rw": "Green CPS"
+      },
+      "categoryId": "cat-herbal-supplements",
+      "shortSummary": {
+        "en": "ISHANGI COMPANY LTD herbal capsule supplement available at retail and wholesale prices.",
+        "fr": "Complément alimentaire naturel ISHANGI COMPANY LTD disponible au détail et en gros.",
+        "rw": "Inyunganirimirire y’ibimera bya ISHANGI COMPANY LTD iboneka ku giciro gisanzwe n’icyo kurangura."
+      },
+      "description": {
+        "en": "Green CPS is an ISHANGI COMPANY LTD herbal supplement offered at 15,000 RWF retail and 13,500 RWF wholesale. Consult our pharmacist or doctor for usage guidance.",
+        "fr": "Green CPS est un complément ISHANGI COMPANY LTD proposé à 15 000 RWF au détail et 13 500 RWF en gros. Consultez notre pharmacien pour la posologie.",
+        "rw": "Green CPS ni igicuruzwa cya ISHANGI COMPANY LTD gitangwa ku giciro cy’ubucuruzi gisanzwe (15,000 RWF) n’icyo kurangura (13,500 RWF). Baza muganga cyangwa umuhanga mu miti mbere yo gukoresha."
+      },
+      "medicalUse": {
+        "en": "Daily herbal wellness support (consult a specialist).",
+        "fr": "Soutien quotidien naturel (demandez conseil).",
+        "rw": "Inyunganirimirire y’ubuzima bwa buri munsi (baza muganga)."
+      },
+      "retailPriceRwf": 15000,
+      "wholesalePriceRwf": 13500,
+      "packaging": {
+        "en": "Capsule pack (CPS)",
+        "fr": "Boîte de gélules (CPS)",
+        "rw": "Igifuniko cya CPS"
+      },
+      "packageSize": "CPS",
+      "ingredients": {
+        "en": "",
+        "fr": "",
+        "rw": ""
+      },
+      "usageInfo": {
+        "en": "Use as directed by an ISHANGI doctor or pharmacist.",
+        "fr": "Utiliser selon les conseils d’un médecin ou pharmacien ISHANGI.",
+        "rw": "Koresha ukurikije inama za muganga cyangwa umuhanga mu miti wa ISHANGI."
+      },
+      "manufacturerInfo": "ISHANGI COMPANY LTD Rwanda",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "Official ISHANGI COMPANY LTD price list",
+      "warnings": {
+        "en": "Keep out of reach of children. Consult a doctor if pregnant or nursing.",
+        "fr": "Tenir hors de portée des enfants. Consultez un médecin en cas de grossesse.",
+        "rw": "Bika kure y’abana. Baza muganga niba utwite cyangwa wonsa."
+      },
+      "storageInstructions": {
+        "en": "Store in a cool, dry place away from sunlight.",
+        "fr": "Conserver dans un endroit frais et sec.",
+        "rw": "Bika ahantu hafutse kandi humutse."
+      },
+      "images": [],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 12,
+      "isDemoEntry": false,
+      "createdAt": "2026-12-19T17:52:33.532+00:00",
+      "updatedAt": "2026-12-19T17:52:33.532+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-ishangi-redical",
+      "slug": "redical",
+      "sku": "ISH-HS-017",
+      "name": {
+        "en": "Redical",
+        "fr": "Redical",
+        "rw": "Redical"
+      },
+      "categoryId": "cat-herbal-supplements",
+      "shortSummary": {
+        "en": "ISHANGI COMPANY LTD natural supplement available at retail and wholesale prices.",
+        "fr": "Complément naturel ISHANGI COMPANY LTD disponible au détail et en gros.",
+        "rw": "Igicuruzwa cy’umwimerere cya ISHANGI COMPANY LTD kiboneka ku giciro gisanzwe n’icyo kurangura."
+      },
+      "description": {
+        "en": "Redical is an ISHANGI COMPANY LTD herbal product offered at 30,000 RWF retail and 26,000 RWF wholesale. Contact our pharmacy desk for dosage guidance.",
+        "fr": "Redical est un produit ISHANGI COMPANY LTD proposé à 30 000 RWF au détail et 26 000 RWF en gros. Contactez notre pharmacie pour des conseils.",
+        "rw": "Redical ni igicuruzwa cya ISHANGI COMPANY LTD gitangwa ku giciro gisanzwe (30,000 RWF) n’icyo kurangura (26,000 RWF). Vugana n’umuhanga mu miti kugira ngo akugire inama."
+      },
+      "medicalUse": {
+        "en": "Natural health supplement (consult a specialist).",
+        "fr": "Complément de santé naturel (demandez conseil).",
+        "rw": "Inyunganirimirire y’ubuzima (baza muganga)."
+      },
+      "retailPriceRwf": 30000,
+      "wholesalePriceRwf": 26000,
+      "packaging": {
+        "en": "Standard pack",
+        "fr": "Emballage standard",
+        "rw": "Igifuniko cy’umwimerere"
+      },
+      "packageSize": "Standard",
+      "ingredients": {
+        "en": "",
+        "fr": "",
+        "rw": ""
+      },
+      "usageInfo": {
+        "en": "Use as directed by an ISHANGI doctor or pharmacist.",
+        "fr": "Utiliser selon les conseils d’un médecin ou pharmacien ISHANGI.",
+        "rw": "Koresha ukurikije inama za muganga cyangwa umuhanga mu miti wa ISHANGI."
+      },
+      "manufacturerInfo": "ISHANGI COMPANY LTD Rwanda",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "Official ISHANGI COMPANY LTD price list",
+      "warnings": {
+        "en": "Keep out of reach of children. Consult a clinician before combining with other medicines.",
+        "fr": "Tenir hors de portée des enfants. Consultez un médecin avant toute association.",
+        "rw": "Bika kure y’abana. Baza muganga mbere yo gukoresha niba ufite indi miti ufata."
+      },
+      "storageInstructions": {
+        "en": "Store in a cool, dry place away from sunlight.",
+        "fr": "Conserver dans un endroit frais et sec.",
+        "rw": "Bika ahantu hafutse kandi humutse."
+      },
+      "images": [],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 10,
+      "isDemoEntry": false,
+      "createdAt": "2026-12-19T17:52:33.532+00:00",
+      "updatedAt": "2026-12-19T17:52:33.532+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-ishangi-lucendne-mukork",
+      "slug": "lucendne-mukork-igisubizo-cyubuzima",
+      "sku": "ISH-HW-003",
+      "name": {
+        "en": "Rusendina",
+        "fr": "Rusendina",
+        "rw": "Rusendina"
+      },
+      "categoryId": "cat-herbal-wellness",
+      "shortSummary": {
+        "en": "According to the brochure, a 300ml aromatic/vapor food supplement described for respiratory comfort (cough, sinus, asthma, bronchitis), nerve/fatigue recovery, kidney/bladder wellness, and immune support. Keep away from heat.",
+        "fr": "Selon la brochure, complément de 300ml préparé sous forme aromatique/vapeur pour le confort respiratoire (toux, sinus, asthme, bronchite), les nerfs, la fatigue, les reins et l’immunité. Ne pas exposer à la chaleur.",
+        "rw": "Uko bigaragara muri broshire (300ml), ni inyunganirimirire ikozwe mu buryo bw’umwuka uhumura ivugwa ku nkorora, asima, senesite, boroshite, imitsi, ibinya, umunaniro, impyiko n’ubudahangarwa."
+      },
+      "description": {
+        "en": "LUCENDNE MUKORK — IGISU BIZO CY’UBUZIMA (300ml Food Supplement) is described in the brochure as prepared in aromatic/vapor form to support respiratory comfort (cough, bronchitis, asthma, sinus), nerve & fatigue recovery, kidney & bladder care, and stress relief. Ingredients are not itemized in the PDF. Do not store in hot places.",
+        "fr": "LUCENDNE MUKORK — IGISU BIZO CY’UBUZIMA (300ml) est décrit dans la brochure comme une préparation en vapeur pour les voies respiratoires (toux, bronchite, asthme, sinus), la fatigue, les nerfs, les reins et la vessie. Les ingrédients ne sont pas détaillés dans le PDF.",
+        "rw": "LUCENDNE MUKORK — IGISU BIZO CY’UBUZIMA (300ml Food Supplement) ivugwa muri broshire nk’umuti ukozwe mu buryo bw’umwuka w’ubuhumekero, ukavugwa ku nkorora, boroshite, asima, senesite, isereri, umutwe, amatwi, igiculi, ibinya, imitsi, umugongo, uruhago, umwijima, igifu n’impyiko. Ntabwo ushyirwa ahashyushye."
+      },
+      "medicalUse": {
+        "en": "Respiratory, nerve/anti-fatigue, kidney, and immune wellness (per brochure).",
+        "fr": "Confort respiratoire, nerfs, anti-fatigue, reins et immunité (selon brochure).",
+        "rw": "Ubuhumekero (inkorora, asima, senesite, boroshite), imitsi, umunaniro n’impyiko (uko bigaragara muri broshire)."
+      },
+      "retailPriceRwf": 5000,
+      "wholesalePriceRwf": 3500,
+      "packaging": {
+        "en": "300ml",
+        "fr": "300ml",
+        "rw": "Icupa rya 300ml"
+      },
+      "packageSize": "300ml",
+      "ingredients": {
+        "en": "",
+        "fr": "",
+        "rw": ""
+      },
+      "usageInfo": {
+        "en": "Adults: 3 teaspoons three times daily (brochure prints 3-3-3=6). Ages 7–14: 2-2=4 daily. Ages 2–6: 1-1=2 daily.",
+        "fr": "Adultes : 3 cuillères à café 3 fois/jour. 7–14 ans : 2-2=4/jour. 2–6 ans : 1-1=2/jour.",
+        "rw": "Umukuru: utuyiko 3-3-3=6 ku munsi. Umwana kuva 7–14: afata 2-2=4 ku munsi. Kuva 2–6: afata 1-1=2 ku munsi."
+      },
+      "manufacturerInfo": "ISHANGI COMPANY LTD",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 10)",
+      "warnings": {
+        "en": "WARNING: Do NOT store in warm/hot places (Ntabwo ushyirwa ahashyushye).",
+        "fr": "AVERTISSEMENT : Ne pas exposer ni conserver à la chaleur.",
+        "rw": "ICYITONDERWA: Ntabwo ushyirwa ahashyushye."
+      },
+      "storageInstructions": {
+        "en": "Do NOT keep in hot places; store strictly in a cool area.",
+        "fr": "Ne pas entreposer dans un endroit chaud ; conserver au frais.",
+        "rw": "Ntabwo ushyirwa ahashyushye; bika ahantu hafutse."
+      },
+      "images": [
+        "/assets/pdf-products/page-10.png"
+      ],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 12,
+      "isDemoEntry": false,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-demo-ors-sachets",
+      "slug": "ors-sachets",
+      "sku": "PHM-DH-019",
+      "name": {
+        "en": "ORS Sachets",
+        "fr": "Sachets SRO (ORS)",
+        "rw": "ORS Sachets"
+      },
+      "categoryId": "cat-digestive-health",
+      "shortSummary": {
+        "en": "Oral Rehydration Salts (20 sachets) for rapid fluid and electrolyte replenishment (Sample price).",
+        "fr": "Sels de Réhydratation Orale (20 sachets) pour compenser rapidement la déshydratation (Tarif indicatif).",
+        "rw": "Amashashi 20 ya ORS yongera amazi n’imyunyu ngugu mu mubiri igihe cy’impiswi cyangwa umwuma (Igiciro cy’icyitegererezo)."
+      },
+      "description": {
+        "en": "WHO-formula Oral Rehydration Salts sachets designed for fast fluid and electrolyte recovery during dehydration, diarrhea, or heat exhaustion.",
+        "fr": "Sachets de sels de réhydratation orale pour restaurer rapidement l’équilibre hydrique et électrolytique.",
+        "rw": "ORS Sachets yifashishwa mu gusubiza amazi n’imyunyu mu mubiri ku bana n’abakuru igihe cy’impiswi cyangwa kuruka."
+      },
+      "medicalUse": {
+        "en": "Oral rehydration therapy for diarrhea, vomiting, and fluid loss.",
+        "fr": "Réhydratation orale en cas de diarrhée, vomissements ou perte hydrique.",
+        "rw": "Kongera amazi n’imyunyu mu mubiri igihe cy’impiswi, kuruka cyangwa umwuma."
+      },
+      "retailPriceRwf": 1000,
+      "wholesalePriceRwf": 750,
+      "packaging": {
+        "en": "Box of 20 sealed sachets (20.5g)",
+        "fr": "Boîte de 20 sachets scellés (20,5g)",
+        "rw": "Agasanduku k’amashashi 20 (20.5g)"
+      },
+      "packageSize": "20 Sachets",
+      "ingredients": {
+        "en": "Anhydrous Glucose, Sodium Chloride, Potassium Chloride, Trisodium Citrate.",
+        "fr": "Glucose anhydre, chlorure de sodium, chlorure de potassium, citrate trisodique.",
+        "rw": "Glucose, Sodium Chloride, Potassium Chloride, Trisodium Citrate."
+      },
+      "usageInfo": {
+        "en": "Dissolve 1 full sachet in 1 liter of clean drinking water. Consume within 24 hours.",
+        "fr": "Dissoudre 1 sachet entier dans 1 litre d’eau potable. Consommer dans les 24 heures.",
+        "rw": "Shyira agashashi 1 muri litiro 1 y’amazi meza yatetse kandi yahozwe, unywe mu masaha 24."
+      },
+      "manufacturerInfo": "ISHANGI Pharmacy Demo Catalog",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "OTC Digestive Health · Sample Demonstration Pricing",
+      "warnings": {
+        "en": "Do not boil solution after mixing. Seek prompt medical attention if diarrhea persists beyond 48 hours.",
+        "fr": "Ne pas faire bouillir après dilution. Consultez un médecin si les symptômes persistent plus de 48h.",
+        "rw": "Ntukateke ORS imaze kuvangwa n’amazi. Gana muganga vuba niba impiswi ikomeje iminsi irenga 2."
+      },
+      "storageInstructions": {
+        "en": "Store sachets unopened in a cool, dry place.",
+        "fr": "Conserver les sachets non ouverts au frais et au sec.",
+        "rw": "Bika ahantu humutse hadashyuha."
+      },
+      "images": [],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 25,
+      "isDemoEntry": true,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-ishangi-lowgar",
+      "slug": "ishangi-lowgar",
+      "sku": "ISH-HW-001",
+      "name": {
+        "en": "Ishangi Rowaga",
+        "fr": "Ishangi Rowaga",
+        "rw": "Ishangi Rowaga"
+      },
+      "categoryId": "cat-herbal-wellness",
+      "shortSummary": {
+        "en": "According to the brochure, a 300ml preparation (powder & tablets also noted) described as intended for individuals managing Type II diabetes symptoms such as blood-sugar imbalance, immune weakness, fatigue, trembling, joint soreness, and frequent urination.",
+        "fr": "Selon la brochure, préparation de 300ml (poudre et comprimés aussi mentionnés) décrite pour accompagner les personnes confrontées aux symptômes du diabète de type II : déséquilibre glycémique, fatigue, tremblements, douleurs articulaires et mictions fréquentes.",
+        "rw": "Uko bigaragara muri broshire (300ml), ni igicuruzwa kivugwa ko gifasha abafite diyabete y’ubwoko bwa II n’isukari ikora nabi, abatakaje abasirikare b’umubiri, intege nke, gususumira, abahekenwa ingingo n’abanyaraga buri mwanya."
+      },
+      "description": {
+        "en": "Ishangi Lowgar (300ml, from Ishangi company ltd Rwanda) is described in the brochure for managing Type II diabetes complications including blood-sugar imbalance, fatigue, lowered immunity, trembling, joint discomfort, and frequent urination, with directions for liquid, powder, and tablet use alongside plenty of water. Ingredients are not listed on the brochure.",
+        "fr": "Ishangi Lowgar (300ml, Ishangi company ltd Rwanda) est décrit dans la brochure pour l’accompagnement du diabète de type II (déséquilibre glycémique, fatigue, tremblements, inconfort articulaire et besoins fréquents d’uriner), avec beaucoup d’eau. Les ingrédients ne sont pas détaillés sur la fiche.",
+        "rw": "Ishangi Lowgar (300ml, \"From Ishangi company ltd Rwanda\") ivugwa muri broshire nk’igenewe abafite diyabete y’ubwoko bwa II, isukari ikora nabi, intege nke, gususumira, kubabara ingingo no kunyaragara kenshi. Uboneka mu mazi (300ml), ifu n’ibinini hamwe n’inama yo gukoresha amazi menshi. Ibimera biwugize ntibigaragara mu nyandiko ya paji."
+      },
+      "medicalUse": {
+        "en": "Type II diabetes symptom wellness, blood-sugar & energy support (per brochure).",
+        "fr": "Accompagnement du diabète de type II, glycémie et vitalité (selon brochure).",
+        "rw": "Diyabete y’ubwoko bwa II, isukari ikora nabi, intege nke n’abasirikare b’umubiri (uko bigaragara muri broshire)."
+      },
+      "retailPriceRwf": 5000,
+      "wholesalePriceRwf": 3000,
+      "packaging": {
+        "en": "300ml (powder & tablets also noted)",
+        "fr": "300ml (poudre et comprimés mentionnés)",
+        "rw": "Icupa rya 300ml (haboneka n’ifu n’ibinini)"
+      },
+      "packageSize": "300ml",
+      "ingredients": {
+        "en": "",
+        "fr": "",
+        "rw": ""
+      },
+      "usageInfo": {
+        "en": "Liquid: 3-3-3 spoons daily. Powder: 1-1 = 2 spoons. Tablets: 1-1-1 = 3. Note: Drink plenty of water.",
+        "fr": "Liquide : 3-3-3 cuillères/jour. Poudre : 1-1 = 2. Comprimés : 1-1-1 = 3. Boire beaucoup d’eau.",
+        "rw": "Amazi: ibiyiko 3-3-3 ku munsi. Uw’ifu: ikiyiko 1-1=2. Ibinini: 1-1-1=3. NB: Koresha amazi menshi."
+      },
+      "manufacturerInfo": "ISHANGI COMPANY LTD Rwanda",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 15)",
+      "warnings": {
+        "en": "Drink plenty of water. Consult a doctor before use if pregnant, nursing, or taking diabetes medication.",
+        "fr": "Boire abondamment. Consultez un médecin en cas de grossesse ou de traitement antidiabétique.",
+        "rw": "Koresha amazi menshi. Baza muganga mbere yo gukoresha niba utwite, wonsa cyangwa ufata indi miti ya diyabete."
+      },
+      "storageInstructions": {
+        "en": "Store in a cool, dry place away from direct sunlight and out of reach of children.",
+        "fr": "Conserver dans un endroit frais et sec, hors de portée des enfants.",
+        "rw": "Bika ahantu hafutse kandi humutse, kure y’izuba n’abana."
+      },
+      "images": [
+        "/assets/pdf-products/page-15.png"
+      ],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 12,
+      "isDemoEntry": false,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-ishangi-ibanga-powder",
+      "slug": "ibanga-powder",
+      "sku": "ISH-GW-009",
+      "name": {
+        "en": "IBANGA POUDER",
+        "fr": "IBANGA POUDER",
+        "rw": "IBANGA POUDER"
+      },
+      "categoryId": "cat-general-wellness",
+      "shortSummary": {
+        "en": "According to the product brochure, an external warm-water sitz-bath powder for women’s intimate hygiene, pelvic/menstrual comfort, postpartum soothing, detoxification, and relaxation.",
+        "fr": "Selon la brochure, poudre externe pour bain de siège à l’eau tiède destinée à l’hygiène intime féminine, au confort menstruel et post-partum, à la détoxification et à la détente.",
+        "rw": "Uko bigaragara muri broshire, ni ifu ikoreshwa mu mazi ashyushye mu kwicaramo ku bagore n’abakobwa ku isuku y’imyanya myibarukiro, nyababyeyi, imihango, nyuma yo kubyara no kuruhuka."
+      },
+      "description": {
+        "en": "IBANGA POUDER is presented in the brochure for women’s external warm-water sitz baths (mix 2 spoons into 5L warm water, optionally adding 6 celery stalks, and sit for 10 minutes twice daily) to support intimate hygiene, pelvic and postpartum comfort, detoxification, and relaxation. Package weight/size is not specified in the PDF.",
+        "fr": "IBANGA POUDER est présentée dans la brochure comme une poudre pour bain de siège féminin à l’eau tiède (2 cuillères dans 5L d’eau tiède, s’asseoir 10 minutes deux fois par jour) pour l’hygiène intime, le confort post-partum et la détente. Le format n’est pas précisé dans le PDF.",
+        "rw": "IBANGA POUDER ivugwa muri broshire nk’ifu y’ubwiza bw’umwimerere (\"IBANGA RY’UBWIZA BW’UMWIMERERE\") yagenewe abagore n’abakobwa yo kwicaramo mu mazi ashyushye (ibiyiko 2 muri litiro 5 z’amazi ashyushye iminota 10 kabiri ku munsi; bibaye byiza hiyongeramo cerelli 6). Ingano y’igipfunyika ntiyanditswe muri broshire."
+      },
+      "medicalUse": {
+        "en": "Women’s intimate sitz-bath hygiene, postpartum and menstrual comfort (per brochure).",
+        "fr": "Hygiène intime féminine en bain de siège, confort post-partum et détente (selon brochure).",
+        "rw": "Isuku y’imyanya myibarukiro y’abagore n’abakobwa, nyababyeyi no gutuza (uko bigaragara muri broshire)."
+      },
+      "retailPriceRwf": 0,
+      "wholesalePriceRwf": null,
+      "packaging": {
+        "en": "Botanical soak powder",
+        "fr": "Poudre de bain botanique",
+        "rw": "Ifu yabugenewe"
+      },
+      "packageSize": "",
+      "ingredients": {
+        "en": "",
+        "fr": "",
+        "rw": ""
+      },
+      "usageInfo": {
+        "en": "Mix 2 spoons in 5 liters of warm water (optionally boiled with 6 celery stalks) and soak for 10 minutes twice daily.",
+        "fr": "Dissoudre 2 cuillères dans 5 litres d’eau tiède (éventuellement avec 6 branches de céleri) et s’asseoir 10 minutes deux fois par jour.",
+        "rw": "Shyira ibiyiko 2 muri litiro 5 z’amazi ashyushye wicaremo iminota 10 kabiri ku munsi (bibaye byiza ufate cerelli 6 uyitekane na ya fu)."
+      },
+      "manufacturerInfo": "ISHANGI COMPANY LTD",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 7)",
+      "warnings": {
+        "en": "For external sitz-bath use as directed. Consult a clinician during pregnancy or post-surgery.",
+        "fr": "Usage externe en bain de siège. Demandez conseil en cas de grossesse ou suite opératoire.",
+        "rw": "Koresha nk’uko byasobanuwe mu mazi ashyushye. Baza muganga niba utwite cyangwa umaze kubagwa."
+      },
+      "storageInstructions": {
+        "en": "Keep lid tightly closed in a cool, dry place away from moisture.",
+        "fr": "Refermer hermétiquement et conserver au sec, à l’abri de l’humidité.",
+        "rw": "Funga neza nyuma yo gukoresha ubike ahantu humutse hatagera amazi."
+      },
+      "images": [
+        "/assets/pdf-products/page-07.png"
+      ],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 10,
+      "isDemoEntry": false,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-demo-skin-cream",
+      "slug": "antiseptic-skin-care-cream",
+      "sku": "PHM-SK-024",
+      "name": {
+        "en": "Soothing Antiseptic Skin Care Cream",
+        "fr": "Crème Dermatologique Apaisante",
+        "rw": "Amavuta yo Kwita ku Ruhu (Aloe & Tea Tree)"
+      },
+      "categoryId": "cat-skin-care",
+      "shortSummary": {
+        "en": "100ml soothing dermatological skin care cream with Aloe Vera & Tea Tree for minor skin irritation (Sample price).",
+        "fr": "Tube de 100ml à l’Aloe Vera et Tea Tree pour apaiser et protéger les irritations cutanées (Tarif indicatif).",
+        "rw": "Amavuta ya 100ml arimo Aloe Vera na Tea Tree yoroshya uruhu rwakomeretse, rwishimagura cyangwa rwumagaye (Igiciro cy’icyitegererezo)."
+      },
+      "description": {
+        "en": "Protective 100ml dermatological antiseptic cream enriched with Aloe Vera and Tea Tree botanicals to soothe dry, chafed, or mildly irritated skin.",
+        "fr": "Crème dermatologique protectrice de 100ml enrichie en Aloe Vera et arbre à thé pour calmer les rougeurs et irritations légères.",
+        "rw": "Amavuta y’uruhu ya 100ml afasha komora no kurinda uruhu rwishimagura, urwavutseho ibishishi cyangwa rwakobokaguritse."
+      },
+      "medicalUse": {
+        "en": "Skin soothing, minor chafing relief, and protective dermal barrier.",
+        "fr": "Apaisement cutané, protection des petites irritations et hydratation.",
+        "rw": "Koroshya kwishimagura, udusebe tworoheje no kurinda uruhu."
+      },
+      "retailPriceRwf": 3500,
+      "wholesalePriceRwf": 2500,
+      "packaging": {
+        "en": "Sealed 100ml dermatological squeeze tube",
+        "fr": "Tube scellé de 100ml",
+        "rw": "Agacupa ka 100ml gafunze neza"
+      },
+      "packageSize": "100 ml",
+      "ingredients": {
+        "en": "Aloe Vera Extract, Tea Tree Oil, Zinc Oxide, gentle skin emollients.",
+        "fr": "Extrait d’Aloe Vera, huile essentielle d’arbre à thé, oxyde de zinc.",
+        "rw": "Aloe Vera, Tea Tree Oil, Zinc Oxide, Moisturizing Emollient Base."
+      },
+      "usageInfo": {
+        "en": "Apply a thin layer to clean, dry affected skin 2–3 times daily.",
+        "fr": "Appliquer en couche fine sur une peau propre et sèche 2 à 3 fois par jour.",
+        "rw": "Wisige ku ruhu rwasukuwe inshuro 2 cyangwa 3 ku munsi."
+      },
+      "manufacturerInfo": "ISHANGI Pharmacy Demo Catalog",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "OTC Skin Care · Sample Demonstration Pricing",
+      "warnings": {
+        "en": "External use only. Discontinue and consult a clinician if skin irritation persists.",
+        "fr": "Usage externe uniquement. Cesser l’usage et consulter un médecin si l’irritation persiste.",
+        "rw": "Koresha inyuma ku ruhu gusa. Hagarika niba hari ubwivumbure bukabije kandi ubaze muganga."
+      },
+      "storageInstructions": {
+        "en": "Store tightly closed below 25°C.",
+        "fr": "Conserver fermé en dessous de 25°C.",
+        "rw": "Bika munsi ya 25°C kure y’izuba."
+      },
+      "images": [],
+      "status": "published",
+      "featured": false,
+      "available": true,
+      "lowStockThreshold": 12,
+      "isDemoEntry": true,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-ishangi-balanced-care",
+      "slug": "ishangi-balanced-care-formula",
+      "sku": "ISH-HS-006",
+      "name": {
+        "en": "Ishangi Product",
+        "fr": "Ishangi Product",
+        "rw": "Ishangi Product"
+      },
+      "categoryId": "cat-herbal-supplements",
+      "shortSummary": {
+        "en": "According to the product brochure (300ml Food Supplement), described for hormonal imbalance, reproductive and bladder/kidney waste support, back and fatigue relief, sleep comfort, ringing ears, joint discomfort, and stomach/pancreas wellness.",
+        "fr": "Selon la brochure (complément alimentaire 300ml), décrit pour l’équilibre hormonal, le confort reproductif, rénal et vésical, le dos, la fatigue, le sommeil, les articulations et l’estomac.",
+        "rw": "Uko bigaragara muri broshire (300ml), ni inyunganirimirire ivugwa ku misemburo ikora nabi, imyororokere, imyanda yo mu ruhago n’impyiko, umugongo, umunaniro, kubura ibitotsi, gususumira no kwibagirwa."
+      },
+      "description": {
+        "en": "Listed under the header \"ISHANGI PRODUCTS\" (300ml Food Supplement), this brochure page describes support for hormonal imbalance, reproductive health, bladder and kidney waste clearance, fatigue, sleep issues, ringing ears, joint discomfort, trembling, and stomach/pancreas wellness. Specific herb ingredients are not itemized on this page.",
+        "fr": "Présenté sous l’intitulé « ISHANGI PRODUCTS » (complément alimentaire 300ml), ce document décrit un soutien pour les déséquilibres hormonaux, les reins et la vessie, la fatigue, le sommeil, les articulations et la sphère digestive. Les ingrédients précis ne figurent pas sur la page.",
+        "rw": "Broshire ya ISHANGI PRODUCTS (\"Ibimera n’Umwami w’imbaraga uhindura ubuzima bwawe\", 300ml) ivuga ko iyi nyunganirimirire ifasha ku misemburo ikora nabi, ibibazo by’imyororokere, gukura imyanda mu ruhago no mu mpyiko, umunaniro, kubura ibitotsi, gusamira mu matwi, guhekenwa ingingo, gususumira, igifu n’urwagashya. Ibimera bigize uyu muti ntibigaragara mu nyandiko ya paji."
+      },
+      "medicalUse": {
+        "en": "Hormonal, kidney/bladder, joint, fatigue, and digestive support (per brochure).",
+        "fr": "Équilibre hormonal, reins/vessie, articulations, fatigue et digestion (selon brochure).",
+        "rw": "Imisemburo, impyiko, uruhago, umugongo, ingingo, umunaniro n’igifu (uko bigaragara muri broshire)."
+      },
+      "retailPriceRwf": 9500,
+      "wholesalePriceRwf": 7000,
+      "packaging": {
+        "en": "300ml",
+        "fr": "300ml",
+        "rw": "Icupa rya 300ml"
+      },
+      "packageSize": "300ml",
+      "ingredients": {
+        "en": "",
+        "fr": "",
+        "rw": ""
+      },
+      "usageInfo": {
+        "en": "Adults: 3-3-3 = 9 spoons daily. Ages 7–15: per doctor guidance. Use at the dose given by your doctor and remember to drink water.",
+        "fr": "Adultes : 3-3-3 = 9 cuillères par jour. 7–15 ans : selon avis médical. Respecter la dose recommandée et boire de l’eau.",
+        "rw": "Umukuru: ibiyiko 3-3-3=9 ku munsi. Imyaka 7–15: birebwa na muganga. Koresha ku rugero wahawe na muganga wibuke kunywa amazi."
+      },
+      "manufacturerInfo": "ISHANGI COMPANY LTD — Ruhango office",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 2 — Title Unclear)",
+      "warnings": {
+        "en": "Advises avoiding alcohol, tobacco, heavy fats, fermented milk, industrial sugars, toxic foods, and minimizing eggs for 3 weeks.",
+        "fr": "Pendant 3 semaines : éviter alcool, tabac, graisses lourdes, lait fermenté, sucres industriels et réduire les œufs.",
+        "rw": "Mu gihe cy’ibyumweru 3, kwirinda inzoga, itabi, ibinure, ikivuguto, amasukari yo mu nganda, ibiryo bitera ubumara no kugabanya amagi."
+      },
+      "storageInstructions": {
+        "en": "Store in a cool, dry place out of reach of children.",
+        "fr": "Conserver dans un endroit frais et sec, hors de portée des enfants.",
+        "rw": "Bika ahantu hafutse kandi humutse, kure y’izuba."
+      },
+      "images": [
+        "/assets/pdf-products/page-02.png"
+      ],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 12,
+      "isDemoEntry": false,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": false
+    },
+    {
       "id": "prod-ishangi-rudahusha",
       "slug": "rudahusha-from-ishangi",
       "sku": "ISH-TH-013",
       "name": {
-        "en": "RUDAHUSHA from ISHANGI COMPANY LTD RWANDA",
-        "fr": "RUDAHUSHA from ISHANGI COMPANY LTD RWANDA",
-        "rw": "RUDAHUSHA from ISHANGI COMPANY LTD RWANDA"
+        "en": "Mudahusha",
+        "fr": "Mudahusha",
+        "rw": "Mudahusha"
       },
       "categoryId": "cat-traditional-herbal",
       "shortSummary": {
@@ -237,8 +905,8 @@
         "fr": "Gestion du stress, sphère digestive, cardiovasculaire et immunité (selon brochure).",
         "rw": "Ubwonko, umunaniro, igifu n’amara, umutima n’ubudahangarwa (uko bigaragara muri broshire)."
       },
-      "retailPriceRwf": 0,
-      "wholesalePriceRwf": null,
+      "retailPriceRwf": 8500,
+      "wholesalePriceRwf": 6000,
       "packaging": {
         "en": "200gl / 300ml",
         "fr": "200gl / 300ml",
@@ -347,13 +1015,819 @@
       "requiresPrescription": false
     },
     {
+      "id": "prod-ishangi-habtu-nem",
+      "slug": "habtu-nem-and-mukorokombe",
+      "sku": "ISH-TH-012",
+      "name": {
+        "en": "Habatunemu",
+        "fr": "Habatunemu",
+        "rw": "Habatunemu"
+      },
+      "categoryId": "cat-traditional-herbal",
+      "shortSummary": {
+        "en": "According to the brochure, a 300ml mineral and botanical food supplement (also noted in tablets & powder) with Zinc, Fer, Calcium, Potassium, Chlorophyll, Vitamins B & C, Magnesium, and 7 herbs for respiratory, digestive, detoxification, weight, blood-sugar, and cardiovascular support.",
+        "fr": "Selon la brochure, complément de 300ml riche en minéraux, vitamines B & C et 7 plantes pour le confort respiratoire, digestif, la détoxification, l’équilibre glycémique et cardiovasculaire.",
+        "rw": "Uko bigaragara muri broshire (300ml), ni inyunganirimirire irimo Zinc, Fer, Calcium, Potassium, Chlorophyll, Vitamin C & B, Magnesium, Tangawise, Tungurusum, Rukogota, Nem, Umwiha, Tongkat na Shubilli ivugwa ku nkorora, igifu, umugongo, isukari no kurinda umutima."
+      },
+      "description": {
+        "en": "HABTU NEM AND MUKOROKOMBE (300ml Food Supplement; tablets and powder also noted) lists Zinc, Iron (Fer), Calcium, Potassium, Chlorophyll, Vitamins C & B, Magnesium, Tangawise, Tungurusum, Rukogota, Nem, Umwiha, Tongkat, and Shubilli. Described in the brochure for cough, gastrointestinal wellness, detoxification, weight control, cardiovascular protection, normal cholesterol/triglycerides, and balanced blood sugar. Not for pregnant women.",
+        "fr": "HABTU NEM AND MUKOROKOMBE (300ml ; comprimés et poudre aussi mentionnés) associe Zinc, Fer, Calcium, Potassium, Chlorophylle, Vitamines C et B, Magnésium, Tangawise, Tungurusum, Rukogota, Nem, Umwiha, Tongkat et Shubilli pour la toux, la digestion, la détoxification, la glycémie et le cœur. Interdit pendant la grossesse.",
+        "rw": "HABTU NEM AND MUKOROKOMBE (300ml; haboneka n’ibinini n’ifu) ni inyunganirimirire ikubiyemo imyunyu, vitamini n’ibimera birimo Zinc, Fer, Calcium, Potassium, Chlorophyll, Vitamin C, B, Magnesium, Tangawise, Tungurusum, Rukogota, Nem, Umwiha, Tongkat na Shubilli. Broshire iyivuga ku nkorora, umugongo, hemoroyide, igifu n’amara, kugabanya ibinure n’ibiro, kurinda umutima no kuringaniza isukari. Ntabwo inyobwa n’umugore utwite."
+      },
+      "medicalUse": {
+        "en": "Respiratory, gastrointestinal, detoxification, blood-sugar & cardiovascular wellness (per brochure).",
+        "fr": "Soutien respiratoire, digestif, détoxification, glycémie et cœur (selon brochure).",
+        "rw": "Inkorora, igifu n’amara, umugongo, isukari, kolesteroli n’umutima (uko bigaragara muri broshire)."
+      },
+      "retailPriceRwf": 5000,
+      "wholesalePriceRwf": 3000,
+      "packaging": {
+        "en": "300ml (tablets & powder also noted)",
+        "fr": "300ml (comprimés et poudre mentionnés)",
+        "rw": "300ml (cyangwa ibinini n’ifu)"
+      },
+      "packageSize": "300ml",
+      "ingredients": {
+        "en": "Zinc, Fer, Calcium, Potassium, Chlorophyll, Vitamin C, B, Magnesium, Tangawise, Tungurusum, Rukogota, Nem, Umwiha, Tongkat, Shubilli.",
+        "fr": "Zinc, Fer, Calcium, Potassium, Chlorophylle, Vitamine C, B, Magnésium, Tangawise, Tungurusum, Rukogota, Nem, Umwiha, Tongkat, Shubilli.",
+        "rw": "Zinc, Fer, Calcium, Potassium, Chlorophyll, Vitamin C, B, Magnesium, Tangawise, Tungurusum, Rukogota, Nem, Umwiha, Tongkat, Shubilli."
+      },
+      "usageInfo": {
+        "en": "Adults: 4-4-4 = 12 spoons/day. Ages 7–14: 2-2-2 = 6. Ages 3–6: 1-1-1 = 3. Ages 1–2: 1-1 = 2. Not for pregnant women.",
+        "fr": "Adultes : 4-4-4 = 12 cuillères/jour. 7–14 ans : 2-2-2 = 6. 3–6 ans : 1-1-1 = 3. 1–2 ans : 1-1 = 2. Interdit aux femmes enceintes.",
+        "rw": "Umukuru: ibiyiko 4-4-4=12 ku munsi. Imyaka 7–14: 2-2-2=6. Imyaka 3–6: 1-1-1=3. Imyaka 1–2: 1-1=2. Umugore utwite ntawunywa."
+      },
+      "manufacturerInfo": "ISHANGI COMPANY LTD",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 6)",
+      "warnings": {
+        "en": "WARNING: Do NOT take during pregnancy (Umugore utwite ntawunywa).",
+        "fr": "AVERTISSEMENT : Ne pas consommer pendant la grossesse.",
+        "rw": "ICYITONDERWA: Umugore utwite ntawunywa."
+      },
+      "storageInstructions": {
+        "en": "Store in a cool, dry place out of reach of children.",
+        "fr": "Conserver au frais et au sec, hors de portée des enfants.",
+        "rw": "Bika ahantu hafutse kandi humutse, kure y’izuba n’abana."
+      },
+      "images": [
+        "/assets/pdf-products/page-06.png"
+      ],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 12,
+      "isDemoEntry": false,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-demo-antiseptic-solution",
+      "slug": "antiseptic-solution",
+      "sku": "PHM-FA-020",
+      "name": {
+        "en": "Antiseptic Solution",
+        "fr": "Solution Antiseptique",
+        "rw": "Antiseptic Solution"
+      },
+      "categoryId": "cat-first-aid",
+      "shortSummary": {
+        "en": "500ml medical disinfectant solution for external wound cleansing and germ protection (Sample price).",
+        "fr": "Solution antiseptique de 500ml pour le nettoyage des plaies et la désinfection cutanée (Tarif indicatif).",
+        "rw": "Umuti wa 500ml wo gusukura ibisebe no kwica mikorobe ku ruhu mu butabazi bw’ibanze (Igiciro cy’icyitegererezo)."
+      },
+      "description": {
+        "en": "Broad-spectrum 500ml antiseptic solution formulated for external wound hygiene, skin preparation, and household first-aid kits.",
+        "fr": "Solution antiseptique à large spectre de 500ml pour les soins externes des plaies et trousses de premiers secours.",
+        "rw": "Antiseptic Solution (500ml) yica mikorobe ku bisebe byoroheje n’ahantu hakomerekejwe. Ikoreshwa inyuma ku ruhu gusa."
+      },
+      "medicalUse": {
+        "en": "External wound cleansing and skin germ antisepsis.",
+        "fr": "Désinfection cutanée et nettoyage externe des plaies.",
+        "rw": "Gusukura ibisebe no kurinda mikorobe ku ruhu."
+      },
+      "retailPriceRwf": 5000,
+      "wholesalePriceRwf": 3600,
+      "packaging": {
+        "en": "500ml sealed amber safety bottle",
+        "fr": "Flacon sécurisé ambré de 500ml",
+        "rw": "Icupa rya 500ml rifunze neza"
+      },
+      "packageSize": "500 ml",
+      "ingredients": {
+        "en": "Chlorhexidine Gluconate & Isopropyl Alcohol external antiseptic formula.",
+        "fr": "Gluconate de chlorhexidine et alcool isopropylique à usage externe.",
+        "rw": "Chlorhexidine Gluconate 0.5% & Isopropyl Alcohol Solution."
+      },
+      "usageInfo": {
+        "en": "Apply gently to affected external skin using sterile gauze or cotton swab.",
+        "fr": "Appliquer délicatement sur la zone externe à l’aide d’une compresse stérile.",
+        "rw": "Sukura igisebe gusa inyuma ukoresheje ipamba ifite isuku. Ntimunywe."
+      },
+      "manufacturerInfo": "ISHANGI Pharmacy Demo Catalog",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "OTC First Aid · Sample Demonstration Pricing",
+      "warnings": {
+        "en": "FOR EXTERNAL USE ONLY. Avoid contact with eyes or inner ears. Keep away from open flame.",
+        "fr": "USAGE EXTERNE UNIQUEMENT. Éviter tout contact avec les yeux. Produit inflammable.",
+        "rw": "IKORESHWA INYUMA GUSA. Irinde mu maso no mu kanwa. Ntikoreshwa hafi y’umuriro."
+      },
+      "storageInstructions": {
+        "en": "Keep tightly sealed in a cool area away from heat and sparks.",
+        "fr": "Conserver bien fermé au frais, loin des sources de chaleur.",
+        "rw": "Funga neza ubike kure y’umuriro, izuba n’abana."
+      },
+      "images": [],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 12,
+      "isDemoEntry": true,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-ishangi-sinnamon",
+      "slug": "sinnamon-from-ishangi",
+      "sku": "ISH-HW-007",
+      "name": {
+        "en": "Sinamoni",
+        "fr": "Sinamoni",
+        "rw": "Sinamoni"
+      },
+      "categoryId": "cat-herbal-wellness",
+      "shortSummary": {
+        "en": "According to the product brochure, this 300ml herbal food supplement is made from local herbs (Giseng, Nem, Tangawise, Shubilli, Tongkat, Cappuccino) with no foreign industrial ingredients, noted for seniors, fatigued men, young children, dizziness, and appetite support.",
+        "fr": "Selon la brochure, ce complément alimentaire de 300ml est préparé à base de plantes locales (Giseng, Nem, Tangawise, Shubilli, Tongkat, Cappuccino) sans ingrédients industriels étrangers, destiné aux personnes âgées, aux hommes fatigués, aux enfants et en cas de vertiges ou perte d’appétit.",
+        "rw": "Uko bigaragara muri broshire, ni inyunganirimirire ya 300ml ikoze mu bimera by’iwacu (Giseng, Nem, Tangawise, Shubilli, Tongkat, Cappuccino) igenewe abasaza, abagabo bagira umunaniro, abana bato, abagira isereri n’ababuze appétit."
+      },
+      "description": {
+        "en": "SINNAMON from ISHANGI (\"N’IGISUBIZO CY’UMURYANGO\", 300ml Food Supplement) is described in the product brochure as prepared from local herbs without foreign industrial ingredients. The brochure notes it for elderly men and women, men experiencing fatigue, young children, dizziness, and loss of appetite, and includes nutritional information on Calcium, Iron (Fe), and Zinc (Zn).",
+        "fr": "SINNAMON from ISHANGI (complément alimentaire 300ml) est décrit dans la brochure comme élaboré à partir de plantes locales sans ingrédients industriels étrangers. La brochure le mentionne pour les seniors, les hommes fatigués, les jeunes enfants, les vertiges et la perte d’appétit, avec des notes nutritionnelles sur le Calcium, le Fer (Fe) et le Zinc (Zn).",
+        "rw": "SINNAMON from ISHANGI (\"N’IGISUBIZO CY’UMURYANGO\", 300ml) ni inyunganirimirire ivugwa muri broshire ko ikoze mu bimera by’iwacu nka Giseng, Nem, Tangawise, Shubilli, Tongkat na Cappuccino kandi nta bikoresho byo mu nganda z’amahanga birimo. Broshire ivuga kandi ko ari nziza ku basaza n’abacyecuru, ku bagabo bakunda kugira umunaniro, ku bana bato bakunda guhindurwa cyane no ku bagira isereri no kubura appétit, ikanasobanura akamaro ka Calcium, Fer (Fe) na Zinc (Zi)."
+      },
+      "medicalUse": {
+        "en": "Dizziness, appetite, fatigue, and family wellness support (per brochure).",
+        "fr": "Vertiges, appétit, fatigue et soutien familial (selon la brochure).",
+        "rw": "Isereri, kubura appétit, umunaniro, abana bato n’abakuze (uko bigaragara muri broshire)."
+      },
+      "retailPriceRwf": 5000,
+      "wholesalePriceRwf": 3000,
+      "packaging": {
+        "en": "300ml bottle",
+        "fr": "Flacon de 300ml",
+        "rw": "Icupa rya 300ml"
+      },
+      "packageSize": "300ml",
+      "ingredients": {
+        "en": "Giseng, Nem, Tangawise, Shubilli, Tongkat, Cappuccino (brochure also notes Calcium, Fe, and Zi mineral functions).",
+        "fr": "Giseng, Nem, Tangawise, Shubilli, Tongkat, Cappuccino (la brochure mentionne aussi Calcium, Fe et Zi).",
+        "rw": "Giseng, Nem, Tangawise, Shubilli, Tongkat, Cappuccino (broshire ivuga kandi imikorere ya Calcium, Fe na Zi)."
+      },
+      "usageInfo": {
+        "en": "Adults: 4 teaspoons three times daily (4-4-4). Ages 7–15: 2-2-2 daily. Ages 2–6: 1-1-1 = 3 daily.",
+        "fr": "Adultes : 4 cuillères à café 3 fois/jour (4-4-4). 7–15 ans : 2-2-2/jour. 2–6 ans : 1-1-1 = 3/jour.",
+        "rw": "Umukuru: utuyiko 4-4-4 ku munsi. Umwana kuva ku myaka 7–15: anywa 2-2-2 ku munsi. Imyaka 2–6: anywa 1-1-1=3 ku munsi."
+      },
+      "manufacturerInfo": "ISHANGI COMPANY LTD — Ruhango office",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 1)",
+      "warnings": {
+        "en": "Follow age-based serving recommendations. Guidance on dosage and usage is offered by ISHANGI COMPANY LTD.",
+        "fr": "Respecter les doses par âge. Conseils d’utilisation proposés par ISHANGI COMPANY LTD.",
+        "rw": "Koresha ukurikije igipimo cy’imyaka yagenwe. ISHANGI itanga amahugurwa ku buntu ku bashaka kumenya uko ikoreshwa."
+      },
+      "storageInstructions": {
+        "en": "Keep tightly closed in a cool, dry place.",
+        "fr": "Conserver bien fermé dans un endroit frais et sec.",
+        "rw": "Bika ahantu hafutse kandi humutse, kure y’izuba."
+      },
+      "images": [
+        "/assets/pdf-products/page-01.png"
+      ],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 12,
+      "isDemoEntry": false,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-ishangi-ineza",
+      "slug": "ineza-from-ishangi",
+      "sku": "ISH-HW-008",
+      "name": {
+        "en": "Ineza",
+        "fr": "Ineza",
+        "rw": "Ineza"
+      },
+      "categoryId": "cat-herbal-wellness",
+      "shortSummary": {
+        "en": "Made in Rwanda 300ml Food Supplement (\"Ikimera gitangaje\"). According to the brochure, described for menstrual comfort, uterine and hormonal balance, cardiovascular wellness, normal cholesterol & triglycerides, mental clarity, and immune rebuilding.",
+        "fr": "Complément alimentaire de 300ml fabriqué au Rwanda. Selon la brochure, décrit pour le confort menstruel, l’équilibre hormonal, la santé cardiovasculaire, le cholestérol normal, la clarté mentale et l’immunité.",
+        "rw": "Uko bigaragara muri broshire, ni inyunganirimirire ya 300ml ikorerwa mu Rwanda (\"Ikimera gitangaje\") ivugwa ku mihango iryana, kuringaniza imisemburo, umuvuduko w’amaraso, umutima, impyiko, umwijima, kolesteroli n’ubudahangarwa."
+      },
+      "description": {
+        "en": "INEZA from ISHANGI is a 300ml Made-in-Rwanda Food Supplement. The brochure describes it for painful menstruation, hormonal balance, cardiovascular and blood-fat wellness, normal cholesterol and triglyceride levels, kidney/liver support, mental clarity, and immune rebuilding. Specific ingredients are not listed in the brochure.",
+        "fr": "INEZA from ISHANGI est un complément alimentaire de 300ml fabriqué au Rwanda. La brochure le décrit pour l’équilibre menstruel et hormonal, le système cardiovasculaire, le cholestérol, les reins, le foie et l’immunité. Les ingrédients ne sont pas détaillés sur la fiche.",
+        "rw": "INEZA from ISHANGI (300ml, Made in Rwanda) ni inyunganirimirire ivugwa muri broshire ko ifasha ku mihango iryana, kuringaniza imisemburo yabaye myinshi cyangwa micye, kongera ububobere, ibibazo by’umutima, impyiko, umwijima, umuvuduko w’amaraso, gushikama kw’ubwonko n’ubudahangarwa. Ibimera biyigize ntibigaragara mu nyandiko ya paji."
+      },
+      "medicalUse": {
+        "en": "Menstrual & hormonal balance, cardiovascular, cholesterol, and immune support (per brochure).",
+        "fr": "Équilibre menstruel et hormonal, soutien cardiovasculaire et immunitaire (selon brochure).",
+        "rw": "Imihango iryana, imisemburo, umutima, umuvuduko, kolesteroli n’ubudahangarwa (uko bigaragara muri broshire)."
+      },
+      "retailPriceRwf": 5000,
+      "wholesalePriceRwf": 3000,
+      "packaging": {
+        "en": "300ml",
+        "fr": "300ml",
+        "rw": "Icupa rya 300ml"
+      },
+      "packageSize": "300ml",
+      "ingredients": {
+        "en": "",
+        "fr": "",
+        "rw": ""
+      },
+      "usageInfo": {
+        "en": "One small spoon in a cup of warm water, porridge, or tea twice daily; or 3-3-3 = 9 spoons daily for liquid. Do not take during menstruation.",
+        "fr": "Une petite cuillère dans une tasse d’eau tiède, bouillie ou thé 2 fois/jour (ou 3-3-3 = 9 cuillères/jour en liquide). Ne pas prendre pendant les règles.",
+        "rw": "Akayiko gato mu kirahuri cy’amazi ashyushye, igikoma cyangwa icyayi kabiri ku munsi (cyangwa uw’amazi ibiyiko 3-3-3=9 ku munsi). Ntikoreshwa uri mu mihango."
+      },
+      "manufacturerInfo": "ISHANGI COMPANY LTD — Made in Rwanda",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 3)",
+      "warnings": {
+        "en": "Do not take during active menstruation. Consult your doctor if menstrual timing changes.",
+        "fr": "Ne pas utiliser pendant les menstruations. Consultez un médecin en cas de modification du cycle.",
+        "rw": "Ntukayinywe mu gihe uri mu mihango. Niba uyikoresheje igahindura igihe cy’imihango baza muganga wawe."
+      },
+      "storageInstructions": {
+        "en": "Store in a cool, dry place away from sunlight.",
+        "fr": "Conserver dans un endroit frais et sec, à l’abri du soleil.",
+        "rw": "Bika ahantu hafutse kandi humutse, kure y’izuba."
+      },
+      "images": [
+        "/assets/pdf-products/page-03.png"
+      ],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 12,
+      "isDemoEntry": false,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-demo-paracetamol-500",
+      "slug": "paracetamol-500mg",
+      "sku": "PHM-PR-016",
+      "name": {
+        "en": "Paracetamol 500mg",
+        "fr": "Paracétamol 500mg",
+        "rw": "Paracetamol 500mg"
+      },
+      "categoryId": "cat-pain-relief",
+      "shortSummary": {
+        "en": "20 tablets (500mg) for gentle fever reduction, headaches, and everyday mild pain relief (Sample price).",
+        "fr": "Boîte de 20 comprimés (500mg) contre la fièvre, les maux de tête et les douleurs légères (Tarif indicatif).",
+        "rw": "Ibinini 20 bya 500mg bigabanya umutwe, ububabare bworoheje n’umuriro (Igiciro cy’icyitegererezo)."
+      },
+      "description": {
+        "en": "Paracetamol 500mg is an over-the-counter analgesic and antipyretic used to relieve headaches, fever, muscle aches, and mild discomfort. Displayed RWF price is a demonstration sample editable by pharmacy administrators.",
+        "fr": "Le Paracétamol 500mg est un médicament sans ordonnance efficace contre la fièvre et les douleurs légères à modérées. Le tarif affiché est un exemple modifiable par l’administrateur.",
+        "rw": "Paracetamol 500mg ni umuti utangwa hatagombye urwandiko rwa muganga (OTC) ufasha kugabanya umuriro n’ububabare bw’umutwe, amenyo cyangwa imitsi. Igiciro kigaragara hano ni icyitegererezo kandi gishobora guhindurwa n’umuyobozi wa farumasi."
+      },
+      "medicalUse": {
+        "en": "Fever reduction, headache relief, and mild body aches.",
+        "fr": "Réduction de la fièvre, maux de tête et douleurs légères.",
+        "rw": "Kugabanya umuriro, umutwe n’ububabare bworoheje."
+      },
+      "retailPriceRwf": 1500,
+      "wholesalePriceRwf": 1100,
+      "packaging": {
+        "en": "Sealed box of 20 tablets (500mg)",
+        "fr": "Boîte scellée de 20 comprimés (500mg)",
+        "rw": "Agakarito k’ibinini 20 (500mg)"
+      },
+      "packageSize": "20 Tablets · 500mg",
+      "ingredients": {
+        "en": "Paracetamol BP 500mg per tablet.",
+        "fr": "Paracétamol 500mg par comprimé.",
+        "rw": "Paracetamol 500mg muri buri kinini."
+      },
+      "usageInfo": {
+        "en": "Adults: 1–2 tablets every 6 hours as needed with water. Do not exceed 8 tablets in 24 hours.",
+        "fr": "Adultes : 1 à 2 comprimés toutes les 6 heures si nécessaire. Ne pas dépasser 8 comprimés par 24 h.",
+        "rw": "Abantu bakuru: ibinini 1 kugeza kuri 2 buri masaha 6 ku gihe bibaye ngombwa. Ntugomba kurenza ibinini 8 mu masaha 24."
+      },
+      "manufacturerInfo": "ISHANGI Pharmacy Demo Catalog",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "OTC Pharmacy Product · Sample Demonstration Pricing",
+      "warnings": {
+        "en": "Do not exceed maximum daily dose or combine with other paracetamol medicines. Consult a pharmacist if you have liver conditions.",
+        "fr": "Ne pas dépasser la dose journalière maximale ni associer à un autre produit contenant du paracétamol.",
+        "rw": "Ntukarenze igipimo cyemewe mu masaha 24. Irinde gufata indi miti irimo paracetamol icyarimwe kandi ubaze farumasiye niba ufite ikibazo cy’umwijima."
+      },
+      "storageInstructions": {
+        "en": "Store below 25°C in a dry place out of reach of children.",
+        "fr": "Conserver en dessous de 25°C au sec, hors de portée des enfants.",
+        "rw": "Bika munsi ya 25°C ahantu humutse kandi kure y’abana."
+      },
+      "images": [],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 20,
+      "isDemoEntry": true,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-demo-ibuprofen-200",
+      "slug": "ibuprofen-200mg",
+      "sku": "PHM-PR-017",
+      "name": {
+        "en": "Ibuprofen 200mg",
+        "fr": "Ibuprofène 200mg",
+        "rw": "Ibuprofen 200mg"
+      },
+      "categoryId": "cat-pain-relief",
+      "shortSummary": {
+        "en": "24 coated tablets (200mg) for joint inflammation, dental pain, cramps, and fever (Sample price).",
+        "fr": "24 comprimés enrobés (200mg) contre l’inflammation, douleurs dentaires et articulaires (Tarif indicatif).",
+        "rw": "Ibinini 24 bya 200mg bigabanya ububabare bw’amenyo, umugongo, ingingo n’ububyimbirwe (Igiciro cy’icyitegererezo)."
+      },
+      "description": {
+        "en": "Ibuprofen 200mg coated tablets provide targeted anti-inflammatory pain and fever relief. Sample demonstration pricing editable by administrators.",
+        "fr": "Les comprimés d’Ibuprofène 200mg assurent un soulagement anti-inflammatoire ciblé. Tarif indicatif modifiable par l’administration.",
+        "rw": "Ibuprofen 200mg ni umuti utangwa nta rwandiko (OTC) ugabanya ububyimbirwe n’ububabare bw’ingingo, umutwe, amenyo n’imihango iryana. Igiciro ni icy’icyitegererezo."
+      },
+      "medicalUse": {
+        "en": "Anti-inflammatory relief for joints, dental aches, cramps, and fever.",
+        "fr": "Anti-inflammatoire pour douleurs articulaires, dentaires et fièvre.",
+        "rw": "Ububabare bw’ingingo, amenyo, imitsi n’ububyimbirwe."
+      },
+      "retailPriceRwf": 2500,
+      "wholesalePriceRwf": 1850,
+      "packaging": {
+        "en": "Box of 24 coated tablets (200mg)",
+        "fr": "Boîte de 24 comprimés (200mg)",
+        "rw": "Agakarito k’ibinini 24 (200mg)"
+      },
+      "packageSize": "24 Tablets · 200mg",
+      "ingredients": {
+        "en": "Ibuprofen BP 200mg per coated tablet.",
+        "fr": "Ibuprofène 200mg par comprimé.",
+        "rw": "Ibuprofen 200mg muri buri kinini."
+      },
+      "usageInfo": {
+        "en": "Adults: 1–2 tablets every 6 to 8 hours after food with a full glass of water.",
+        "fr": "Adultes : 1 à 2 comprimés toutes les 6 à 8 heures après un repas.",
+        "rw": "Abantu bakuru: ibinini 1 kugeza kuri 2 nyuma yo kurya buri masaha 6 kugeza kuri 8."
+      },
+      "manufacturerInfo": "ISHANGI Pharmacy Demo Catalog",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "OTC Pharmacy Product · Sample Demonstration Pricing",
+      "warnings": {
+        "en": "Take with food. Consult a pharmacist or doctor if you have stomach ulcers, kidney disease, or during pregnancy.",
+        "fr": "À prendre pendant un repas. Demandez conseil en cas d’ulcère gastrique, de trouble rénal ou de grossesse.",
+        "rw": "Nywa umaze kurya. Baza farumasiye cyangwa muganga niba ufite ibisebe mu gifu, ikibazo cy’impyiko cyangwa utwite."
+      },
+      "storageInstructions": {
+        "en": "Store in a dry place below 25°C away from children.",
+        "fr": "Conserver au sec en dessous de 25°C, hors de portée des enfants.",
+        "rw": "Bika ahantu humutse munsi ya 25°C kure y’abana."
+      },
+      "images": [],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 20,
+      "isDemoEntry": true,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-ishangi-lions-slaughter",
+      "slug": "lions-slaughter-from-ishangi",
+      "sku": "ISH-HS-014",
+      "name": {
+        "en": "Lion Seragati",
+        "fr": "Lion Seragati",
+        "rw": "Lion Seragati"
+      },
+      "categoryId": "cat-herbal-supplements",
+      "shortSummary": {
+        "en": "According to the product brochure, a 300ml six-herb supplement featuring Tangawise, Shubilli, Karungu, and Giseng (also noted in tablets) described for detoxification, weight control, appetite/digestion, liver & stomach mucosa care, and prostate wellness.",
+        "fr": "Selon la brochure, complément de 300ml aux six plantes dont Tangawise, Shubilli, Karungu et Giseng (aussi en comprimés) décrit pour la détoxification, la gestion du poids, la digestion, le foie et la prostate.",
+        "rw": "Uko bigaragara muri broshire (300ml), ni inyunganirimirire y’ibimera 6 irimo Tangawise, Shubilli, Karungu na Giseng ivugwa ku gusukura ubumara mu mubiri, igifu, umwijima, porositate, appétit no kugabanya ibiro."
+      },
+      "description": {
+        "en": "LIONS SLAGHTER from ISHANGI (300ml Food Supplement, liquid and tablets) is described in the brochure as a blend of six herbs including Tangawise, Shubilli, Karungu, and Giseng for detoxification, gastrointestinal comfort, stomach mucosa support, weight balance, liver care, and prostate wellness. Not for pregnant women.",
+        "fr": "LIONS SLAGHTER from ISHANGI (300ml, liquide et comprimés) est décrit dans la brochure comme un mélange de six plantes dont Tangawise, Shubilli, Karungu et Giseng pour la détoxification, l’estomac, le foie, la gestion du poids et la prostate. Contre-indiqué chez la femme enceinte.",
+        "rw": "LIONS SLAGHTER from ISHANGI (300ml, amazi n’ibinini) ivugwa muri broshire ko ikozwe mu bimera 6 birimo Tangawise, Shubilli, Karungu na Giseng. Broshire iyivuga ku kuvana ubumara mu mubiri no ku mwijima, kugabanya ibiro birenze, gusana agahu k’igifu, appétit, imitsi, umuvuduko na porositate. Ntabwo yemerewe umugore utwite."
+      },
+      "medicalUse": {
+        "en": "Detoxification, digestive/stomach mucosa, liver, prostate, and weight wellness (per brochure).",
+        "fr": "Détoxification, confort gastrique, foie, prostate et contrôle du poids (selon brochure).",
+        "rw": "Gusukura ubumara, igifu, umwijima, porositate, appétit n’ibiro (uko bigaragara muri broshire)."
+      },
+      "retailPriceRwf": 5000,
+      "wholesalePriceRwf": 3000,
+      "packaging": {
+        "en": "300ml (liquid or tablets)",
+        "fr": "300ml (liquide ou comprimés)",
+        "rw": "300ml (amazi cyangwa ibinini)"
+      },
+      "packageSize": "300ml",
+      "ingredients": {
+        "en": "Blend of 6 herbs including Tangawise, Shubilli, Karungu, Giseng.",
+        "fr": "Mélange de 6 plantes incluant Tangawise, Shubilli, Karungu, Giseng.",
+        "rw": "Uruvange rw’ibimera 6 birimo Tangawise, Shubilli, Karungu, Giseng."
+      },
+      "usageInfo": {
+        "en": "Liquid: Adults 4-4-4 spoons/day; ages 7–14: 2-2-2 (6/day); ages 3–6: 2-2 (4/day). Tablets: Adults 1-1-1 (3/day); ages 7–14: 1-1 (2/day); ages 3–6: 1/day.",
+        "fr": "Liquide : Adultes 4-4-4/jour ; 7–14 ans : 2-2-2 (6/jour) ; 3–6 ans : 2-2 (4/jour). Comprimés : Adultes 1-1-1 (3) ; 7–14 ans : 1-1 (2) ; 3–6 ans : 1.",
+        "rw": "Umukuru: ibiyiko 4-4-4 ku munsi (ibinini 1-1-1=3). Imyaka 7–14: 2-2-2=6 (ibinini 1-1=2). Imyaka 3–6: 2-2=4 (ikinini 1)."
+      },
+      "manufacturerInfo": "ISHANGI COMPANY LTD",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 5)",
+      "warnings": {
+        "en": "WARNING: Not for pregnant women (Umugore utwite ntawunwa).",
+        "fr": "AVERTISSEMENT : Interdit aux femmes enceintes.",
+        "rw": "ICYITONDERWA: Umugore utwite ntawunwa."
+      },
+      "storageInstructions": {
+        "en": "Store in a cool, dry place away from sunlight and children.",
+        "fr": "Conserver au frais et au sec, hors de portée des enfants.",
+        "rw": "Bika ahantu hafutse kandi humutse, kure y’izuba n’abana."
+      },
+      "images": [
+        "/assets/pdf-products/page-05.png"
+      ],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 12,
+      "isDemoEntry": false,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-demo-vitamin-c",
+      "slug": "vitamin-c-1000mg",
+      "sku": "PHM-VS-018",
+      "name": {
+        "en": "Vitamin C",
+        "fr": "Vitamine C",
+        "rw": "Vitamin C"
+      },
+      "categoryId": "cat-vitamins-supplements",
+      "shortSummary": {
+        "en": "Vitamin C 1000mg immune support & antioxidant supplement bottle (120 tablets, Sample price).",
+        "fr": "Complément Vitamine C 1000mg pour l’immunité et la vitalité quotidienne (120 comprimés, Tarif indicatif).",
+        "rw": "Vitamini C (1000mg, ibinini 120) yongera ubudahangarwa bw’umubiri n’imbaraga za buri munsi (Igiciro cy’icyitegererezo)."
+      },
+      "description": {
+        "en": "Daily Vitamin C 1000mg antioxidant supplement supporting immune defense, iron absorption, and collagen synthesis. Demonstration pricing editable in Admin.",
+        "fr": "Complément quotidien de Vitamine C 1000mg favorisant les défenses immunitaires et l’absorption du fer. Tarif indicatif modifiable.",
+        "rw": "Vitamin C 1000mg ifasha kongera abasirikare b’umubiri, gukira vuba umunaniro no kurinda uturemangingo. Ni igicuruzwa cy’icyitegererezo gifite igiciro gihindurwa mu buyobozi."
+      },
+      "medicalUse": {
+        "en": "Immune system support, antioxidant protection, and daily energy.",
+        "fr": "Soutien immunitaire, antioxydant et vitalité quotidienne.",
+        "rw": "Kongera ubudahangarwa bw’umubiri, imbaraga no kurinda umunaniro."
+      },
+      "retailPriceRwf": 4000,
+      "wholesalePriceRwf": 2900,
+      "packaging": {
+        "en": "Bottle of 120 tablets (1000mg)",
+        "fr": "Flacon de 120 comprimés (1000mg)",
+        "rw": "Icupa ry’ibinini 120 (1000mg)"
+      },
+      "packageSize": "120 Tablets · 1000mg",
+      "ingredients": {
+        "en": "Ascorbic Acid (Vitamin C) 1000mg.",
+        "fr": "Acide Ascorbique (Vitamine C) 1000mg.",
+        "rw": "Ascorbic Acid (Vitamin C) 1000mg."
+      },
+      "usageInfo": {
+        "en": "Take 1 tablet daily with water preferably after a meal.",
+        "fr": "1 comprimé par jour avec un verre d’eau, de préférence après le repas.",
+        "rw": "Ikinini 1 ku munsi hamwe n’amazi nyuma yo kurya."
+      },
+      "manufacturerInfo": "ISHANGI Pharmacy Demo Catalog",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "OTC Supplement · Sample Demonstration Pricing",
+      "warnings": {
+        "en": "Do not exceed the recommended daily dose unless advised by a healthcare professional.",
+        "fr": "Ne pas dépasser la dose journalière recommandée sans avis médical.",
+        "rw": "Ntukarenze igipimo cy’ikinini 1 ku munsi utabigiriwemo inama na muganga."
+      },
+      "storageInstructions": {
+        "en": "Keep tightly capped in a cool, dry location.",
+        "fr": "Bien refermer et conserver au frais et au sec.",
+        "rw": "Funga neza umufuniko ubike ahantu humutse."
+      },
+      "images": [],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 15,
+      "isDemoEntry": true,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-ishangi-tongkat-ali",
+      "slug": "instant-mixture-with-tongkat-ali",
+      "sku": "ISH-HS-002",
+      "name": {
+        "en": "Tongakati CPS",
+        "fr": "Tongakati CPS",
+        "rw": "Tongakati CPS"
+      },
+      "categoryId": "cat-herbal-supplements",
+      "shortSummary": {
+        "en": "According to the brochure, a 300ml Food Supplement with Tongkat Ali (also noted in powder tea form) described for blood circulation, kidney/bladder cleansing, prostate comfort, waist/back wellness, fertility/adult vitality, and blood-sugar fatigue support.",
+        "fr": "Selon la brochure, complément de 300ml au Tongkat Ali (aussi en poudre pour infusion) décrit pour la circulation sanguine, les reins et la vessie, la prostate, le dos, la fertilité et l’énergie.",
+        "rw": "Uko bigaragara muri broshire (300ml), ni inyunganirimirire irimo Tongkat Ali ivugwa ku mitemberere y’amaraso, impyiko, uruhago, porositate, umugongo, isukari n’imbaraga z’imyororokere n’iz’ubukuru."
+      },
+      "description": {
+        "en": "INSTANT MIXTURE WITH TONGKAT ALI (300ml Food Supplement) highlights Tongkat Ali and is described in the brochure for blood circulation, kidney & bladder cleansing, prostate wellness, back/waist comfort, reproductive vitality, and diabetic fatigue support when taken with 1–2 liters of water daily (powder also brewable as tea).",
+        "fr": "INSTANT MIXTURE WITH TONGKAT ALI (300ml) met en avant le Tongkat Ali et est décrit dans la brochure pour la circulation sanguine, les reins, la vessie, la prostate, les douleurs lombaires, la vitalité intime et le soutien contre la fatigue (avec 1 à 2L d’eau par jour).",
+        "rw": "INSTANT MIXTURE WITH TONGKAT ALI (300ml Food Supplement) ivugwa muri broshire ku mitemberere y’amaraso, gufasha impyiko no kuvana imyanda mu ruhago, porositate, umugongo, imbaraga z’imyororokere no kongera imbaraga n’ubuzima bw’abakuze. Ishobora no gukoreshwa ari ifu nk’icyayi hamwe n’amazi litiro 1–2 ku munsi."
+      },
+      "medicalUse": {
+        "en": "Circulation, kidney, bladder, prostate, back & vitality support (per brochure).",
+        "fr": "Circulation, reins, vessie, prostate, dos et vitalité (selon brochure).",
+        "rw": "Imitemberere y’amaraso, impyiko, uruhago, porositate, umugongo n’imbaraga (uko bigaragara muri broshire)."
+      },
+      "retailPriceRwf": 15000,
+      "wholesalePriceRwf": 11500,
+      "packaging": {
+        "en": "300ml (or powder as tea)",
+        "fr": "300ml (ou poudre en infusion)",
+        "rw": "Icupa rya 300ml (cyangwa ifu nk’icyayi)"
+      },
+      "packageSize": "300ml",
+      "ingredients": {
+        "en": "Tongkat Ali",
+        "fr": "Tongkat Ali",
+        "rw": "Tongkat Ali"
+      },
+      "usageInfo": {
+        "en": "Adults: 3-3-3 = 9 spoons/day. Ages 6–14: 2-2-2 = 6 spoons/day. Drink 1 to 2 liters of water daily; powder may also be taken as tea.",
+        "fr": "Adultes : 3-3-3 = 9 cuillères/jour. 6–14 ans : 2-2-2 = 6/jour. Boire 1 à 2 L d’eau/jour ; poudre utilisable en infusion.",
+        "rw": "Umukuru: ibiyiko 3-3-3=9 ku munsi. Imyaka 6–14: anywa ibiyiko 2-2-2=6. Koresha amazi hagati ya litiro 1 kugeza kuri 2 ku munsi; uw’ifu ushobora kunyobwa nk’icyayi."
+      },
+      "manufacturerInfo": "ISHANGI COMPANY LTD",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 14)",
+      "warnings": {
+        "en": "Do not exceed recommended dosage. Consult a clinician if you have cardiovascular conditions.",
+        "fr": "Ne pas dépasser la dose recommandée. Consultez un médecin en cas de troubles cardiaques.",
+        "rw": "Ntukarenze igipimo cyateganijwe. Baza muganga niba ufite ikibazo cy’umutima cyangwa umuvuduko ukabije w’amaraso."
+      },
+      "storageInstructions": {
+        "en": "Store in a cool, dry place out of reach of children.",
+        "fr": "Conserver au frais et au sec, hors de portée des enfants.",
+        "rw": "Bika ahantu hafutse kandi humutse, kure y’izuba n’abana."
+      },
+      "images": [
+        "/assets/pdf-products/page-14.png"
+      ],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 12,
+      "isDemoEntry": false,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-ishangi-cordy-combine",
+      "slug": "cordy-product-combine",
+      "sku": "ISH-HS-011",
+      "name": {
+        "en": "Colodey Combine",
+        "fr": "Colodey Combine",
+        "rw": "Colodey Combine"
+      },
+      "categoryId": "cat-herbal-supplements",
+      "shortSummary": {
+        "en": "According to the brochure, a 350ml / 125ml food supplement described for nerve, kidney, pancreas (igisyo), bladder, intestinal, blood pressure, liver, and respiratory comfort (asthma, bronchitis, sinus, chronic cough), plus immune and anti-fatigue support.",
+        "fr": "Selon la brochure, complément alimentaire (350ml / 125ml) décrit pour le confort des nerfs, des reins, du pancréas, de la vessie, du foie et des voies respiratoires (asthme, bronchite, sinus, toux), ainsi que l’immunité et la vitalité.",
+        "rw": "Uko bigaragara muri broshire (350ml / 125ml), ni inyunganirimirire ivugwa ku mitsi, impyiko, igisyo, uruhago, amara, umuvuduko w’amaraso, umwijima n’ubuhumekero (asima, boroshite, senesite, inkorora), ikanongera imbaraga n’ubudahangarwa."
+      },
+      "description": {
+        "en": "Cordy Prodect combine (350ml / 125ml Food Supplement) is described in the brochure for nerve, kidney, pancreas (igisyo), bladder, intestinal, blood pressure, liver, and respiratory support (chronic cough, asthma, bronchitis, emphysema, nephritis), plus immune strength and energy restoration. Ingredients are not specified on the brochure page.",
+        "fr": "Cordy Prodect combine (350ml / 125ml) est décrit dans la brochure pour le soutien nerveux, rénal, pancréatique, vésical, hépatique et respiratoire (toux chronique, asthme, bronchite), l’immunité et l’énergie. Les ingrédients ne figurent pas sur la fiche.",
+        "rw": "Cordy Prodect combine (350ml / 125ml) ivugwa muri broshire ku bibazo by’imitsi, impyiko, igisyo, uruhago, amara, umuvuduko, umwijima n’ubuhumekero (asima, boroshite, senesite n’inkorora y’akarande), hamwe no kongera imbaraga n’ubudahangarwa. Ibimera biyigize ntibigaragara mu nyandiko ya paji."
+      },
+      "medicalUse": {
+        "en": "Nerve, kidney, pancreas, bladder, liver, respiratory & immune support (per brochure).",
+        "fr": "Soutien nerveux, rénal, vésical, hépatique, respiratoire et immunitaire (selon brochure).",
+        "rw": "Imitsi, impyiko, igisyo, uruhago, umwijima, ubuhumekero n’ubudahangarwa (uko bigaragara muri broshire)."
+      },
+      "retailPriceRwf": 5000,
+      "wholesalePriceRwf": 3000,
+      "packaging": {
+        "en": "350ml / 125ml",
+        "fr": "350ml / 125ml",
+        "rw": "350ml / 125ml"
+      },
+      "packageSize": "350ml / 125ml",
+      "ingredients": {
+        "en": "",
+        "fr": "",
+        "rw": ""
+      },
+      "usageInfo": {
+        "en": "Adults: 3 spoons three times daily (3-3-3). Ages 7–12: 2-2-2 daily. Ages 3–7: 1-1-1 daily. Ages 1–2: 1-1 daily.",
+        "fr": "Adultes : 3 cuillères 3 fois/jour (3-3-3). 7–12 ans : 2-2-2/jour. 3–7 ans : 1-1-1/jour. 1–2 ans : 1-1/jour.",
+        "rw": "Umukuru: ibiyiko 3-3-3 ku munsi. Imyaka 7–12: 2-2-2 ku munsi. Imyaka 3–7: 1-1-1 ku munsi. Imyaka 1–2: 1-1 ku munsi."
+      },
+      "manufacturerInfo": "ISHANGI COMPANY LTD",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 13)",
+      "warnings": {
+        "en": "Consult a clinician before use during pregnancy, nursing, or for infants.",
+        "fr": "Consultez un médecin en cas de grossesse, d’allaitement ou pour les jeunes enfants.",
+        "rw": "Baza muganga mbere yo guha abana bato cyane cyangwa niba utwite."
+      },
+      "storageInstructions": {
+        "en": "Store in a cool, dry place away from direct sunlight.",
+        "fr": "Conserver dans un endroit frais et sec, à l’abri du soleil.",
+        "rw": "Bika ahantu hafutse hatagera izuba kandi kure y’abana."
+      },
+      "images": [
+        "/assets/pdf-products/page-13.png"
+      ],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 10,
+      "isDemoEntry": false,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-ishangi-giseng",
+      "slug": "giseng-from-ishangi",
+      "sku": "ISH-HS-015",
+      "name": {
+        "en": "Gisenge CPS",
+        "fr": "Gisenge CPS",
+        "rw": "Gisenge CPS"
+      },
+      "categoryId": "cat-herbal-supplements",
+      "shortSummary": {
+        "en": "According to the brochure, a 150 gr food supplement (also noted in tablets) containing Tongkat, karungu, giseng, Nem, sinamon, strick acid, potatium Sorbate, and Sodium Benzuat, described for mental relaxation, blood sugar & circulation wellness, respiratory & kidney support, digestion, and adult vitality.",
+        "fr": "Selon la brochure, complément de 150 gr (aussi en comprimés) à base de Tongkat, karungu, giseng, Nem, sinamon, strick acid, potatium Sorbate et Sodium Benzuat pour la détente cérébrale, la glycémie, la respiration, les reins, la digestion et le tonus.",
+        "rw": "Uko bigaragara muri broshire (150 gr), ni inyunganirimirire irimo Tongkat, karungu, giseng, Nem, sinamon, strick acid, potatium Sorbate na Sodium Benzuat ivugwa ku kuruhura ubwonko, isukari, umuvuduko, ubuhumekero, impyiko, igifu n’imbaraga."
+      },
+      "description": {
+        "en": "Giseng from Ishangi (150 gr; tablet form also mentioned) lists Tongkat, karungu, giseng, Nem, sinamon, strick acid, potatium Sorbate, and Sodium Benzuat on the brochure. Described for brain relaxation for heavy readers, blood-sugar and circulation support, respiratory and kidney wellness, stomach comfort, fatigue recovery, and adult vitality.",
+        "fr": "Giseng from Ishangi (150 gr ; comprimés également mentionnés) indique : Tongkat, karungu, giseng, Nem, sinamon, strick acid, potatium Sorbate, Sodium Benzuat. Décrit pour la relaxation cérébrale, l’équilibre glycémique, la respiration, les reins, l’estomac et la récupération contre la fatigue.",
+        "rw": "Giseng from Ishangi (150 gr Food Supplement; haboneka n’ibinini) ivugwa muri broshire ko irimo Tongkat, karungu, giseng, Nem, sinamon, strick acid, potatium Sorbate na Sodium Benzuat. Ikoreshwa ku ndwara z’ubwonko no kuburuhura ku bakunda gusoma cyane, diyabete, umuvuduko w’amaraso, ubuhumekero, impyiko, urwagashya, ibisebe byo mu gifu, umunaniro n’imbaraga."
+      },
+      "medicalUse": {
+        "en": "Mental relaxation, blood-sugar, respiratory, kidney, stomach & anti-fatigue support (per brochure).",
+        "fr": "Détente cérébrale, glycémie, respiration, reins, estomac et fatigue (selon brochure).",
+        "rw": "Kuruhura ubwonko, isukari, umuvuduko, ubuhumekero, impyiko, igifu n’umunaniro (uko bigaragara muri broshire)."
+      },
+      "retailPriceRwf": 30000,
+      "wholesalePriceRwf": 26000,
+      "packaging": {
+        "en": "150 gr (tablets also noted)",
+        "fr": "150 gr (comprimés mentionnés)",
+        "rw": "150 gr (haboneka n’ibinini)"
+      },
+      "packageSize": "150 gr",
+      "ingredients": {
+        "en": "Tongkat, karungu, giseng, Nem, sinamon, strick acid, potatium Sorbate, Sodium Benzuat.",
+        "fr": "Tongkat, karungu, giseng, Nem, sinamon, strick acid, potatium Sorbate, Sodium Benzuat.",
+        "rw": "Tongkat, karungu, giseng, Nem, sinamon, strick acid, potatium Sorbate, Sodium Benzuat."
+      },
+      "usageInfo": {
+        "en": "One small spoon in 200ml warm water, tea, or porridge twice daily (tablets also available).",
+        "fr": "Une petite cuillère dans 200ml d’eau tiède, de thé ou de bouillie deux fois par jour.",
+        "rw": "Akayiko gato mu kirahure cy’amazi ashyushye 200ml, icyayi cyangwa igikoma kabiri ku munsi (cyangwa ibinini)."
+      },
+      "manufacturerInfo": "ISHANGI COMPANY LTD Rwanda",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 9)",
+      "warnings": {
+        "en": "Do not exceed recommended serving. Consult a doctor before use if pregnant or under treatment.",
+        "fr": "Ne pas dépasser la dose recommandée. Consultez un médecin en cas de grossesse ou de traitement.",
+        "rw": "Ntukarenze igipimo cyateganijwe. Baza muganga mbere yo gukoresha niba utwite cyangwa ufata indi miti."
+      },
+      "storageInstructions": {
+        "en": "Keep tightly sealed in a cool, dry place.",
+        "fr": "Refermer hermétiquement et conserver au frais et au sec.",
+        "rw": "Funga neza nyuma yo gukoresha ubike ahantu humutse hatagera izuba."
+      },
+      "images": [
+        "/assets/pdf-products/page-09.png"
+      ],
+      "status": "published",
+      "featured": true,
+      "available": true,
+      "lowStockThreshold": 10,
+      "isDemoEntry": false,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": false
+    },
+    {
+      "id": "prod-rx-amoxicillin-500",
+      "slug": "amoxicillin-500mg-capsules-rx",
+      "sku": "PHM-RX-025",
+      "name": {
+        "en": "Amoxicillin 500mg Capsules (Prescription Only)",
+        "fr": "Amoxicilline 500mg Gélules (Sur Ordonnance)",
+        "rw": "Amoxicillin 500mg (Umuti wa Muganga - Rx)"
+      },
+      "categoryId": "cat-cold-flu",
+      "shortSummary": {
+        "en": "Prescription-only 500mg antibiotic capsules (20 pcs). Valid clinician prescription verification required before purchase.",
+        "fr": "Antibiotique 500mg en boîte de 20 gélules. Ordonnance médicale valide obligatoire avant toute commande.",
+        "rw": "Antibiyotike y’ibinini 20 (500mg) ITANGWA GUSA igihe ufite urwandiko rwa muganga rwemewe."
+      },
+      "description": {
+        "en": "Amoxicillin 500mg capsules are a prescription-only penicillin-class antibiotic dispensed exclusively upon verification of a valid doctor prescription.",
+        "fr": "L’Amoxicilline 500mg est un antibiotique soumis à prescription médicale obligatoire. Aucune délivrance sans vérification d’ordonnance.",
+        "rw": "Amoxicillin 500mg ni antibiyotike ikoreshwa ku ndwara z’ubuhumekero, amatwi, imiyoboro y’inkari n’izindi ziterwa na bagiteri. Ntabwo yemerewe kugurwa hatagaragajwe urwandiko rwa muganga rwemewe."
+      },
+      "medicalUse": {
+        "en": "Clinician-prescribed bacterial infections (respiratory, ENT, urinary).",
+        "fr": "Infections bactériennes diagnostiquées et prescrites par un médecin.",
+        "rw": "Indwara ziterwa na bagiteri (bisuzumwa kandi bikandikwa na muganga gusa)."
+      },
+      "retailPriceRwf": 3500,
+      "wholesalePriceRwf": 2600,
+      "packaging": {
+        "en": "Rx-sealed carton of 20 capsules (2×10 blister)",
+        "fr": "Boîte scellée Rx de 20 gélules (2×10 blisters)",
+        "rw": "Agakarito k’ibinini 20 (2×10 blister)"
+      },
+      "packageSize": "20 Capsules · 500mg Rx",
+      "ingredients": {
+        "en": "Amoxicillin Trihydrate equivalent to 500mg Amoxicillin.",
+        "fr": "Amoxicilline trihydratée équivalent à 500mg d’amoxicilline.",
+        "rw": "Amoxicillin Trihydrate ihwanye na Amoxicillin 500mg."
+      },
+      "usageInfo": {
+        "en": "Take strictly at the interval and full duration prescribed by your licensed physician.",
+        "fr": "Respecter strictement la posologie et la durée prescrites par votre médecin.",
+        "rw": "Fata neza ukurikije uko muganga yabiguteganyirije kandi urangize igihe cyose wandikiwe."
+      },
+      "manufacturerInfo": "ISHANGI Pharmacy Demo Catalog",
+      "productOrigin": "Rwanda",
+      "registrationInfo": "PRESCRIPTION ONLY (Rx) · Verification Enforced",
+      "warnings": {
+        "en": "PRESCRIPTION REQUIRED: Valid medical prescription required prior to checkout. Contraindicated in penicillin allergy.",
+        "fr": "ORDONNANCE OBLIGATOIRE : Prescription médicale requise avant achat. Contre-indiqué en cas d’allergie aux pénicillines.",
+        "rw": "UMUTI UTANGWA NA MUGANGA GUSA: Banza werekane urwandiko rwa muganga rwemewe. Ntuyifate niba ugira aleriji kuri penisiline."
+      },
+      "storageInstructions": {
+        "en": "Store below 25°C in a dry place out of reach of children.",
+        "fr": "Conserver en dessous de 25°C au sec, hors de portée des enfants.",
+        "rw": "Bika munsi ya 25°C ahantu humutse kure y’abana."
+      },
+      "images": [],
+      "status": "published",
+      "featured": false,
+      "available": true,
+      "lowStockThreshold": 12,
+      "isDemoEntry": true,
+      "createdAt": "2026-11-24T14:28:59.775+00:00",
+      "updatedAt": "2026-11-24T14:28:59.775+00:00",
+      "requiresPrescription": true
+    },
+    {
       "id": "prod-ishangi-umunyagasozi-rukogota",
       "slug": "umunyagasozi-and-rukogota",
       "sku": "ISH-TH-004",
       "name": {
-        "en": "\"UMUNYAGASOZI AND RUKOGOTA\"",
-        "fr": "\"UMUNYAGASOZI AND RUKOGOTA\"",
-        "rw": "\"UMUNYAGASOZI AND RUKOGOTA\""
+        "en": "Umunyagasozi",
+        "fr": "Umunyagasozi",
+        "rw": "Umunyagasozi"
       },
       "categoryId": "cat-traditional-herbal",
       "shortSummary": {
@@ -371,8 +1845,8 @@
         "fr": "Gestion du stress, équilibre nerveux, digestion, cœur et immunité (selon brochure).",
         "rw": "Ubwonko, umunaniro, igifu n’amara, umutima n’ubudahangarwa (uko bigaragara muri broshire)."
       },
-      "retailPriceRwf": 0,
-      "wholesalePriceRwf": null,
+      "retailPriceRwf": 8500,
+      "wholesalePriceRwf": 6000,
       "packaging": {
         "en": "300ml (powder or liquid)",
         "fr": "300ml (poudre ou liquide)",
@@ -615,1223 +2089,13 @@
       "requiresPrescription": false
     },
     {
-      "id": "prod-demo-paracetamol-500",
-      "slug": "paracetamol-500mg",
-      "sku": "PHM-PR-016",
-      "name": {
-        "en": "Paracetamol 500mg",
-        "fr": "Paracétamol 500mg",
-        "rw": "Paracetamol 500mg"
-      },
-      "categoryId": "cat-pain-relief",
-      "shortSummary": {
-        "en": "20 tablets (500mg) for gentle fever reduction, headaches, and everyday mild pain relief (Sample price).",
-        "fr": "Boîte de 20 comprimés (500mg) contre la fièvre, les maux de tête et les douleurs légères (Tarif indicatif).",
-        "rw": "Ibinini 20 bya 500mg bigabanya umutwe, ububabare bworoheje n’umuriro (Igiciro cy’icyitegererezo)."
-      },
-      "description": {
-        "en": "Paracetamol 500mg is an over-the-counter analgesic and antipyretic used to relieve headaches, fever, muscle aches, and mild discomfort. Displayed RWF price is a demonstration sample editable by pharmacy administrators.",
-        "fr": "Le Paracétamol 500mg est un médicament sans ordonnance efficace contre la fièvre et les douleurs légères à modérées. Le tarif affiché est un exemple modifiable par l’administrateur.",
-        "rw": "Paracetamol 500mg ni umuti utangwa hatagombye urwandiko rwa muganga (OTC) ufasha kugabanya umuriro n’ububabare bw’umutwe, amenyo cyangwa imitsi. Igiciro kigaragara hano ni icyitegererezo kandi gishobora guhindurwa n’umuyobozi wa farumasi."
-      },
-      "medicalUse": {
-        "en": "Fever reduction, headache relief, and mild body aches.",
-        "fr": "Réduction de la fièvre, maux de tête et douleurs légères.",
-        "rw": "Kugabanya umuriro, umutwe n’ububabare bworoheje."
-      },
-      "retailPriceRwf": 1500,
-      "wholesalePriceRwf": 1100,
-      "packaging": {
-        "en": "Sealed box of 20 tablets (500mg)",
-        "fr": "Boîte scellée de 20 comprimés (500mg)",
-        "rw": "Agakarito k’ibinini 20 (500mg)"
-      },
-      "packageSize": "20 Tablets · 500mg",
-      "ingredients": {
-        "en": "Paracetamol BP 500mg per tablet.",
-        "fr": "Paracétamol 500mg par comprimé.",
-        "rw": "Paracetamol 500mg muri buri kinini."
-      },
-      "usageInfo": {
-        "en": "Adults: 1–2 tablets every 6 hours as needed with water. Do not exceed 8 tablets in 24 hours.",
-        "fr": "Adultes : 1 à 2 comprimés toutes les 6 heures si nécessaire. Ne pas dépasser 8 comprimés par 24 h.",
-        "rw": "Abantu bakuru: ibinini 1 kugeza kuri 2 buri masaha 6 ku gihe bibaye ngombwa. Ntugomba kurenza ibinini 8 mu masaha 24."
-      },
-      "manufacturerInfo": "ISHANGI Pharmacy Demo Catalog",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "OTC Pharmacy Product · Sample Demonstration Pricing",
-      "warnings": {
-        "en": "Do not exceed maximum daily dose or combine with other paracetamol medicines. Consult a pharmacist if you have liver conditions.",
-        "fr": "Ne pas dépasser la dose journalière maximale ni associer à un autre produit contenant du paracétamol.",
-        "rw": "Ntukarenze igipimo cyemewe mu masaha 24. Irinde gufata indi miti irimo paracetamol icyarimwe kandi ubaze farumasiye niba ufite ikibazo cy’umwijima."
-      },
-      "storageInstructions": {
-        "en": "Store below 25°C in a dry place out of reach of children.",
-        "fr": "Conserver en dessous de 25°C au sec, hors de portée des enfants.",
-        "rw": "Bika munsi ya 25°C ahantu humutse kandi kure y’abana."
-      },
-      "images": [],
-      "status": "published",
-      "featured": true,
-      "available": true,
-      "lowStockThreshold": 20,
-      "isDemoEntry": true,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": false
-    },
-    {
-      "id": "prod-demo-ibuprofen-200",
-      "slug": "ibuprofen-200mg",
-      "sku": "PHM-PR-017",
-      "name": {
-        "en": "Ibuprofen 200mg",
-        "fr": "Ibuprofène 200mg",
-        "rw": "Ibuprofen 200mg"
-      },
-      "categoryId": "cat-pain-relief",
-      "shortSummary": {
-        "en": "24 coated tablets (200mg) for joint inflammation, dental pain, cramps, and fever (Sample price).",
-        "fr": "24 comprimés enrobés (200mg) contre l’inflammation, douleurs dentaires et articulaires (Tarif indicatif).",
-        "rw": "Ibinini 24 bya 200mg bigabanya ububabare bw’amenyo, umugongo, ingingo n’ububyimbirwe (Igiciro cy’icyitegererezo)."
-      },
-      "description": {
-        "en": "Ibuprofen 200mg coated tablets provide targeted anti-inflammatory pain and fever relief. Sample demonstration pricing editable by administrators.",
-        "fr": "Les comprimés d’Ibuprofène 200mg assurent un soulagement anti-inflammatoire ciblé. Tarif indicatif modifiable par l’administration.",
-        "rw": "Ibuprofen 200mg ni umuti utangwa nta rwandiko (OTC) ugabanya ububyimbirwe n’ububabare bw’ingingo, umutwe, amenyo n’imihango iryana. Igiciro ni icy’icyitegererezo."
-      },
-      "medicalUse": {
-        "en": "Anti-inflammatory relief for joints, dental aches, cramps, and fever.",
-        "fr": "Anti-inflammatoire pour douleurs articulaires, dentaires et fièvre.",
-        "rw": "Ububabare bw’ingingo, amenyo, imitsi n’ububyimbirwe."
-      },
-      "retailPriceRwf": 2500,
-      "wholesalePriceRwf": 1850,
-      "packaging": {
-        "en": "Box of 24 coated tablets (200mg)",
-        "fr": "Boîte de 24 comprimés (200mg)",
-        "rw": "Agakarito k’ibinini 24 (200mg)"
-      },
-      "packageSize": "24 Tablets · 200mg",
-      "ingredients": {
-        "en": "Ibuprofen BP 200mg per coated tablet.",
-        "fr": "Ibuprofène 200mg par comprimé.",
-        "rw": "Ibuprofen 200mg muri buri kinini."
-      },
-      "usageInfo": {
-        "en": "Adults: 1–2 tablets every 6 to 8 hours after food with a full glass of water.",
-        "fr": "Adultes : 1 à 2 comprimés toutes les 6 à 8 heures après un repas.",
-        "rw": "Abantu bakuru: ibinini 1 kugeza kuri 2 nyuma yo kurya buri masaha 6 kugeza kuri 8."
-      },
-      "manufacturerInfo": "ISHANGI Pharmacy Demo Catalog",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "OTC Pharmacy Product · Sample Demonstration Pricing",
-      "warnings": {
-        "en": "Take with food. Consult a pharmacist or doctor if you have stomach ulcers, kidney disease, or during pregnancy.",
-        "fr": "À prendre pendant un repas. Demandez conseil en cas d’ulcère gastrique, de trouble rénal ou de grossesse.",
-        "rw": "Nywa umaze kurya. Baza farumasiye cyangwa muganga niba ufite ibisebe mu gifu, ikibazo cy’impyiko cyangwa utwite."
-      },
-      "storageInstructions": {
-        "en": "Store in a dry place below 25°C away from children.",
-        "fr": "Conserver au sec en dessous de 25°C, hors de portée des enfants.",
-        "rw": "Bika ahantu humutse munsi ya 25°C kure y’abana."
-      },
-      "images": [],
-      "status": "published",
-      "featured": true,
-      "available": true,
-      "lowStockThreshold": 20,
-      "isDemoEntry": true,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": false
-    },
-    {
-      "id": "prod-ishangi-lions-slaughter",
-      "slug": "lions-slaughter-from-ishangi",
-      "sku": "ISH-HS-014",
-      "name": {
-        "en": "LIONS SLAGHTER from ISHANGI",
-        "fr": "LIONS SLAGHTER from ISHANGI",
-        "rw": "LIONS SLAGHTER from ISHANGI"
-      },
-      "categoryId": "cat-herbal-supplements",
-      "shortSummary": {
-        "en": "According to the product brochure, a 300ml six-herb supplement featuring Tangawise, Shubilli, Karungu, and Giseng (also noted in tablets) described for detoxification, weight control, appetite/digestion, liver & stomach mucosa care, and prostate wellness.",
-        "fr": "Selon la brochure, complément de 300ml aux six plantes dont Tangawise, Shubilli, Karungu et Giseng (aussi en comprimés) décrit pour la détoxification, la gestion du poids, la digestion, le foie et la prostate.",
-        "rw": "Uko bigaragara muri broshire (300ml), ni inyunganirimirire y’ibimera 6 irimo Tangawise, Shubilli, Karungu na Giseng ivugwa ku gusukura ubumara mu mubiri, igifu, umwijima, porositate, appétit no kugabanya ibiro."
-      },
-      "description": {
-        "en": "LIONS SLAGHTER from ISHANGI (300ml Food Supplement, liquid and tablets) is described in the brochure as a blend of six herbs including Tangawise, Shubilli, Karungu, and Giseng for detoxification, gastrointestinal comfort, stomach mucosa support, weight balance, liver care, and prostate wellness. Not for pregnant women.",
-        "fr": "LIONS SLAGHTER from ISHANGI (300ml, liquide et comprimés) est décrit dans la brochure comme un mélange de six plantes dont Tangawise, Shubilli, Karungu et Giseng pour la détoxification, l’estomac, le foie, la gestion du poids et la prostate. Contre-indiqué chez la femme enceinte.",
-        "rw": "LIONS SLAGHTER from ISHANGI (300ml, amazi n’ibinini) ivugwa muri broshire ko ikozwe mu bimera 6 birimo Tangawise, Shubilli, Karungu na Giseng. Broshire iyivuga ku kuvana ubumara mu mubiri no ku mwijima, kugabanya ibiro birenze, gusana agahu k’igifu, appétit, imitsi, umuvuduko na porositate. Ntabwo yemerewe umugore utwite."
-      },
-      "medicalUse": {
-        "en": "Detoxification, digestive/stomach mucosa, liver, prostate, and weight wellness (per brochure).",
-        "fr": "Détoxification, confort gastrique, foie, prostate et contrôle du poids (selon brochure).",
-        "rw": "Gusukura ubumara, igifu, umwijima, porositate, appétit n’ibiro (uko bigaragara muri broshire)."
-      },
-      "retailPriceRwf": 0,
-      "wholesalePriceRwf": null,
-      "packaging": {
-        "en": "300ml (liquid or tablets)",
-        "fr": "300ml (liquide ou comprimés)",
-        "rw": "300ml (amazi cyangwa ibinini)"
-      },
-      "packageSize": "300ml",
-      "ingredients": {
-        "en": "Blend of 6 herbs including Tangawise, Shubilli, Karungu, Giseng.",
-        "fr": "Mélange de 6 plantes incluant Tangawise, Shubilli, Karungu, Giseng.",
-        "rw": "Uruvange rw’ibimera 6 birimo Tangawise, Shubilli, Karungu, Giseng."
-      },
-      "usageInfo": {
-        "en": "Liquid: Adults 4-4-4 spoons/day; ages 7–14: 2-2-2 (6/day); ages 3–6: 2-2 (4/day). Tablets: Adults 1-1-1 (3/day); ages 7–14: 1-1 (2/day); ages 3–6: 1/day.",
-        "fr": "Liquide : Adultes 4-4-4/jour ; 7–14 ans : 2-2-2 (6/jour) ; 3–6 ans : 2-2 (4/jour). Comprimés : Adultes 1-1-1 (3) ; 7–14 ans : 1-1 (2) ; 3–6 ans : 1.",
-        "rw": "Umukuru: ibiyiko 4-4-4 ku munsi (ibinini 1-1-1=3). Imyaka 7–14: 2-2-2=6 (ibinini 1-1=2). Imyaka 3–6: 2-2=4 (ikinini 1)."
-      },
-      "manufacturerInfo": "ISHANGI COMPANY LTD",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 5)",
-      "warnings": {
-        "en": "WARNING: Not for pregnant women (Umugore utwite ntawunwa).",
-        "fr": "AVERTISSEMENT : Interdit aux femmes enceintes.",
-        "rw": "ICYITONDERWA: Umugore utwite ntawunwa."
-      },
-      "storageInstructions": {
-        "en": "Store in a cool, dry place away from sunlight and children.",
-        "fr": "Conserver au frais et au sec, hors de portée des enfants.",
-        "rw": "Bika ahantu hafutse kandi humutse, kure y’izuba n’abana."
-      },
-      "images": [
-        "/assets/pdf-products/page-05.png"
-      ],
-      "status": "published",
-      "featured": true,
-      "available": true,
-      "lowStockThreshold": 12,
-      "isDemoEntry": false,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": false
-    },
-    {
-      "id": "prod-demo-vitamin-c",
-      "slug": "vitamin-c-1000mg",
-      "sku": "PHM-VS-018",
-      "name": {
-        "en": "Vitamin C",
-        "fr": "Vitamine C",
-        "rw": "Vitamin C"
-      },
-      "categoryId": "cat-vitamins-supplements",
-      "shortSummary": {
-        "en": "Vitamin C 1000mg immune support & antioxidant supplement bottle (120 tablets, Sample price).",
-        "fr": "Complément Vitamine C 1000mg pour l’immunité et la vitalité quotidienne (120 comprimés, Tarif indicatif).",
-        "rw": "Vitamini C (1000mg, ibinini 120) yongera ubudahangarwa bw’umubiri n’imbaraga za buri munsi (Igiciro cy’icyitegererezo)."
-      },
-      "description": {
-        "en": "Daily Vitamin C 1000mg antioxidant supplement supporting immune defense, iron absorption, and collagen synthesis. Demonstration pricing editable in Admin.",
-        "fr": "Complément quotidien de Vitamine C 1000mg favorisant les défenses immunitaires et l’absorption du fer. Tarif indicatif modifiable.",
-        "rw": "Vitamin C 1000mg ifasha kongera abasirikare b’umubiri, gukira vuba umunaniro no kurinda uturemangingo. Ni igicuruzwa cy’icyitegererezo gifite igiciro gihindurwa mu buyobozi."
-      },
-      "medicalUse": {
-        "en": "Immune system support, antioxidant protection, and daily energy.",
-        "fr": "Soutien immunitaire, antioxydant et vitalité quotidienne.",
-        "rw": "Kongera ubudahangarwa bw’umubiri, imbaraga no kurinda umunaniro."
-      },
-      "retailPriceRwf": 4000,
-      "wholesalePriceRwf": 2900,
-      "packaging": {
-        "en": "Bottle of 120 tablets (1000mg)",
-        "fr": "Flacon de 120 comprimés (1000mg)",
-        "rw": "Icupa ry’ibinini 120 (1000mg)"
-      },
-      "packageSize": "120 Tablets · 1000mg",
-      "ingredients": {
-        "en": "Ascorbic Acid (Vitamin C) 1000mg.",
-        "fr": "Acide Ascorbique (Vitamine C) 1000mg.",
-        "rw": "Ascorbic Acid (Vitamin C) 1000mg."
-      },
-      "usageInfo": {
-        "en": "Take 1 tablet daily with water preferably after a meal.",
-        "fr": "1 comprimé par jour avec un verre d’eau, de préférence après le repas.",
-        "rw": "Ikinini 1 ku munsi hamwe n’amazi nyuma yo kurya."
-      },
-      "manufacturerInfo": "ISHANGI Pharmacy Demo Catalog",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "OTC Supplement · Sample Demonstration Pricing",
-      "warnings": {
-        "en": "Do not exceed the recommended daily dose unless advised by a healthcare professional.",
-        "fr": "Ne pas dépasser la dose journalière recommandée sans avis médical.",
-        "rw": "Ntukarenze igipimo cy’ikinini 1 ku munsi utabigiriwemo inama na muganga."
-      },
-      "storageInstructions": {
-        "en": "Keep tightly capped in a cool, dry location.",
-        "fr": "Bien refermer et conserver au frais et au sec.",
-        "rw": "Funga neza umufuniko ubike ahantu humutse."
-      },
-      "images": [],
-      "status": "published",
-      "featured": true,
-      "available": true,
-      "lowStockThreshold": 15,
-      "isDemoEntry": true,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": false
-    },
-    {
-      "id": "prod-ishangi-lucendne-mukork",
-      "slug": "lucendne-mukork-igisubizo-cyubuzima",
-      "sku": "ISH-HW-003",
-      "name": {
-        "en": "LUCENDNE MUKORK — IGISU BIZO CY'UBUZIMA",
-        "fr": "LUCENDNE MUKORK — IGISU BIZO CY'UBUZIMA",
-        "rw": "LUCENDNE MUKORK — IGISU BIZO CY'UBUZIMA"
-      },
-      "categoryId": "cat-herbal-wellness",
-      "shortSummary": {
-        "en": "According to the brochure, a 300ml aromatic/vapor food supplement described for respiratory comfort (cough, sinus, asthma, bronchitis), nerve/fatigue recovery, kidney/bladder wellness, and immune support. Keep away from heat.",
-        "fr": "Selon la brochure, complément de 300ml préparé sous forme aromatique/vapeur pour le confort respiratoire (toux, sinus, asthme, bronchite), les nerfs, la fatigue, les reins et l’immunité. Ne pas exposer à la chaleur.",
-        "rw": "Uko bigaragara muri broshire (300ml), ni inyunganirimirire ikozwe mu buryo bw’umwuka uhumura ivugwa ku nkorora, asima, senesite, boroshite, imitsi, ibinya, umunaniro, impyiko n’ubudahangarwa."
-      },
-      "description": {
-        "en": "LUCENDNE MUKORK — IGISU BIZO CY’UBUZIMA (300ml Food Supplement) is described in the brochure as prepared in aromatic/vapor form to support respiratory comfort (cough, bronchitis, asthma, sinus), nerve & fatigue recovery, kidney & bladder care, and stress relief. Ingredients are not itemized in the PDF. Do not store in hot places.",
-        "fr": "LUCENDNE MUKORK — IGISU BIZO CY’UBUZIMA (300ml) est décrit dans la brochure comme une préparation en vapeur pour les voies respiratoires (toux, bronchite, asthme, sinus), la fatigue, les nerfs, les reins et la vessie. Les ingrédients ne sont pas détaillés dans le PDF.",
-        "rw": "LUCENDNE MUKORK — IGISU BIZO CY’UBUZIMA (300ml Food Supplement) ivugwa muri broshire nk’umuti ukozwe mu buryo bw’umwuka w’ubuhumekero, ukavugwa ku nkorora, boroshite, asima, senesite, isereri, umutwe, amatwi, igiculi, ibinya, imitsi, umugongo, uruhago, umwijima, igifu n’impyiko. Ntabwo ushyirwa ahashyushye."
-      },
-      "medicalUse": {
-        "en": "Respiratory, nerve/anti-fatigue, kidney, and immune wellness (per brochure).",
-        "fr": "Confort respiratoire, nerfs, anti-fatigue, reins et immunité (selon brochure).",
-        "rw": "Ubuhumekero (inkorora, asima, senesite, boroshite), imitsi, umunaniro n’impyiko (uko bigaragara muri broshire)."
-      },
-      "retailPriceRwf": 0,
-      "wholesalePriceRwf": null,
-      "packaging": {
-        "en": "300ml",
-        "fr": "300ml",
-        "rw": "Icupa rya 300ml"
-      },
-      "packageSize": "300ml",
-      "ingredients": {
-        "en": "",
-        "fr": "",
-        "rw": ""
-      },
-      "usageInfo": {
-        "en": "Adults: 3 teaspoons three times daily (brochure prints 3-3-3=6). Ages 7–14: 2-2=4 daily. Ages 2–6: 1-1=2 daily.",
-        "fr": "Adultes : 3 cuillères à café 3 fois/jour. 7–14 ans : 2-2=4/jour. 2–6 ans : 1-1=2/jour.",
-        "rw": "Umukuru: utuyiko 3-3-3=6 ku munsi. Umwana kuva 7–14: afata 2-2=4 ku munsi. Kuva 2–6: afata 1-1=2 ku munsi."
-      },
-      "manufacturerInfo": "ISHANGI COMPANY LTD",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 10)",
-      "warnings": {
-        "en": "WARNING: Do NOT store in warm/hot places (Ntabwo ushyirwa ahashyushye).",
-        "fr": "AVERTISSEMENT : Ne pas exposer ni conserver à la chaleur.",
-        "rw": "ICYITONDERWA: Ntabwo ushyirwa ahashyushye."
-      },
-      "storageInstructions": {
-        "en": "Do NOT keep in hot places; store strictly in a cool area.",
-        "fr": "Ne pas entreposer dans un endroit chaud ; conserver au frais.",
-        "rw": "Ntabwo ushyirwa ahashyushye; bika ahantu hafutse."
-      },
-      "images": [
-        "/assets/pdf-products/page-10.png"
-      ],
-      "status": "published",
-      "featured": true,
-      "available": true,
-      "lowStockThreshold": 12,
-      "isDemoEntry": false,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": false
-    },
-    {
-      "id": "prod-demo-ors-sachets",
-      "slug": "ors-sachets",
-      "sku": "PHM-DH-019",
-      "name": {
-        "en": "ORS Sachets",
-        "fr": "Sachets SRO (ORS)",
-        "rw": "ORS Sachets"
-      },
-      "categoryId": "cat-digestive-health",
-      "shortSummary": {
-        "en": "Oral Rehydration Salts (20 sachets) for rapid fluid and electrolyte replenishment (Sample price).",
-        "fr": "Sels de Réhydratation Orale (20 sachets) pour compenser rapidement la déshydratation (Tarif indicatif).",
-        "rw": "Amashashi 20 ya ORS yongera amazi n’imyunyu ngugu mu mubiri igihe cy’impiswi cyangwa umwuma (Igiciro cy’icyitegererezo)."
-      },
-      "description": {
-        "en": "WHO-formula Oral Rehydration Salts sachets designed for fast fluid and electrolyte recovery during dehydration, diarrhea, or heat exhaustion.",
-        "fr": "Sachets de sels de réhydratation orale pour restaurer rapidement l’équilibre hydrique et électrolytique.",
-        "rw": "ORS Sachets yifashishwa mu gusubiza amazi n’imyunyu mu mubiri ku bana n’abakuru igihe cy’impiswi cyangwa kuruka."
-      },
-      "medicalUse": {
-        "en": "Oral rehydration therapy for diarrhea, vomiting, and fluid loss.",
-        "fr": "Réhydratation orale en cas de diarrhée, vomissements ou perte hydrique.",
-        "rw": "Kongera amazi n’imyunyu mu mubiri igihe cy’impiswi, kuruka cyangwa umwuma."
-      },
-      "retailPriceRwf": 1000,
-      "wholesalePriceRwf": 750,
-      "packaging": {
-        "en": "Box of 20 sealed sachets (20.5g)",
-        "fr": "Boîte de 20 sachets scellés (20,5g)",
-        "rw": "Agasanduku k’amashashi 20 (20.5g)"
-      },
-      "packageSize": "20 Sachets",
-      "ingredients": {
-        "en": "Anhydrous Glucose, Sodium Chloride, Potassium Chloride, Trisodium Citrate.",
-        "fr": "Glucose anhydre, chlorure de sodium, chlorure de potassium, citrate trisodique.",
-        "rw": "Glucose, Sodium Chloride, Potassium Chloride, Trisodium Citrate."
-      },
-      "usageInfo": {
-        "en": "Dissolve 1 full sachet in 1 liter of clean drinking water. Consume within 24 hours.",
-        "fr": "Dissoudre 1 sachet entier dans 1 litre d’eau potable. Consommer dans les 24 heures.",
-        "rw": "Shyira agashashi 1 muri litiro 1 y’amazi meza yatetse kandi yahozwe, unywe mu masaha 24."
-      },
-      "manufacturerInfo": "ISHANGI Pharmacy Demo Catalog",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "OTC Digestive Health · Sample Demonstration Pricing",
-      "warnings": {
-        "en": "Do not boil solution after mixing. Seek prompt medical attention if diarrhea persists beyond 48 hours.",
-        "fr": "Ne pas faire bouillir après dilution. Consultez un médecin si les symptômes persistent plus de 48h.",
-        "rw": "Ntukateke ORS imaze kuvangwa n’amazi. Gana muganga vuba niba impiswi ikomeje iminsi irenga 2."
-      },
-      "storageInstructions": {
-        "en": "Store sachets unopened in a cool, dry place.",
-        "fr": "Conserver les sachets non ouverts au frais et au sec.",
-        "rw": "Bika ahantu humutse hadashyuha."
-      },
-      "images": [],
-      "status": "published",
-      "featured": true,
-      "available": true,
-      "lowStockThreshold": 25,
-      "isDemoEntry": true,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": false
-    },
-    {
-      "id": "prod-ishangi-lowgar",
-      "slug": "ishangi-lowgar",
-      "sku": "ISH-HW-001",
-      "name": {
-        "en": "Ishangi Lowgar",
-        "fr": "Ishangi Lowgar",
-        "rw": "Ishangi Lowgar"
-      },
-      "categoryId": "cat-herbal-wellness",
-      "shortSummary": {
-        "en": "According to the brochure, a 300ml preparation (powder & tablets also noted) described as intended for individuals managing Type II diabetes symptoms such as blood-sugar imbalance, immune weakness, fatigue, trembling, joint soreness, and frequent urination.",
-        "fr": "Selon la brochure, préparation de 300ml (poudre et comprimés aussi mentionnés) décrite pour accompagner les personnes confrontées aux symptômes du diabète de type II : déséquilibre glycémique, fatigue, tremblements, douleurs articulaires et mictions fréquentes.",
-        "rw": "Uko bigaragara muri broshire (300ml), ni igicuruzwa kivugwa ko gifasha abafite diyabete y’ubwoko bwa II n’isukari ikora nabi, abatakaje abasirikare b’umubiri, intege nke, gususumira, abahekenwa ingingo n’abanyaraga buri mwanya."
-      },
-      "description": {
-        "en": "Ishangi Lowgar (300ml, from Ishangi company ltd Rwanda) is described in the brochure for managing Type II diabetes complications including blood-sugar imbalance, fatigue, lowered immunity, trembling, joint discomfort, and frequent urination, with directions for liquid, powder, and tablet use alongside plenty of water. Ingredients are not listed on the brochure.",
-        "fr": "Ishangi Lowgar (300ml, Ishangi company ltd Rwanda) est décrit dans la brochure pour l’accompagnement du diabète de type II (déséquilibre glycémique, fatigue, tremblements, inconfort articulaire et besoins fréquents d’uriner), avec beaucoup d’eau. Les ingrédients ne sont pas détaillés sur la fiche.",
-        "rw": "Ishangi Lowgar (300ml, \"From Ishangi company ltd Rwanda\") ivugwa muri broshire nk’igenewe abafite diyabete y’ubwoko bwa II, isukari ikora nabi, intege nke, gususumira, kubabara ingingo no kunyaragara kenshi. Uboneka mu mazi (300ml), ifu n’ibinini hamwe n’inama yo gukoresha amazi menshi. Ibimera biwugize ntibigaragara mu nyandiko ya paji."
-      },
-      "medicalUse": {
-        "en": "Type II diabetes symptom wellness, blood-sugar & energy support (per brochure).",
-        "fr": "Accompagnement du diabète de type II, glycémie et vitalité (selon brochure).",
-        "rw": "Diyabete y’ubwoko bwa II, isukari ikora nabi, intege nke n’abasirikare b’umubiri (uko bigaragara muri broshire)."
-      },
-      "retailPriceRwf": 0,
-      "wholesalePriceRwf": null,
-      "packaging": {
-        "en": "300ml (powder & tablets also noted)",
-        "fr": "300ml (poudre et comprimés mentionnés)",
-        "rw": "Icupa rya 300ml (haboneka n’ifu n’ibinini)"
-      },
-      "packageSize": "300ml",
-      "ingredients": {
-        "en": "",
-        "fr": "",
-        "rw": ""
-      },
-      "usageInfo": {
-        "en": "Liquid: 3-3-3 spoons daily. Powder: 1-1 = 2 spoons. Tablets: 1-1-1 = 3. Note: Drink plenty of water.",
-        "fr": "Liquide : 3-3-3 cuillères/jour. Poudre : 1-1 = 2. Comprimés : 1-1-1 = 3. Boire beaucoup d’eau.",
-        "rw": "Amazi: ibiyiko 3-3-3 ku munsi. Uw’ifu: ikiyiko 1-1=2. Ibinini: 1-1-1=3. NB: Koresha amazi menshi."
-      },
-      "manufacturerInfo": "ISHANGI COMPANY LTD Rwanda",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 15)",
-      "warnings": {
-        "en": "Drink plenty of water. Consult a doctor before use if pregnant, nursing, or taking diabetes medication.",
-        "fr": "Boire abondamment. Consultez un médecin en cas de grossesse ou de traitement antidiabétique.",
-        "rw": "Koresha amazi menshi. Baza muganga mbere yo gukoresha niba utwite, wonsa cyangwa ufata indi miti ya diyabete."
-      },
-      "storageInstructions": {
-        "en": "Store in a cool, dry place away from direct sunlight and out of reach of children.",
-        "fr": "Conserver dans un endroit frais et sec, hors de portée des enfants.",
-        "rw": "Bika ahantu hafutse kandi humutse, kure y’izuba n’abana."
-      },
-      "images": [
-        "/assets/pdf-products/page-15.png"
-      ],
-      "status": "published",
-      "featured": true,
-      "available": true,
-      "lowStockThreshold": 12,
-      "isDemoEntry": false,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": false
-    },
-    {
-      "id": "prod-ishangi-ibanga-powder",
-      "slug": "ibanga-powder",
-      "sku": "ISH-GW-009",
-      "name": {
-        "en": "IBANGA POUDER",
-        "fr": "IBANGA POUDER",
-        "rw": "IBANGA POUDER"
-      },
-      "categoryId": "cat-general-wellness",
-      "shortSummary": {
-        "en": "According to the product brochure, an external warm-water sitz-bath powder for women’s intimate hygiene, pelvic/menstrual comfort, postpartum soothing, detoxification, and relaxation.",
-        "fr": "Selon la brochure, poudre externe pour bain de siège à l’eau tiède destinée à l’hygiène intime féminine, au confort menstruel et post-partum, à la détoxification et à la détente.",
-        "rw": "Uko bigaragara muri broshire, ni ifu ikoreshwa mu mazi ashyushye mu kwicaramo ku bagore n’abakobwa ku isuku y’imyanya myibarukiro, nyababyeyi, imihango, nyuma yo kubyara no kuruhuka."
-      },
-      "description": {
-        "en": "IBANGA POUDER is presented in the brochure for women’s external warm-water sitz baths (mix 2 spoons into 5L warm water, optionally adding 6 celery stalks, and sit for 10 minutes twice daily) to support intimate hygiene, pelvic and postpartum comfort, detoxification, and relaxation. Package weight/size is not specified in the PDF.",
-        "fr": "IBANGA POUDER est présentée dans la brochure comme une poudre pour bain de siège féminin à l’eau tiède (2 cuillères dans 5L d’eau tiède, s’asseoir 10 minutes deux fois par jour) pour l’hygiène intime, le confort post-partum et la détente. Le format n’est pas précisé dans le PDF.",
-        "rw": "IBANGA POUDER ivugwa muri broshire nk’ifu y’ubwiza bw’umwimerere (\"IBANGA RY’UBWIZA BW’UMWIMERERE\") yagenewe abagore n’abakobwa yo kwicaramo mu mazi ashyushye (ibiyiko 2 muri litiro 5 z’amazi ashyushye iminota 10 kabiri ku munsi; bibaye byiza hiyongeramo cerelli 6). Ingano y’igipfunyika ntiyanditswe muri broshire."
-      },
-      "medicalUse": {
-        "en": "Women’s intimate sitz-bath hygiene, postpartum and menstrual comfort (per brochure).",
-        "fr": "Hygiène intime féminine en bain de siège, confort post-partum et détente (selon brochure).",
-        "rw": "Isuku y’imyanya myibarukiro y’abagore n’abakobwa, nyababyeyi no gutuza (uko bigaragara muri broshire)."
-      },
-      "retailPriceRwf": 0,
-      "wholesalePriceRwf": null,
-      "packaging": {
-        "en": "Botanical soak powder",
-        "fr": "Poudre de bain botanique",
-        "rw": "Ifu yabugenewe"
-      },
-      "packageSize": "",
-      "ingredients": {
-        "en": "",
-        "fr": "",
-        "rw": ""
-      },
-      "usageInfo": {
-        "en": "Mix 2 spoons in 5 liters of warm water (optionally boiled with 6 celery stalks) and soak for 10 minutes twice daily.",
-        "fr": "Dissoudre 2 cuillères dans 5 litres d’eau tiède (éventuellement avec 6 branches de céleri) et s’asseoir 10 minutes deux fois par jour.",
-        "rw": "Shyira ibiyiko 2 muri litiro 5 z’amazi ashyushye wicaremo iminota 10 kabiri ku munsi (bibaye byiza ufate cerelli 6 uyitekane na ya fu)."
-      },
-      "manufacturerInfo": "ISHANGI COMPANY LTD",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 7)",
-      "warnings": {
-        "en": "For external sitz-bath use as directed. Consult a clinician during pregnancy or post-surgery.",
-        "fr": "Usage externe en bain de siège. Demandez conseil en cas de grossesse ou suite opératoire.",
-        "rw": "Koresha nk’uko byasobanuwe mu mazi ashyushye. Baza muganga niba utwite cyangwa umaze kubagwa."
-      },
-      "storageInstructions": {
-        "en": "Keep lid tightly closed in a cool, dry place away from moisture.",
-        "fr": "Refermer hermétiquement et conserver au sec, à l’abri de l’humidité.",
-        "rw": "Funga neza nyuma yo gukoresha ubike ahantu humutse hatagera amazi."
-      },
-      "images": [
-        "/assets/pdf-products/page-07.png"
-      ],
-      "status": "published",
-      "featured": true,
-      "available": true,
-      "lowStockThreshold": 10,
-      "isDemoEntry": false,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": false
-    },
-    {
-      "id": "prod-ishangi-tongkat-ali",
-      "slug": "instant-mixture-with-tongkat-ali",
-      "sku": "ISH-HS-002",
-      "name": {
-        "en": "INSTANT MIXTURE WITH TONGKAT ALI",
-        "fr": "INSTANT MIXTURE WITH TONGKAT ALI",
-        "rw": "INSTANT MIXTURE WITH TONGKAT ALI"
-      },
-      "categoryId": "cat-herbal-supplements",
-      "shortSummary": {
-        "en": "According to the brochure, a 300ml Food Supplement with Tongkat Ali (also noted in powder tea form) described for blood circulation, kidney/bladder cleansing, prostate comfort, waist/back wellness, fertility/adult vitality, and blood-sugar fatigue support.",
-        "fr": "Selon la brochure, complément de 300ml au Tongkat Ali (aussi en poudre pour infusion) décrit pour la circulation sanguine, les reins et la vessie, la prostate, le dos, la fertilité et l’énergie.",
-        "rw": "Uko bigaragara muri broshire (300ml), ni inyunganirimirire irimo Tongkat Ali ivugwa ku mitemberere y’amaraso, impyiko, uruhago, porositate, umugongo, isukari n’imbaraga z’imyororokere n’iz’ubukuru."
-      },
-      "description": {
-        "en": "INSTANT MIXTURE WITH TONGKAT ALI (300ml Food Supplement) highlights Tongkat Ali and is described in the brochure for blood circulation, kidney & bladder cleansing, prostate wellness, back/waist comfort, reproductive vitality, and diabetic fatigue support when taken with 1–2 liters of water daily (powder also brewable as tea).",
-        "fr": "INSTANT MIXTURE WITH TONGKAT ALI (300ml) met en avant le Tongkat Ali et est décrit dans la brochure pour la circulation sanguine, les reins, la vessie, la prostate, les douleurs lombaires, la vitalité intime et le soutien contre la fatigue (avec 1 à 2L d’eau par jour).",
-        "rw": "INSTANT MIXTURE WITH TONGKAT ALI (300ml Food Supplement) ivugwa muri broshire ku mitemberere y’amaraso, gufasha impyiko no kuvana imyanda mu ruhago, porositate, umugongo, imbaraga z’imyororokere no kongera imbaraga n’ubuzima bw’abakuze. Ishobora no gukoreshwa ari ifu nk’icyayi hamwe n’amazi litiro 1–2 ku munsi."
-      },
-      "medicalUse": {
-        "en": "Circulation, kidney, bladder, prostate, back & vitality support (per brochure).",
-        "fr": "Circulation, reins, vessie, prostate, dos et vitalité (selon brochure).",
-        "rw": "Imitemberere y’amaraso, impyiko, uruhago, porositate, umugongo n’imbaraga (uko bigaragara muri broshire)."
-      },
-      "retailPriceRwf": 0,
-      "wholesalePriceRwf": null,
-      "packaging": {
-        "en": "300ml (or powder as tea)",
-        "fr": "300ml (ou poudre en infusion)",
-        "rw": "Icupa rya 300ml (cyangwa ifu nk’icyayi)"
-      },
-      "packageSize": "300ml",
-      "ingredients": {
-        "en": "Tongkat Ali",
-        "fr": "Tongkat Ali",
-        "rw": "Tongkat Ali"
-      },
-      "usageInfo": {
-        "en": "Adults: 3-3-3 = 9 spoons/day. Ages 6–14: 2-2-2 = 6 spoons/day. Drink 1 to 2 liters of water daily; powder may also be taken as tea.",
-        "fr": "Adultes : 3-3-3 = 9 cuillères/jour. 6–14 ans : 2-2-2 = 6/jour. Boire 1 à 2 L d’eau/jour ; poudre utilisable en infusion.",
-        "rw": "Umukuru: ibiyiko 3-3-3=9 ku munsi. Imyaka 6–14: anywa ibiyiko 2-2-2=6. Koresha amazi hagati ya litiro 1 kugeza kuri 2 ku munsi; uw’ifu ushobora kunyobwa nk’icyayi."
-      },
-      "manufacturerInfo": "ISHANGI COMPANY LTD",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 14)",
-      "warnings": {
-        "en": "Do not exceed recommended dosage. Consult a clinician if you have cardiovascular conditions.",
-        "fr": "Ne pas dépasser la dose recommandée. Consultez un médecin en cas de troubles cardiaques.",
-        "rw": "Ntukarenze igipimo cyateganijwe. Baza muganga niba ufite ikibazo cy’umutima cyangwa umuvuduko ukabije w’amaraso."
-      },
-      "storageInstructions": {
-        "en": "Store in a cool, dry place out of reach of children.",
-        "fr": "Conserver au frais et au sec, hors de portée des enfants.",
-        "rw": "Bika ahantu hafutse kandi humutse, kure y’izuba n’abana."
-      },
-      "images": [
-        "/assets/pdf-products/page-14.png"
-      ],
-      "status": "published",
-      "featured": true,
-      "available": true,
-      "lowStockThreshold": 12,
-      "isDemoEntry": false,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": false
-    },
-    {
-      "id": "prod-ishangi-cordy-combine",
-      "slug": "cordy-product-combine",
-      "sku": "ISH-HS-011",
-      "name": {
-        "en": "Cordy Prodect combine",
-        "fr": "Cordy Prodect combine",
-        "rw": "Cordy Prodect combine"
-      },
-      "categoryId": "cat-herbal-supplements",
-      "shortSummary": {
-        "en": "According to the brochure, a 350ml / 125ml food supplement described for nerve, kidney, pancreas (igisyo), bladder, intestinal, blood pressure, liver, and respiratory comfort (asthma, bronchitis, sinus, chronic cough), plus immune and anti-fatigue support.",
-        "fr": "Selon la brochure, complément alimentaire (350ml / 125ml) décrit pour le confort des nerfs, des reins, du pancréas, de la vessie, du foie et des voies respiratoires (asthme, bronchite, sinus, toux), ainsi que l’immunité et la vitalité.",
-        "rw": "Uko bigaragara muri broshire (350ml / 125ml), ni inyunganirimirire ivugwa ku mitsi, impyiko, igisyo, uruhago, amara, umuvuduko w’amaraso, umwijima n’ubuhumekero (asima, boroshite, senesite, inkorora), ikanongera imbaraga n’ubudahangarwa."
-      },
-      "description": {
-        "en": "Cordy Prodect combine (350ml / 125ml Food Supplement) is described in the brochure for nerve, kidney, pancreas (igisyo), bladder, intestinal, blood pressure, liver, and respiratory support (chronic cough, asthma, bronchitis, emphysema, nephritis), plus immune strength and energy restoration. Ingredients are not specified on the brochure page.",
-        "fr": "Cordy Prodect combine (350ml / 125ml) est décrit dans la brochure pour le soutien nerveux, rénal, pancréatique, vésical, hépatique et respiratoire (toux chronique, asthme, bronchite), l’immunité et l’énergie. Les ingrédients ne figurent pas sur la fiche.",
-        "rw": "Cordy Prodect combine (350ml / 125ml) ivugwa muri broshire ku bibazo by’imitsi, impyiko, igisyo, uruhago, amara, umuvuduko, umwijima n’ubuhumekero (asima, boroshite, senesite n’inkorora y’akarande), hamwe no kongera imbaraga n’ubudahangarwa. Ibimera biyigize ntibigaragara mu nyandiko ya paji."
-      },
-      "medicalUse": {
-        "en": "Nerve, kidney, pancreas, bladder, liver, respiratory & immune support (per brochure).",
-        "fr": "Soutien nerveux, rénal, vésical, hépatique, respiratoire et immunitaire (selon brochure).",
-        "rw": "Imitsi, impyiko, igisyo, uruhago, umwijima, ubuhumekero n’ubudahangarwa (uko bigaragara muri broshire)."
-      },
-      "retailPriceRwf": 0,
-      "wholesalePriceRwf": null,
-      "packaging": {
-        "en": "350ml / 125ml",
-        "fr": "350ml / 125ml",
-        "rw": "350ml / 125ml"
-      },
-      "packageSize": "350ml / 125ml",
-      "ingredients": {
-        "en": "",
-        "fr": "",
-        "rw": ""
-      },
-      "usageInfo": {
-        "en": "Adults: 3 spoons three times daily (3-3-3). Ages 7–12: 2-2-2 daily. Ages 3–7: 1-1-1 daily. Ages 1–2: 1-1 daily.",
-        "fr": "Adultes : 3 cuillères 3 fois/jour (3-3-3). 7–12 ans : 2-2-2/jour. 3–7 ans : 1-1-1/jour. 1–2 ans : 1-1/jour.",
-        "rw": "Umukuru: ibiyiko 3-3-3 ku munsi. Imyaka 7–12: 2-2-2 ku munsi. Imyaka 3–7: 1-1-1 ku munsi. Imyaka 1–2: 1-1 ku munsi."
-      },
-      "manufacturerInfo": "ISHANGI COMPANY LTD",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 13)",
-      "warnings": {
-        "en": "Consult a clinician before use during pregnancy, nursing, or for infants.",
-        "fr": "Consultez un médecin en cas de grossesse, d’allaitement ou pour les jeunes enfants.",
-        "rw": "Baza muganga mbere yo guha abana bato cyane cyangwa niba utwite."
-      },
-      "storageInstructions": {
-        "en": "Store in a cool, dry place away from direct sunlight.",
-        "fr": "Conserver dans un endroit frais et sec, à l’abri du soleil.",
-        "rw": "Bika ahantu hafutse hatagera izuba kandi kure y’abana."
-      },
-      "images": [
-        "/assets/pdf-products/page-13.png"
-      ],
-      "status": "published",
-      "featured": true,
-      "available": true,
-      "lowStockThreshold": 10,
-      "isDemoEntry": false,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": false
-    },
-    {
-      "id": "prod-demo-skin-cream",
-      "slug": "antiseptic-skin-care-cream",
-      "sku": "PHM-SK-024",
-      "name": {
-        "en": "Soothing Antiseptic Skin Care Cream",
-        "fr": "Crème Dermatologique Apaisante",
-        "rw": "Amavuta yo Kwita ku Ruhu (Aloe & Tea Tree)"
-      },
-      "categoryId": "cat-skin-care",
-      "shortSummary": {
-        "en": "100ml soothing dermatological skin care cream with Aloe Vera & Tea Tree for minor skin irritation (Sample price).",
-        "fr": "Tube de 100ml à l’Aloe Vera et Tea Tree pour apaiser et protéger les irritations cutanées (Tarif indicatif).",
-        "rw": "Amavuta ya 100ml arimo Aloe Vera na Tea Tree yoroshya uruhu rwakomeretse, rwishimagura cyangwa rwumagaye (Igiciro cy’icyitegererezo)."
-      },
-      "description": {
-        "en": "Protective 100ml dermatological antiseptic cream enriched with Aloe Vera and Tea Tree botanicals to soothe dry, chafed, or mildly irritated skin.",
-        "fr": "Crème dermatologique protectrice de 100ml enrichie en Aloe Vera et arbre à thé pour calmer les rougeurs et irritations légères.",
-        "rw": "Amavuta y’uruhu ya 100ml afasha komora no kurinda uruhu rwishimagura, urwavutseho ibishishi cyangwa rwakobokaguritse."
-      },
-      "medicalUse": {
-        "en": "Skin soothing, minor chafing relief, and protective dermal barrier.",
-        "fr": "Apaisement cutané, protection des petites irritations et hydratation.",
-        "rw": "Koroshya kwishimagura, udusebe tworoheje no kurinda uruhu."
-      },
-      "retailPriceRwf": 3500,
-      "wholesalePriceRwf": 2500,
-      "packaging": {
-        "en": "Sealed 100ml dermatological squeeze tube",
-        "fr": "Tube scellé de 100ml",
-        "rw": "Agacupa ka 100ml gafunze neza"
-      },
-      "packageSize": "100 ml",
-      "ingredients": {
-        "en": "Aloe Vera Extract, Tea Tree Oil, Zinc Oxide, gentle skin emollients.",
-        "fr": "Extrait d’Aloe Vera, huile essentielle d’arbre à thé, oxyde de zinc.",
-        "rw": "Aloe Vera, Tea Tree Oil, Zinc Oxide, Moisturizing Emollient Base."
-      },
-      "usageInfo": {
-        "en": "Apply a thin layer to clean, dry affected skin 2–3 times daily.",
-        "fr": "Appliquer en couche fine sur une peau propre et sèche 2 à 3 fois par jour.",
-        "rw": "Wisige ku ruhu rwasukuwe inshuro 2 cyangwa 3 ku munsi."
-      },
-      "manufacturerInfo": "ISHANGI Pharmacy Demo Catalog",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "OTC Skin Care · Sample Demonstration Pricing",
-      "warnings": {
-        "en": "External use only. Discontinue and consult a clinician if skin irritation persists.",
-        "fr": "Usage externe uniquement. Cesser l’usage et consulter un médecin si l’irritation persiste.",
-        "rw": "Koresha inyuma ku ruhu gusa. Hagarika niba hari ubwivumbure bukabije kandi ubaze muganga."
-      },
-      "storageInstructions": {
-        "en": "Store tightly closed below 25°C.",
-        "fr": "Conserver fermé en dessous de 25°C.",
-        "rw": "Bika munsi ya 25°C kure y’izuba."
-      },
-      "images": [],
-      "status": "published",
-      "featured": false,
-      "available": true,
-      "lowStockThreshold": 12,
-      "isDemoEntry": true,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": false
-    },
-    {
-      "id": "prod-ishangi-balanced-care",
-      "slug": "ishangi-balanced-care-formula",
-      "sku": "ISH-HS-006",
-      "name": {
-        "en": "ISHANGI PRODUCTS [Name Unclear - Needs Review]",
-        "fr": "ISHANGI PRODUCTS [Name Unclear - Needs Review]",
-        "rw": "ISHANGI PRODUCTS [Name Unclear - Needs Review]"
-      },
-      "categoryId": "cat-herbal-supplements",
-      "shortSummary": {
-        "en": "According to the product brochure (300ml Food Supplement), described for hormonal imbalance, reproductive and bladder/kidney waste support, back and fatigue relief, sleep comfort, ringing ears, joint discomfort, and stomach/pancreas wellness.",
-        "fr": "Selon la brochure (complément alimentaire 300ml), décrit pour l’équilibre hormonal, le confort reproductif, rénal et vésical, le dos, la fatigue, le sommeil, les articulations et l’estomac.",
-        "rw": "Uko bigaragara muri broshire (300ml), ni inyunganirimirire ivugwa ku misemburo ikora nabi, imyororokere, imyanda yo mu ruhago n’impyiko, umugongo, umunaniro, kubura ibitotsi, gususumira no kwibagirwa."
-      },
-      "description": {
-        "en": "Listed under the header \"ISHANGI PRODUCTS\" (300ml Food Supplement), this brochure page describes support for hormonal imbalance, reproductive health, bladder and kidney waste clearance, fatigue, sleep issues, ringing ears, joint discomfort, trembling, and stomach/pancreas wellness. Specific herb ingredients are not itemized on this page.",
-        "fr": "Présenté sous l’intitulé « ISHANGI PRODUCTS » (complément alimentaire 300ml), ce document décrit un soutien pour les déséquilibres hormonaux, les reins et la vessie, la fatigue, le sommeil, les articulations et la sphère digestive. Les ingrédients précis ne figurent pas sur la page.",
-        "rw": "Broshire ya ISHANGI PRODUCTS (\"Ibimera n’Umwami w’imbaraga uhindura ubuzima bwawe\", 300ml) ivuga ko iyi nyunganirimirire ifasha ku misemburo ikora nabi, ibibazo by’imyororokere, gukura imyanda mu ruhago no mu mpyiko, umunaniro, kubura ibitotsi, gusamira mu matwi, guhekenwa ingingo, gususumira, igifu n’urwagashya. Ibimera bigize uyu muti ntibigaragara mu nyandiko ya paji."
-      },
-      "medicalUse": {
-        "en": "Hormonal, kidney/bladder, joint, fatigue, and digestive support (per brochure).",
-        "fr": "Équilibre hormonal, reins/vessie, articulations, fatigue et digestion (selon brochure).",
-        "rw": "Imisemburo, impyiko, uruhago, umugongo, ingingo, umunaniro n’igifu (uko bigaragara muri broshire)."
-      },
-      "retailPriceRwf": 0,
-      "wholesalePriceRwf": null,
-      "packaging": {
-        "en": "300ml",
-        "fr": "300ml",
-        "rw": "Icupa rya 300ml"
-      },
-      "packageSize": "300ml",
-      "ingredients": {
-        "en": "",
-        "fr": "",
-        "rw": ""
-      },
-      "usageInfo": {
-        "en": "Adults: 3-3-3 = 9 spoons daily. Ages 7–15: per doctor guidance. Use at the dose given by your doctor and remember to drink water.",
-        "fr": "Adultes : 3-3-3 = 9 cuillères par jour. 7–15 ans : selon avis médical. Respecter la dose recommandée et boire de l’eau.",
-        "rw": "Umukuru: ibiyiko 3-3-3=9 ku munsi. Imyaka 7–15: birebwa na muganga. Koresha ku rugero wahawe na muganga wibuke kunywa amazi."
-      },
-      "manufacturerInfo": "ISHANGI COMPANY LTD — Ruhango office",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 2 — Title Unclear)",
-      "warnings": {
-        "en": "Advises avoiding alcohol, tobacco, heavy fats, fermented milk, industrial sugars, toxic foods, and minimizing eggs for 3 weeks.",
-        "fr": "Pendant 3 semaines : éviter alcool, tabac, graisses lourdes, lait fermenté, sucres industriels et réduire les œufs.",
-        "rw": "Mu gihe cy’ibyumweru 3, kwirinda inzoga, itabi, ibinure, ikivuguto, amasukari yo mu nganda, ibiryo bitera ubumara no kugabanya amagi."
-      },
-      "storageInstructions": {
-        "en": "Store in a cool, dry place out of reach of children.",
-        "fr": "Conserver dans un endroit frais et sec, hors de portée des enfants.",
-        "rw": "Bika ahantu hafutse kandi humutse, kure y’izuba."
-      },
-      "images": [
-        "/assets/pdf-products/page-02.png"
-      ],
-      "status": "published",
-      "featured": true,
-      "available": true,
-      "lowStockThreshold": 12,
-      "isDemoEntry": false,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": false
-    },
-    {
-      "id": "prod-ishangi-giseng",
-      "slug": "giseng-from-ishangi",
-      "sku": "ISH-HS-015",
-      "name": {
-        "en": "Giseng from Ishangi",
-        "fr": "Giseng from Ishangi",
-        "rw": "Giseng from Ishangi"
-      },
-      "categoryId": "cat-herbal-supplements",
-      "shortSummary": {
-        "en": "According to the brochure, a 150 gr food supplement (also noted in tablets) containing Tongkat, karungu, giseng, Nem, sinamon, strick acid, potatium Sorbate, and Sodium Benzuat, described for mental relaxation, blood sugar & circulation wellness, respiratory & kidney support, digestion, and adult vitality.",
-        "fr": "Selon la brochure, complément de 150 gr (aussi en comprimés) à base de Tongkat, karungu, giseng, Nem, sinamon, strick acid, potatium Sorbate et Sodium Benzuat pour la détente cérébrale, la glycémie, la respiration, les reins, la digestion et le tonus.",
-        "rw": "Uko bigaragara muri broshire (150 gr), ni inyunganirimirire irimo Tongkat, karungu, giseng, Nem, sinamon, strick acid, potatium Sorbate na Sodium Benzuat ivugwa ku kuruhura ubwonko, isukari, umuvuduko, ubuhumekero, impyiko, igifu n’imbaraga."
-      },
-      "description": {
-        "en": "Giseng from Ishangi (150 gr; tablet form also mentioned) lists Tongkat, karungu, giseng, Nem, sinamon, strick acid, potatium Sorbate, and Sodium Benzuat on the brochure. Described for brain relaxation for heavy readers, blood-sugar and circulation support, respiratory and kidney wellness, stomach comfort, fatigue recovery, and adult vitality.",
-        "fr": "Giseng from Ishangi (150 gr ; comprimés également mentionnés) indique : Tongkat, karungu, giseng, Nem, sinamon, strick acid, potatium Sorbate, Sodium Benzuat. Décrit pour la relaxation cérébrale, l’équilibre glycémique, la respiration, les reins, l’estomac et la récupération contre la fatigue.",
-        "rw": "Giseng from Ishangi (150 gr Food Supplement; haboneka n’ibinini) ivugwa muri broshire ko irimo Tongkat, karungu, giseng, Nem, sinamon, strick acid, potatium Sorbate na Sodium Benzuat. Ikoreshwa ku ndwara z’ubwonko no kuburuhura ku bakunda gusoma cyane, diyabete, umuvuduko w’amaraso, ubuhumekero, impyiko, urwagashya, ibisebe byo mu gifu, umunaniro n’imbaraga."
-      },
-      "medicalUse": {
-        "en": "Mental relaxation, blood-sugar, respiratory, kidney, stomach & anti-fatigue support (per brochure).",
-        "fr": "Détente cérébrale, glycémie, respiration, reins, estomac et fatigue (selon brochure).",
-        "rw": "Kuruhura ubwonko, isukari, umuvuduko, ubuhumekero, impyiko, igifu n’umunaniro (uko bigaragara muri broshire)."
-      },
-      "retailPriceRwf": 0,
-      "wholesalePriceRwf": null,
-      "packaging": {
-        "en": "150 gr (tablets also noted)",
-        "fr": "150 gr (comprimés mentionnés)",
-        "rw": "150 gr (haboneka n’ibinini)"
-      },
-      "packageSize": "150 gr",
-      "ingredients": {
-        "en": "Tongkat, karungu, giseng, Nem, sinamon, strick acid, potatium Sorbate, Sodium Benzuat.",
-        "fr": "Tongkat, karungu, giseng, Nem, sinamon, strick acid, potatium Sorbate, Sodium Benzuat.",
-        "rw": "Tongkat, karungu, giseng, Nem, sinamon, strick acid, potatium Sorbate, Sodium Benzuat."
-      },
-      "usageInfo": {
-        "en": "One small spoon in 200ml warm water, tea, or porridge twice daily (tablets also available).",
-        "fr": "Une petite cuillère dans 200ml d’eau tiède, de thé ou de bouillie deux fois par jour.",
-        "rw": "Akayiko gato mu kirahure cy’amazi ashyushye 200ml, icyayi cyangwa igikoma kabiri ku munsi (cyangwa ibinini)."
-      },
-      "manufacturerInfo": "ISHANGI COMPANY LTD Rwanda",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 9)",
-      "warnings": {
-        "en": "Do not exceed recommended serving. Consult a doctor before use if pregnant or under treatment.",
-        "fr": "Ne pas dépasser la dose recommandée. Consultez un médecin en cas de grossesse ou de traitement.",
-        "rw": "Ntukarenze igipimo cyateganijwe. Baza muganga mbere yo gukoresha niba utwite cyangwa ufata indi miti."
-      },
-      "storageInstructions": {
-        "en": "Keep tightly sealed in a cool, dry place.",
-        "fr": "Refermer hermétiquement et conserver au frais et au sec.",
-        "rw": "Funga neza nyuma yo gukoresha ubike ahantu humutse hatagera izuba."
-      },
-      "images": [
-        "/assets/pdf-products/page-09.png"
-      ],
-      "status": "published",
-      "featured": true,
-      "available": true,
-      "lowStockThreshold": 10,
-      "isDemoEntry": false,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": false
-    },
-    {
-      "id": "prod-rx-amoxicillin-500",
-      "slug": "amoxicillin-500mg-capsules-rx",
-      "sku": "PHM-RX-025",
-      "name": {
-        "en": "Amoxicillin 500mg Capsules (Prescription Only)",
-        "fr": "Amoxicilline 500mg Gélules (Sur Ordonnance)",
-        "rw": "Amoxicillin 500mg (Umuti wa Muganga - Rx)"
-      },
-      "categoryId": "cat-cold-flu",
-      "shortSummary": {
-        "en": "Prescription-only 500mg antibiotic capsules (20 pcs). Valid clinician prescription verification required before purchase.",
-        "fr": "Antibiotique 500mg en boîte de 20 gélules. Ordonnance médicale valide obligatoire avant toute commande.",
-        "rw": "Antibiyotike y’ibinini 20 (500mg) ITANGWA GUSA igihe ufite urwandiko rwa muganga rwemewe."
-      },
-      "description": {
-        "en": "Amoxicillin 500mg capsules are a prescription-only penicillin-class antibiotic dispensed exclusively upon verification of a valid doctor prescription.",
-        "fr": "L’Amoxicilline 500mg est un antibiotique soumis à prescription médicale obligatoire. Aucune délivrance sans vérification d’ordonnance.",
-        "rw": "Amoxicillin 500mg ni antibiyotike ikoreshwa ku ndwara z’ubuhumekero, amatwi, imiyoboro y’inkari n’izindi ziterwa na bagiteri. Ntabwo yemerewe kugurwa hatagaragajwe urwandiko rwa muganga rwemewe."
-      },
-      "medicalUse": {
-        "en": "Clinician-prescribed bacterial infections (respiratory, ENT, urinary).",
-        "fr": "Infections bactériennes diagnostiquées et prescrites par un médecin.",
-        "rw": "Indwara ziterwa na bagiteri (bisuzumwa kandi bikandikwa na muganga gusa)."
-      },
-      "retailPriceRwf": 3500,
-      "wholesalePriceRwf": 2600,
-      "packaging": {
-        "en": "Rx-sealed carton of 20 capsules (2×10 blister)",
-        "fr": "Boîte scellée Rx de 20 gélules (2×10 blisters)",
-        "rw": "Agakarito k’ibinini 20 (2×10 blister)"
-      },
-      "packageSize": "20 Capsules · 500mg Rx",
-      "ingredients": {
-        "en": "Amoxicillin Trihydrate equivalent to 500mg Amoxicillin.",
-        "fr": "Amoxicilline trihydratée équivalent à 500mg d’amoxicilline.",
-        "rw": "Amoxicillin Trihydrate ihwanye na Amoxicillin 500mg."
-      },
-      "usageInfo": {
-        "en": "Take strictly at the interval and full duration prescribed by your licensed physician.",
-        "fr": "Respecter strictement la posologie et la durée prescrites par votre médecin.",
-        "rw": "Fata neza ukurikije uko muganga yabiguteganyirije kandi urangize igihe cyose wandikiwe."
-      },
-      "manufacturerInfo": "ISHANGI Pharmacy Demo Catalog",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "PRESCRIPTION ONLY (Rx) · Verification Enforced",
-      "warnings": {
-        "en": "PRESCRIPTION REQUIRED: Valid medical prescription required prior to checkout. Contraindicated in penicillin allergy.",
-        "fr": "ORDONNANCE OBLIGATOIRE : Prescription médicale requise avant achat. Contre-indiqué en cas d’allergie aux pénicillines.",
-        "rw": "UMUTI UTANGWA NA MUGANGA GUSA: Banza werekane urwandiko rwa muganga rwemewe. Ntuyifate niba ugira aleriji kuri penisiline."
-      },
-      "storageInstructions": {
-        "en": "Store below 25°C in a dry place out of reach of children.",
-        "fr": "Conserver en dessous de 25°C au sec, hors de portée des enfants.",
-        "rw": "Bika munsi ya 25°C ahantu humutse kure y’abana."
-      },
-      "images": [],
-      "status": "published",
-      "featured": false,
-      "available": true,
-      "lowStockThreshold": 12,
-      "isDemoEntry": true,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": true
-    },
-    {
-      "id": "prod-ishangi-habtu-nem",
-      "slug": "habtu-nem-and-mukorokombe",
-      "sku": "ISH-TH-012",
-      "name": {
-        "en": "HABTU NEM AND MUKOROKOMBE",
-        "fr": "HABTU NEM AND MUKOROKOMBE",
-        "rw": "HABTU NEM AND MUKOROKOMBE"
-      },
-      "categoryId": "cat-traditional-herbal",
-      "shortSummary": {
-        "en": "According to the brochure, a 300ml mineral and botanical food supplement (also noted in tablets & powder) with Zinc, Fer, Calcium, Potassium, Chlorophyll, Vitamins B & C, Magnesium, and 7 herbs for respiratory, digestive, detoxification, weight, blood-sugar, and cardiovascular support.",
-        "fr": "Selon la brochure, complément de 300ml riche en minéraux, vitamines B & C et 7 plantes pour le confort respiratoire, digestif, la détoxification, l’équilibre glycémique et cardiovasculaire.",
-        "rw": "Uko bigaragara muri broshire (300ml), ni inyunganirimirire irimo Zinc, Fer, Calcium, Potassium, Chlorophyll, Vitamin C & B, Magnesium, Tangawise, Tungurusum, Rukogota, Nem, Umwiha, Tongkat na Shubilli ivugwa ku nkorora, igifu, umugongo, isukari no kurinda umutima."
-      },
-      "description": {
-        "en": "HABTU NEM AND MUKOROKOMBE (300ml Food Supplement; tablets and powder also noted) lists Zinc, Iron (Fer), Calcium, Potassium, Chlorophyll, Vitamins C & B, Magnesium, Tangawise, Tungurusum, Rukogota, Nem, Umwiha, Tongkat, and Shubilli. Described in the brochure for cough, gastrointestinal wellness, detoxification, weight control, cardiovascular protection, normal cholesterol/triglycerides, and balanced blood sugar. Not for pregnant women.",
-        "fr": "HABTU NEM AND MUKOROKOMBE (300ml ; comprimés et poudre aussi mentionnés) associe Zinc, Fer, Calcium, Potassium, Chlorophylle, Vitamines C et B, Magnésium, Tangawise, Tungurusum, Rukogota, Nem, Umwiha, Tongkat et Shubilli pour la toux, la digestion, la détoxification, la glycémie et le cœur. Interdit pendant la grossesse.",
-        "rw": "HABTU NEM AND MUKOROKOMBE (300ml; haboneka n’ibinini n’ifu) ni inyunganirimirire ikubiyemo imyunyu, vitamini n’ibimera birimo Zinc, Fer, Calcium, Potassium, Chlorophyll, Vitamin C, B, Magnesium, Tangawise, Tungurusum, Rukogota, Nem, Umwiha, Tongkat na Shubilli. Broshire iyivuga ku nkorora, umugongo, hemoroyide, igifu n’amara, kugabanya ibinure n’ibiro, kurinda umutima no kuringaniza isukari. Ntabwo inyobwa n’umugore utwite."
-      },
-      "medicalUse": {
-        "en": "Respiratory, gastrointestinal, detoxification, blood-sugar & cardiovascular wellness (per brochure).",
-        "fr": "Soutien respiratoire, digestif, détoxification, glycémie et cœur (selon brochure).",
-        "rw": "Inkorora, igifu n’amara, umugongo, isukari, kolesteroli n’umutima (uko bigaragara muri broshire)."
-      },
-      "retailPriceRwf": 0,
-      "wholesalePriceRwf": null,
-      "packaging": {
-        "en": "300ml (tablets & powder also noted)",
-        "fr": "300ml (comprimés et poudre mentionnés)",
-        "rw": "300ml (cyangwa ibinini n’ifu)"
-      },
-      "packageSize": "300ml",
-      "ingredients": {
-        "en": "Zinc, Fer, Calcium, Potassium, Chlorophyll, Vitamin C, B, Magnesium, Tangawise, Tungurusum, Rukogota, Nem, Umwiha, Tongkat, Shubilli.",
-        "fr": "Zinc, Fer, Calcium, Potassium, Chlorophylle, Vitamine C, B, Magnésium, Tangawise, Tungurusum, Rukogota, Nem, Umwiha, Tongkat, Shubilli.",
-        "rw": "Zinc, Fer, Calcium, Potassium, Chlorophyll, Vitamin C, B, Magnesium, Tangawise, Tungurusum, Rukogota, Nem, Umwiha, Tongkat, Shubilli."
-      },
-      "usageInfo": {
-        "en": "Adults: 4-4-4 = 12 spoons/day. Ages 7–14: 2-2-2 = 6. Ages 3–6: 1-1-1 = 3. Ages 1–2: 1-1 = 2. Not for pregnant women.",
-        "fr": "Adultes : 4-4-4 = 12 cuillères/jour. 7–14 ans : 2-2-2 = 6. 3–6 ans : 1-1-1 = 3. 1–2 ans : 1-1 = 2. Interdit aux femmes enceintes.",
-        "rw": "Umukuru: ibiyiko 4-4-4=12 ku munsi. Imyaka 7–14: 2-2-2=6. Imyaka 3–6: 1-1-1=3. Imyaka 1–2: 1-1=2. Umugore utwite ntawunywa."
-      },
-      "manufacturerInfo": "ISHANGI COMPANY LTD",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 6)",
-      "warnings": {
-        "en": "WARNING: Do NOT take during pregnancy (Umugore utwite ntawunywa).",
-        "fr": "AVERTISSEMENT : Ne pas consommer pendant la grossesse.",
-        "rw": "ICYITONDERWA: Umugore utwite ntawunywa."
-      },
-      "storageInstructions": {
-        "en": "Store in a cool, dry place out of reach of children.",
-        "fr": "Conserver au frais et au sec, hors de portée des enfants.",
-        "rw": "Bika ahantu hafutse kandi humutse, kure y’izuba n’abana."
-      },
-      "images": [
-        "/assets/pdf-products/page-06.png"
-      ],
-      "status": "published",
-      "featured": true,
-      "available": true,
-      "lowStockThreshold": 12,
-      "isDemoEntry": false,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": false
-    },
-    {
-      "id": "prod-demo-antiseptic-solution",
-      "slug": "antiseptic-solution",
-      "sku": "PHM-FA-020",
-      "name": {
-        "en": "Antiseptic Solution",
-        "fr": "Solution Antiseptique",
-        "rw": "Antiseptic Solution"
-      },
-      "categoryId": "cat-first-aid",
-      "shortSummary": {
-        "en": "500ml medical disinfectant solution for external wound cleansing and germ protection (Sample price).",
-        "fr": "Solution antiseptique de 500ml pour le nettoyage des plaies et la désinfection cutanée (Tarif indicatif).",
-        "rw": "Umuti wa 500ml wo gusukura ibisebe no kwica mikorobe ku ruhu mu butabazi bw’ibanze (Igiciro cy’icyitegererezo)."
-      },
-      "description": {
-        "en": "Broad-spectrum 500ml antiseptic solution formulated for external wound hygiene, skin preparation, and household first-aid kits.",
-        "fr": "Solution antiseptique à large spectre de 500ml pour les soins externes des plaies et trousses de premiers secours.",
-        "rw": "Antiseptic Solution (500ml) yica mikorobe ku bisebe byoroheje n’ahantu hakomerekejwe. Ikoreshwa inyuma ku ruhu gusa."
-      },
-      "medicalUse": {
-        "en": "External wound cleansing and skin germ antisepsis.",
-        "fr": "Désinfection cutanée et nettoyage externe des plaies.",
-        "rw": "Gusukura ibisebe no kurinda mikorobe ku ruhu."
-      },
-      "retailPriceRwf": 5000,
-      "wholesalePriceRwf": 3600,
-      "packaging": {
-        "en": "500ml sealed amber safety bottle",
-        "fr": "Flacon sécurisé ambré de 500ml",
-        "rw": "Icupa rya 500ml rifunze neza"
-      },
-      "packageSize": "500 ml",
-      "ingredients": {
-        "en": "Chlorhexidine Gluconate & Isopropyl Alcohol external antiseptic formula.",
-        "fr": "Gluconate de chlorhexidine et alcool isopropylique à usage externe.",
-        "rw": "Chlorhexidine Gluconate 0.5% & Isopropyl Alcohol Solution."
-      },
-      "usageInfo": {
-        "en": "Apply gently to affected external skin using sterile gauze or cotton swab.",
-        "fr": "Appliquer délicatement sur la zone externe à l’aide d’une compresse stérile.",
-        "rw": "Sukura igisebe gusa inyuma ukoresheje ipamba ifite isuku. Ntimunywe."
-      },
-      "manufacturerInfo": "ISHANGI Pharmacy Demo Catalog",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "OTC First Aid · Sample Demonstration Pricing",
-      "warnings": {
-        "en": "FOR EXTERNAL USE ONLY. Avoid contact with eyes or inner ears. Keep away from open flame.",
-        "fr": "USAGE EXTERNE UNIQUEMENT. Éviter tout contact avec les yeux. Produit inflammable.",
-        "rw": "IKORESHWA INYUMA GUSA. Irinde mu maso no mu kanwa. Ntikoreshwa hafi y’umuriro."
-      },
-      "storageInstructions": {
-        "en": "Keep tightly sealed in a cool area away from heat and sparks.",
-        "fr": "Conserver bien fermé au frais, loin des sources de chaleur.",
-        "rw": "Funga neza ubike kure y’umuriro, izuba n’abana."
-      },
-      "images": [],
-      "status": "published",
-      "featured": true,
-      "available": true,
-      "lowStockThreshold": 12,
-      "isDemoEntry": true,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": false
-    },
-    {
-      "id": "prod-ishangi-sinnamon",
-      "slug": "sinnamon-from-ishangi",
-      "sku": "ISH-HW-007",
-      "name": {
-        "en": "SINNAMON from ISHANGI",
-        "fr": "SINNAMON from ISHANGI",
-        "rw": "SINNAMON from ISHANGI"
-      },
-      "categoryId": "cat-herbal-wellness",
-      "shortSummary": {
-        "en": "According to the product brochure, this 300ml herbal food supplement is made from local herbs (Giseng, Nem, Tangawise, Shubilli, Tongkat, Cappuccino) with no foreign industrial ingredients, noted for seniors, fatigued men, young children, dizziness, and appetite support.",
-        "fr": "Selon la brochure, ce complément alimentaire de 300ml est préparé à base de plantes locales (Giseng, Nem, Tangawise, Shubilli, Tongkat, Cappuccino) sans ingrédients industriels étrangers, destiné aux personnes âgées, aux hommes fatigués, aux enfants et en cas de vertiges ou perte d’appétit.",
-        "rw": "Uko bigaragara muri broshire, ni inyunganirimirire ya 300ml ikoze mu bimera by’iwacu (Giseng, Nem, Tangawise, Shubilli, Tongkat, Cappuccino) igenewe abasaza, abagabo bagira umunaniro, abana bato, abagira isereri n’ababuze appétit."
-      },
-      "description": {
-        "en": "SINNAMON from ISHANGI (\"N’IGISUBIZO CY’UMURYANGO\", 300ml Food Supplement) is described in the product brochure as prepared from local herbs without foreign industrial ingredients. The brochure notes it for elderly men and women, men experiencing fatigue, young children, dizziness, and loss of appetite, and includes nutritional information on Calcium, Iron (Fe), and Zinc (Zn).",
-        "fr": "SINNAMON from ISHANGI (complément alimentaire 300ml) est décrit dans la brochure comme élaboré à partir de plantes locales sans ingrédients industriels étrangers. La brochure le mentionne pour les seniors, les hommes fatigués, les jeunes enfants, les vertiges et la perte d’appétit, avec des notes nutritionnelles sur le Calcium, le Fer (Fe) et le Zinc (Zn).",
-        "rw": "SINNAMON from ISHANGI (\"N’IGISUBIZO CY’UMURYANGO\", 300ml) ni inyunganirimirire ivugwa muri broshire ko ikoze mu bimera by’iwacu nka Giseng, Nem, Tangawise, Shubilli, Tongkat na Cappuccino kandi nta bikoresho byo mu nganda z’amahanga birimo. Broshire ivuga kandi ko ari nziza ku basaza n’abacyecuru, ku bagabo bakunda kugira umunaniro, ku bana bato bakunda guhindurwa cyane no ku bagira isereri no kubura appétit, ikanasobanura akamaro ka Calcium, Fer (Fe) na Zinc (Zi)."
-      },
-      "medicalUse": {
-        "en": "Dizziness, appetite, fatigue, and family wellness support (per brochure).",
-        "fr": "Vertiges, appétit, fatigue et soutien familial (selon la brochure).",
-        "rw": "Isereri, kubura appétit, umunaniro, abana bato n’abakuze (uko bigaragara muri broshire)."
-      },
-      "retailPriceRwf": 0,
-      "wholesalePriceRwf": null,
-      "packaging": {
-        "en": "300ml bottle",
-        "fr": "Flacon de 300ml",
-        "rw": "Icupa rya 300ml"
-      },
-      "packageSize": "300ml",
-      "ingredients": {
-        "en": "Giseng, Nem, Tangawise, Shubilli, Tongkat, Cappuccino (brochure also notes Calcium, Fe, and Zi mineral functions).",
-        "fr": "Giseng, Nem, Tangawise, Shubilli, Tongkat, Cappuccino (la brochure mentionne aussi Calcium, Fe et Zi).",
-        "rw": "Giseng, Nem, Tangawise, Shubilli, Tongkat, Cappuccino (broshire ivuga kandi imikorere ya Calcium, Fe na Zi)."
-      },
-      "usageInfo": {
-        "en": "Adults: 4 teaspoons three times daily (4-4-4). Ages 7–15: 2-2-2 daily. Ages 2–6: 1-1-1 = 3 daily.",
-        "fr": "Adultes : 4 cuillères à café 3 fois/jour (4-4-4). 7–15 ans : 2-2-2/jour. 2–6 ans : 1-1-1 = 3/jour.",
-        "rw": "Umukuru: utuyiko 4-4-4 ku munsi. Umwana kuva ku myaka 7–15: anywa 2-2-2 ku munsi. Imyaka 2–6: anywa 1-1-1=3 ku munsi."
-      },
-      "manufacturerInfo": "ISHANGI COMPANY LTD — Ruhango office",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 1)",
-      "warnings": {
-        "en": "Follow age-based serving recommendations. Guidance on dosage and usage is offered by ISHANGI COMPANY LTD.",
-        "fr": "Respecter les doses par âge. Conseils d’utilisation proposés par ISHANGI COMPANY LTD.",
-        "rw": "Koresha ukurikije igipimo cy’imyaka yagenwe. ISHANGI itanga amahugurwa ku buntu ku bashaka kumenya uko ikoreshwa."
-      },
-      "storageInstructions": {
-        "en": "Keep tightly closed in a cool, dry place.",
-        "fr": "Conserver bien fermé dans un endroit frais et sec.",
-        "rw": "Bika ahantu hafutse kandi humutse, kure y’izuba."
-      },
-      "images": [
-        "/assets/pdf-products/page-01.png"
-      ],
-      "status": "published",
-      "featured": true,
-      "available": true,
-      "lowStockThreshold": 12,
-      "isDemoEntry": false,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": false
-    },
-    {
-      "id": "prod-ishangi-ineza",
-      "slug": "ineza-from-ishangi",
-      "sku": "ISH-HW-008",
-      "name": {
-        "en": "INEZA from ISHANGI",
-        "fr": "INEZA from ISHANGI",
-        "rw": "INEZA from ISHANGI"
-      },
-      "categoryId": "cat-herbal-wellness",
-      "shortSummary": {
-        "en": "Made in Rwanda 300ml Food Supplement (\"Ikimera gitangaje\"). According to the brochure, described for menstrual comfort, uterine and hormonal balance, cardiovascular wellness, normal cholesterol & triglycerides, mental clarity, and immune rebuilding.",
-        "fr": "Complément alimentaire de 300ml fabriqué au Rwanda. Selon la brochure, décrit pour le confort menstruel, l’équilibre hormonal, la santé cardiovasculaire, le cholestérol normal, la clarté mentale et l’immunité.",
-        "rw": "Uko bigaragara muri broshire, ni inyunganirimirire ya 300ml ikorerwa mu Rwanda (\"Ikimera gitangaje\") ivugwa ku mihango iryana, kuringaniza imisemburo, umuvuduko w’amaraso, umutima, impyiko, umwijima, kolesteroli n’ubudahangarwa."
-      },
-      "description": {
-        "en": "INEZA from ISHANGI is a 300ml Made-in-Rwanda Food Supplement. The brochure describes it for painful menstruation, hormonal balance, cardiovascular and blood-fat wellness, normal cholesterol and triglyceride levels, kidney/liver support, mental clarity, and immune rebuilding. Specific ingredients are not listed in the brochure.",
-        "fr": "INEZA from ISHANGI est un complément alimentaire de 300ml fabriqué au Rwanda. La brochure le décrit pour l’équilibre menstruel et hormonal, le système cardiovasculaire, le cholestérol, les reins, le foie et l’immunité. Les ingrédients ne sont pas détaillés sur la fiche.",
-        "rw": "INEZA from ISHANGI (300ml, Made in Rwanda) ni inyunganirimirire ivugwa muri broshire ko ifasha ku mihango iryana, kuringaniza imisemburo yabaye myinshi cyangwa micye, kongera ububobere, ibibazo by’umutima, impyiko, umwijima, umuvuduko w’amaraso, gushikama kw’ubwonko n’ubudahangarwa. Ibimera biyigize ntibigaragara mu nyandiko ya paji."
-      },
-      "medicalUse": {
-        "en": "Menstrual & hormonal balance, cardiovascular, cholesterol, and immune support (per brochure).",
-        "fr": "Équilibre menstruel et hormonal, soutien cardiovasculaire et immunitaire (selon brochure).",
-        "rw": "Imihango iryana, imisemburo, umutima, umuvuduko, kolesteroli n’ubudahangarwa (uko bigaragara muri broshire)."
-      },
-      "retailPriceRwf": 0,
-      "wholesalePriceRwf": null,
-      "packaging": {
-        "en": "300ml",
-        "fr": "300ml",
-        "rw": "Icupa rya 300ml"
-      },
-      "packageSize": "300ml",
-      "ingredients": {
-        "en": "",
-        "fr": "",
-        "rw": ""
-      },
-      "usageInfo": {
-        "en": "One small spoon in a cup of warm water, porridge, or tea twice daily; or 3-3-3 = 9 spoons daily for liquid. Do not take during menstruation.",
-        "fr": "Une petite cuillère dans une tasse d’eau tiède, bouillie ou thé 2 fois/jour (ou 3-3-3 = 9 cuillères/jour en liquide). Ne pas prendre pendant les règles.",
-        "rw": "Akayiko gato mu kirahuri cy’amazi ashyushye, igikoma cyangwa icyayi kabiri ku munsi (cyangwa uw’amazi ibiyiko 3-3-3=9 ku munsi). Ntikoreshwa uri mu mihango."
-      },
-      "manufacturerInfo": "ISHANGI COMPANY LTD — Made in Rwanda",
-      "productOrigin": "Rwanda",
-      "registrationInfo": "Extracted from ISHANGI PRODUCTS PDF (Page 3)",
-      "warnings": {
-        "en": "Do not take during active menstruation. Consult your doctor if menstrual timing changes.",
-        "fr": "Ne pas utiliser pendant les menstruations. Consultez un médecin en cas de modification du cycle.",
-        "rw": "Ntukayinywe mu gihe uri mu mihango. Niba uyikoresheje igahindura igihe cy’imihango baza muganga wawe."
-      },
-      "storageInstructions": {
-        "en": "Store in a cool, dry place away from sunlight.",
-        "fr": "Conserver dans un endroit frais et sec, à l’abri du soleil.",
-        "rw": "Bika ahantu hafutse kandi humutse, kure y’izuba."
-      },
-      "images": [
-        "/assets/pdf-products/page-03.png"
-      ],
-      "status": "published",
-      "featured": true,
-      "available": true,
-      "lowStockThreshold": 12,
-      "isDemoEntry": false,
-      "createdAt": "2026-11-24T14:28:59.775+00:00",
-      "updatedAt": "2026-11-24T14:28:59.775+00:00",
-      "requiresPrescription": false
-    },
-    {
       "id": "prod-ishangi-detox-cps-siluo",
       "slug": "detox-and-cps-siluo",
       "sku": "ISH-HS-010",
       "name": {
-        "en": "DETOX & CPS+SILUO",
-        "fr": "DETOX & CPS+SILUO",
-        "rw": "DETOX & CPS+SILUO"
+        "en": "Detocs",
+        "fr": "Detocs",
+        "rw": "Detocs"
       },
       "categoryId": "cat-herbal-supplements",
       "shortSummary": {
@@ -1849,8 +2113,8 @@
         "fr": "Détoxification, confort gastrique, poids, foie, reins et prostate (selon brochure).",
         "rw": "Gusukura ubumara mu mubiri, igifu, umwijima, impyiko, porositate n’ibiro (uko bigaragara muri broshire)."
       },
-      "retailPriceRwf": 0,
-      "wholesalePriceRwf": null,
+      "retailPriceRwf": 7000,
+      "wholesalePriceRwf": 4600,
       "packaging": {
         "en": "3cps",
         "fr": "3cps",
@@ -2234,6 +2498,34 @@
       "productId": "prod-demo-medical-face-masks",
       "quantity": 160,
       "updatedAt": "2026-11-24T14:28:59.775+00:00"
+    },
+    {
+      "id": "inv-ish-26",
+      "branchId": "branch-ruhango-hq",
+      "productId": "prod-ishangi-green-cps",
+      "quantity": 80,
+      "updatedAt": "2026-12-19T17:52:33.532+00:00"
+    },
+    {
+      "id": "inv-ish-27",
+      "branchId": "branch-ruhango-hq",
+      "productId": "prod-ishangi-redical",
+      "quantity": 60,
+      "updatedAt": "2026-12-19T17:52:33.532+00:00"
+    },
+    {
+      "id": "inv-ish-28",
+      "branchId": "branch-ruhango-hq",
+      "productId": "prod-ishangi-totolpest",
+      "quantity": 100,
+      "updatedAt": "2026-12-19T17:52:33.532+00:00"
+    },
+    {
+      "id": "inv-ish-29",
+      "branchId": "branch-ruhango-hq",
+      "productId": "prod-ishangi-terimbere-mugabo",
+      "quantity": 100,
+      "updatedAt": "2026-12-19T17:52:33.532+00:00"
     },
     {
       "id": "inv-ish-24",
