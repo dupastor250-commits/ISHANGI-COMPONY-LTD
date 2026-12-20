@@ -1,20 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   Award,
-  BookOpen,
-  Calendar,
   CheckCircle2,
   ClipboardCheck,
   Clock,
   Download,
-  GraduationCap,
   Lock,
-  MapPin,
   Printer,
   Search,
   ShieldCheck,
-  Sparkles,
-  UserCheck,
 } from 'lucide-react';
 import type {
   CertificateRecord,
@@ -29,7 +23,6 @@ import { PageSummaryBanner } from './PageSummaryBanner.tsx';
 import { api } from '../lib/api.ts';
 import {
   formatMoney,
-  getStrictText,
   localizeError,
   localizePaymentMethod,
   localizeTrainingTrack,
@@ -49,24 +42,10 @@ interface TrainingAndCertificatesSectionProps {
 
 export function TrainingAndCertificatesSection({
   mode,
-  trainingPrograms,
-  trainingSchedules,
-  feeRwf,
   language,
-  initialTrack,
   onNavigateTab,
 }: TrainingAndCertificatesSectionProps) {
   const t = TRANSLATIONS[language];
-  const activePrograms = trainingPrograms.filter((p) => p.status === 'active');
-  const [selectedProgramKey, setSelectedProgramKey] = useState<TrainingTrackKey>(
-    initialTrack || activePrograms[0]?.key || 'soap_making'
-  );
-
-  useEffect(() => {
-    if (initialTrack) {
-      setSelectedProgramKey(initialTrack);
-    }
-  }, [initialTrack]);
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -94,8 +73,60 @@ export function TrainingAndCertificatesSection({
   const [certVerifyError, setCertVerifyError] = useState('');
   const [verifiedCert, setVerifiedCert] = useState<CertificateRecord | null>(null);
 
-  const selectedProgram =
-    activePrograms.find((p) => p.key === selectedProgramKey) || activePrograms[0];
+  const courses: Array<{ num: string; title: Record<Language, string>; desc: Record<Language, string> }> = [
+    {
+      num: '01',
+      title: {
+        rw: 'Gukora Isabune',
+        en: 'Soap Making',
+        fr: 'Fabrication de Savon',
+      },
+      desc: {
+        rw: 'Twigisha intambwe ku ntambwe uko bapima ibikoresho, uburyo bwo kuvanga amavuta n’ibikenerwa by’isuku, gukora isabune ifite ubwiza n’isuku, kuyifunga no kuyigeza ku isoko.',
+        en: 'Step-by-step training on measuring ingredients, blending oils safely, crafting quality hygiene soaps, packaging, and selling.',
+        fr: 'Formation pratique étape par étape sur le dosage des ingrédients, le mélange des huiles, la fabrication de savons de qualité, le conditionnement et la vente.',
+      },
+    },
+    {
+      num: '02',
+      title: {
+        rw: 'Amavuta yo Kwisiga',
+        en: 'Body Lotions & Skincare Oils',
+        fr: 'Crèmes & Huiles Corporelles',
+      },
+      desc: {
+        rw: 'Twigisha uburyo bwo gukora amavuta yo kwisiga arinda kandi akoroshya uruhu mu isuku n’ubuziranenge, guhitamo ibikoresho bikwiye no kuyafunga neza.',
+        en: 'Learn how to formulate nourishing body lotions and skincare oils with safe hygiene practices, balanced ingredients, and neat packaging.',
+        fr: 'Apprenez à fabriquer des crèmes et huiles corporelles nourrissantes dans le respect de l’hygiène, avec des ingrédients adaptés et un bel emballage.',
+      },
+    },
+    {
+      num: '03',
+      title: {
+        rw: 'Gukora Omo',
+        en: 'Detergent (Omo) Making',
+        fr: 'Fabrication de Lessive (Omo)',
+      },
+      desc: {
+        rw: 'Twigisha uburyo bwo kuvanga no gutunganya isabune y’ifu n’iy’amazi yo kumesa (Omo) ifite imbaraga zo gukesha imyenda, kuyipima neza no kuyifunga ku buryo bw’ubucuruzi.',
+        en: 'Practical instruction on formulating effective powder and liquid laundry detergent (Omo), safe mixing procedures, measuring, and commercial packaging.',
+        fr: 'Formation pratique sur la formulation de lessive en poudre et liquide (Omo), les règles de mélange en sécurité, le dosage et le conditionnement commercial.',
+      },
+    },
+    {
+      num: '04',
+      title: {
+        rw: 'Gukora Juice',
+        en: 'Natural Juice Making',
+        fr: 'Fabrication de Jus Naturels',
+      },
+      desc: {
+        rw: 'Twigisha gutunganya imitobe y’imbuto z’umwimerere (juice) mu isuku n’ubuziranenge, kubungabunga uburyohe n’intungamubiri, kuyibika neza no kuyicuruza.',
+        en: 'Hands-on training in preparing fresh natural fruit juices hygienically, preserving flavor and nutrients, proper storage, and bottling for sale.',
+        fr: 'Formation pratique à la préparation hygiénique de jus de fruits naturels, à la préservation du goût et des nutriments, à la conservation et à la mise en bouteille.',
+      },
+    },
+  ];
 
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -212,312 +243,171 @@ export function TrainingAndCertificatesSection({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10 text-[#002F56]">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-5 text-[#002F56]">
       {showTrainingBlock && (
-        <section className="space-y-10">
-          <PageSummaryBanner
-            eyebrow={t.navTraining}
-            title={t.trainingHeroTitle}
-            summary={PAGE_SUMMARIES[language].training.summary}
-            bullets={PAGE_SUMMARIES[language].training.bullets}
-            actions={
-              mode === 'combined' && onNavigateTab ? (
-                <button
-                  type="button"
-                  onClick={() => onNavigateTab('certificates')}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-slate-200 bg-white text-xs font-semibold text-[#002F56] hover:border-[#002F56] whitespace-nowrap"
-                >
-                  <Award className="w-4 h-4 text-[#002F56]" />
-                  <span>{t.navCertificates}</span>
-                </button>
-              ) : undefined
-            }
-          />
-
-          <div className="rounded-2xl bg-[#002F56] border border-[#002244] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-white">
-            <div className="flex items-start gap-3">
-              <ShieldCheck className="w-5 h-5 text-[#EDA100] shrink-0 mt-0.5" />
-              <div className="text-sm">
-                <div className="font-semibold text-white">
-                  {language === 'rw'
-                    ? `Kwiyandikisha mu Mahugurwa: ${formatMoney(feeRwf, 'RWF')}`
-                    : language === 'fr'
-                      ? `Frais d’Inscription Globale : ${formatMoney(feeRwf, 'RWF')}`
-                      : `Complete Program Enrollment Fee: ${formatMoney(feeRwf, 'RWF')}`}
-                </div>
-                <p className="text-xs text-slate-200 mt-0.5 leading-relaxed">{t.trainingFeeNotice}</p>
-              </div>
-            </div>
-            <div className="font-mono-num text-lg font-bold text-[#FCD34D] shrink-0">
-              {formatMoney(feeRwf, 'RWF')}
-            </div>
+        <section className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#002F56]">
+              {language === 'rw'
+                ? 'Amasomo Twigisha'
+                : language === 'fr'
+                  ? 'Nos Formations'
+                  : 'Courses We Teach'}
+            </h1>
+            {mode === 'combined' && onNavigateTab && (
+              <button
+                type="button"
+                onClick={() => onNavigateTab('certificates')}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-slate-200 bg-white text-xs font-semibold text-[#002F56] hover:border-[#002F56] whitespace-nowrap"
+              >
+                <Award className="w-4 h-4 text-[#002F56]" />
+                <span>{t.navCertificates}</span>
+              </button>
+            )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {activePrograms.map((prog, index) => {
-              const isSelected = selectedProgram?.id === prog.id;
-              return (
-                <button
-                  key={prog.id}
-                  type="button"
-                  onClick={() => setSelectedProgramKey(prog.key)}
-                  className={`text-left rounded-2xl border p-5 transition-all flex flex-col justify-between ${
-                    isSelected
-                      ? 'bg-[#002F56] border-[#002F56] text-white shadow-md'
-                      : 'bg-white border-slate-200 text-[#0F172A] hover:border-[#002F56]'
-                  }`}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-7 space-y-4">
+              {courses.map((course) => (
+                <article
+                  key={course.num}
+                  className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-2"
                 >
-                  <div className="space-y-2">
-                    <div className={`flex items-center justify-between text-xs font-semibold ${isSelected ? 'text-[#FCD34D]' : 'text-[#A16207]'}`}>
-                      <span className="font-mono-num">0{index + 1} · {prog.durationText}</span>
-                      {isSelected && <CheckCircle2 className="w-4 h-4 text-[#EDA100]" />}
-                    </div>
-                    <h3 className={`text-lg font-semibold ${isSelected ? 'text-white' : 'text-[#002F56]'}`}>
-                      {getStrictText(prog.title, language, true)}
-                    </h3>
-                    <p className={`text-sm leading-relaxed line-clamp-2 ${isSelected ? 'text-slate-200' : 'text-[#475569]'}`}>
-                      {getStrictText(prog.shortSummary, language)}
-                    </p>
+                  <div className="flex items-baseline gap-3">
+                    <span className="font-mono-num text-sm font-bold text-[#A16207]">
+                      {course.num}
+                    </span>
+                    <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#002F56]">
+                      {course.title[language]}
+                    </h2>
                   </div>
-                  <div className={`mt-4 pt-3 border-t text-xs font-semibold ${isSelected ? 'border-white/15 text-[#FCD34D]' : 'border-slate-200 text-[#002F56]'}`}>
-                    {language === 'rw' ? 'Soma Ibisobanuro Byose →' : language === 'fr' ? 'Voir le Programme →' : 'View Curriculum Details →'}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {selectedProgram && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4 shadow-xs">
-                {selectedProgram.images?.[0] && (
-                  <div className="rounded-xl overflow-hidden border border-slate-200 bg-[#F8FAFC] max-h-64 p-2">
-                    <img
-                      src={selectedProgram.images[0]}
-                      alt={getStrictText(selectedProgram.title, language, true)}
-                      className="w-full h-full object-contain"
-                      referrerPolicy="no-referrer"
-                    />
-                  </div>
-                )}
-
-                <div>
-                  <span className="eyebrow text-[#A16207]">{selectedProgram.durationText}</span>
-                  <h3 className="text-2xl font-semibold text-[#002F56] mt-1">
-                    {getStrictText(selectedProgram.title, language, true)}
-                  </h3>
-                  <p className="text-sm text-[#475569] mt-2 leading-relaxed">
-                    {getStrictText(selectedProgram.description, language)}
+                  <p className="text-sm sm:text-base text-[#0F172A] leading-relaxed pl-8">
+                    {course.desc[language]}
                   </p>
-                </div>
+                </article>
+              ))}
+            </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                  <div className="p-4 rounded-xl bg-[#F1F5F9] border border-slate-200 space-y-1.5">
-                    <div className="font-semibold text-[#002F56] flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4 text-[#002F56]" />
-                      <span>{language === 'rw' ? 'Akamaro & Inyungu' : language === 'fr' ? 'Avantages Clés' : 'Benefits'}</span>
+            <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4 shadow-xs">
+              <h3 className="text-xl font-semibold text-[#002F56]">{t.registerTrainingBtn}</h3>
+
+              {createdReg ? (
+                <div className="rounded-2xl bg-[#F1F5F9] border border-slate-200 p-5 space-y-3">
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-5 h-5 text-[#002F56] shrink-0 mt-0.5" />
+                    <div>
+                      <div className="text-xs font-medium text-[#475569]">
+                        {language === 'rw' ? 'Nimero Yo Kwiyandikisha' : language === 'fr' ? 'Code d’Inscription' : 'Registration Code'}
+                      </div>
+                      <div className="text-2xl font-bold font-mono-num text-[#002F56]">
+                        {createdReg.registrationCode}
+                      </div>
+                      <div className="text-xs text-[#002F56] mt-1">
+                        {createdReg.fullName} · {localizePaymentMethod(createdReg.paymentMethod, language)}
+                      </div>
                     </div>
-                    <p className="text-xs text-[#475569] leading-relaxed">
-                      {getStrictText(selectedProgram.benefits, language)}
-                    </p>
                   </div>
-
-                  <div className="p-4 rounded-xl bg-[#F1F5F9] border border-slate-200 space-y-1.5">
-                    <div className="font-semibold text-[#002F56] flex items-center gap-1.5">
-                      <BookOpen className="w-4 h-4 text-[#A16207]" />
-                      <span>{language === 'rw' ? 'Uko Amahugurwa Akorwa' : language === 'fr' ? 'Méthodologie' : 'Training Process'}</span>
-                    </div>
-                    <p className="text-xs text-[#475569] leading-relaxed">
-                      {getStrictText(selectedProgram.trainingProcess, language)}
-                    </p>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCreatedReg(null)}
+                    className="text-xs font-semibold text-[#A16207] hover:text-[#00447B] hover:underline"
+                  >
+                    {language === 'rw' ? 'Andikisha Undi Munyeshuri' : 'Register Another Participant'}
+                  </button>
                 </div>
-
-                <div className="p-4 rounded-xl bg-[#F1F5F9] border border-[#002F56]/25 text-xs space-y-1">
-                  <div className="font-semibold text-[#A16207]">
-                    {language === 'rw' ? 'Ibisabwa Uwiyandikisha' : language === 'fr' ? 'Conditions d’Admission' : 'Requirements'}
-                  </div>
-                  <p className="text-[#002F56]">{getStrictText(selectedProgram.requirements, language)}</p>
-                  {getStrictText(selectedProgram.announcement, language, true) && (
-                    <p className="text-[#002F56] font-medium pt-1">
-                      {getStrictText(selectedProgram.announcement, language)}
-                    </p>
+              ) : (
+                <form onSubmit={handleRegisterSubmit} className="space-y-3">
+                  {regError && (
+                    <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
+                      {regError}
+                    </div>
                   )}
-                </div>
-
-                <div className="pt-2 space-y-3">
-                  <h4 className="text-sm font-semibold text-[#002F56]">
-                    {language === 'rw'
-                      ? 'Gahunda z’Amahugurwa Ziteganyijwe'
-                      : language === 'fr'
-                        ? 'Prochaines Sessions de Formation'
-                        : 'Upcoming Training Schedules & Notices'}
-                  </h4>
-                  <div className="space-y-2.5">
-                    {trainingSchedules
-                      .filter((s) => s.status !== 'cancelled')
-                      .map((sched) => (
-                        <div
-                          key={sched.id}
-                          className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                        >
-                          <div className="space-y-1">
-                            <div className="font-semibold text-[#002F56]">
-                              {getStrictText(sched.title, language, true)}
-                            </div>
-                            <div className="flex flex-wrap items-center gap-3 text-[#475569]">
-                              <span className="inline-flex items-center gap-1 font-mono-num">
-                                <Calendar className="w-3.5 h-3.5 text-[#A16207]" />
-                                {sched.startDate} → {sched.endDate}
-                              </span>
-                              <span className="inline-flex items-center gap-1">
-                                <MapPin className="w-3.5 h-3.5 text-[#A16207]" />
-                                {sched.location}
-                              </span>
-                              <span className="inline-flex items-center gap-1">
-                                <UserCheck className="w-3.5 h-3.5 text-[#A16207]" />
-                                {sched.trainerName}
-                              </span>
-                            </div>
-                          </div>
-                          <span className="font-semibold text-[#002F56] uppercase tracking-wide text-[11px]">
-                            {sched.status}
-                          </span>
-                        </div>
-                      ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4 shadow-xs">
-                <h3 className="text-xl font-semibold text-[#002F56]">{t.registerTrainingBtn}</h3>
-                <p className="text-xs text-[#475569] leading-relaxed">{t.trainingFeeNotice}</p>
-
-                {createdReg ? (
-                  <div className="rounded-2xl bg-[#F1F5F9] border border-slate-200 p-5 space-y-3">
-                    <div className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-5 h-5 text-[#002F56] shrink-0 mt-0.5" />
-                      <div>
-                        <div className="text-xs font-medium text-[#475569]">
-                          {language === 'rw' ? 'Nimero Yo Kwiyandikisha' : language === 'fr' ? 'Code d’Inscription' : 'Registration Code'}
-                        </div>
-                        <div className="text-2xl font-bold font-mono-num text-[#002F56]">
-                          {createdReg.registrationCode}
-                        </div>
-                        <div className="text-xs text-[#002F56] mt-1">
-                          {createdReg.fullName} · {formatMoney(createdReg.feeRwf, 'RWF')} ({localizePaymentMethod(createdReg.paymentMethod, language)})
-                        </div>
-                      </div>
-                    </div>
-                    <p className="text-xs text-[#475569]">
-                      {language === 'rw'
-                        ? 'Bika iyi nimero kugira ngo ukurikirane imyigire yawe mu masomo yose uko ari 3 muri porotayi y’impamyabumenyi.'
-                        : language === 'fr'
-                          ? 'Conservez ce code pour suivre votre progression sur les 3 modules dans le portail des certificats.'
-                          : 'Keep this code to track your attendance, payment verification, and 3-track progress in the Certificate Portal.'}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setCreatedReg(null)}
-                      className="text-xs font-semibold text-[#A16207] hover:text-[#00447B] hover:underline"
-                    >
-                      {language === 'rw' ? 'Andikisha Undi Munyeshuri' : 'Register Another Participant'}
-                    </button>
-                  </div>
-                ) : (
-                  <form onSubmit={handleRegisterSubmit} className="space-y-3">
-                    {regError && (
-                      <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
-                        {regError}
-                      </div>
-                    )}
+                  <input
+                    required
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder={`${t.fullName} *`}
+                    className={inputCls}
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input
+                      required
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder={`${t.phone} *`}
+                      className={inputCls}
+                    />
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder={t.emailOptional}
+                      className={inputCls}
+                    />
                     <input
                       required
                       type="text"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder={`${t.fullName} *`}
+                      value={district}
+                      onChange={(e) => setDistrict(e.target.value)}
+                      placeholder={`${t.district} *`}
                       className={inputCls}
                     />
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <input
-                        required
-                        type="tel"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder={`${t.phone} *`}
-                        className={inputCls}
-                      />
-                      <input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder={t.emailOptional}
-                        className={inputCls}
-                      />
-                      <input
-                        required
-                        type="text"
-                        value={district}
-                        onChange={(e) => setDistrict(e.target.value)}
-                        placeholder={`${t.district} *`}
-                        className={inputCls}
-                      />
-                      <input
-                        type="text"
-                        value={sector}
-                        onChange={(e) => setSector(e.target.value)}
-                        placeholder={t.sector}
-                        className={inputCls}
-                      />
-                    </div>
                     <input
                       type="text"
-                      value={nationalId}
-                      onChange={(e) => setNationalId(e.target.value)}
-                      placeholder={language === 'rw' ? 'Indangamuntu (Si ngombwa)' : 'National ID (Optional)'}
+                      value={sector}
+                      onChange={(e) => setSector(e.target.value)}
+                      placeholder={t.sector}
                       className={inputCls}
                     />
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <select
-                        value={paymentMethod}
-                        onChange={(e) => setPaymentMethod(e.target.value as any)}
-                        className={inputCls}
-                      >
-                        <option value="mtn_momo">{t.payMtnMomo}</option>
-                        <option value="airtel_money">{t.payAirtelMoney}</option>
-                        <option value="cash">{localizePaymentMethod('cash', language)}</option>
-                        <option value="bank_transfer">{t.payBankTransfer}</option>
-                      </select>
-                      <input
-                        type="text"
-                        value={paymentReference}
-                        onChange={(e) => setPaymentReference(e.target.value)}
-                        placeholder={
-                          language === 'rw'
-                            ? 'Nimero ya MoMo / Inyemezabwishyu'
-                            : 'Payment / MoMo Reference'
-                        }
-                        className={inputCls}
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={regSubmitting}
-                      className="w-full py-3 rounded-full bg-[#EDA100] text-[#001631] text-sm font-semibold hover:bg-[#FCD34D] disabled:opacity-50 transition-colors"
+                  </div>
+                  <input
+                    type="text"
+                    value={nationalId}
+                    onChange={(e) => setNationalId(e.target.value)}
+                    placeholder={language === 'rw' ? 'Indangamuntu (Si ngombwa)' : 'National ID (Optional)'}
+                    className={inputCls}
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <select
+                      value={paymentMethod}
+                      onChange={(e) => setPaymentMethod(e.target.value as any)}
+                      className={inputCls}
                     >
-                      {regSubmitting ? '...' : t.registerTrainingBtn}
-                    </button>
-                  </form>
-                )}
-              </div>
+                      <option value="mtn_momo">{t.payMtnMomo}</option>
+                      <option value="airtel_money">{t.payAirtelMoney}</option>
+                      <option value="cash">{localizePaymentMethod('cash', language)}</option>
+                      <option value="bank_transfer">{t.payBankTransfer}</option>
+                    </select>
+                    <input
+                      type="text"
+                      value={paymentReference}
+                      onChange={(e) => setPaymentReference(e.target.value)}
+                      placeholder={
+                        language === 'rw'
+                          ? 'Nimero ya MoMo / Inyemezabwishyu'
+                          : 'Payment / MoMo Reference'
+                      }
+                      className={inputCls}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={regSubmitting}
+                    className="w-full py-3 rounded-full bg-[#EDA100] text-[#001631] text-sm font-semibold hover:bg-[#FCD34D] disabled:opacity-50 transition-colors"
+                  >
+                    {regSubmitting ? '...' : t.registerTrainingBtn}
+                  </button>
+                </form>
+              )}
             </div>
-          )}
+          </div>
         </section>
       )}
 
       {showCertificateBlock && (
-        <section className="space-y-8">
+        <section className="space-y-4">
           <PageSummaryBanner
             eyebrow={t.navCertificates}
             title={t.certificatePortalTitle}

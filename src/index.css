@@ -58,6 +58,7 @@
     font-family: var(--font-sans);
     background-color: #e1f3e6;
     color: #0f172a;
+    overflow-x: clip;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
@@ -70,6 +71,7 @@
     margin: 0;
     background-color: #e1f3e6;
     color: #0f172a;
+    overflow-x: clip;
     font: 16px/1.6 var(--font-sans);
   }
 

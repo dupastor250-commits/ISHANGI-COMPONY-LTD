@@ -652,7 +652,7 @@ export default function GroupApp({
         {section === 'home' && (
           <>
             {/* HERO SECTION (#002F56 AUCA Institutional Navy) */}
-            <section className="relative overflow-hidden ishangi-hero-bg text-white py-12 lg:py-16 border-b border-white/25">
+            <section className="relative overflow-hidden ishangi-hero-bg text-white py-6 lg:py-8 border-b border-white/25">
               <svg
                 aria-hidden="true"
                 viewBox="0 0 1440 540"
@@ -822,7 +822,7 @@ export default function GroupApp({
 
             {/* Real Published Photo Mosaic */}
             {homeRealPhotos.length > 0 && (
-              <section className="bg-white border-b border-slate-200 py-10">
+              <section className="bg-white border-b border-slate-200 py-4 sm:py-5">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
                   <div className="flex items-center justify-between">
                     <h2 className="text-2xl font-semibold text-[#002F56]">{navLabels.gallery}</h2>
@@ -864,7 +864,7 @@ export default function GroupApp({
             )}
 
             {/* Explore Divisions Hairline Index Grid */}
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <div className="eyebrow text-[#a16207] mb-1">ISHANGI GROUP</div>
@@ -950,7 +950,7 @@ export default function GroupApp({
             </section>
 
             {/* Latest Shared & Group News */}
-            <section className="bg-[#f1f5f9] border-t border-slate-200 py-10">
+            <section className="bg-[#f1f5f9] border-t border-slate-200 py-4 sm:py-5">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
                 <div className="flex items-center justify-between gap-4">
                   <h2 className="text-2xl sm:text-3xl font-semibold text-[#002F56]">{navLabels.news}</h2>
@@ -1010,7 +1010,7 @@ export default function GroupApp({
 
         {/* ABOUT US */}
         {section === 'about' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-5">
             <PageSummaryBanner
               eyebrow={t.groupSubtitleTag}
               title={
@@ -1065,7 +1065,7 @@ export default function GroupApp({
 
         {/* RADIO & TV ONLINE */}
         {section === 'radio' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-5">
             <PageSummaryBanner
               eyebrow="ISHANGI MEDIA"
               title={navLabels.radio}
@@ -1226,7 +1226,7 @@ export default function GroupApp({
 
         {/* ENTERTAINMENT */}
         {section === 'entertainment' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4">
             <PageSummaryBanner
               eyebrow="ISHANGI GROUP"
               title={navLabels.entertainment}
@@ -1244,7 +1244,7 @@ export default function GroupApp({
 
         {/* SPORTS */}
         {section === 'sports' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4">
             <PageSummaryBanner
               eyebrow="ISHANGI GROUP"
               title={navLabels.sports}
@@ -1271,7 +1271,7 @@ export default function GroupApp({
 
         {/* FOOTBALL */}
         {section === 'football' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-5">
             <PageSummaryBanner
               eyebrow={navLabels.sports}
               title={navLabels.football}
@@ -1385,7 +1385,7 @@ export default function GroupApp({
 
         {/* TALENT SHOWS */}
         {section === 'talent' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4">
             <PageSummaryBanner
               eyebrow="ISHANGI GROUP"
               title={navLabels.talent}
@@ -1403,7 +1403,7 @@ export default function GroupApp({
 
         {/* FILMS & MOVIES */}
         {section === 'films' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4">
             <PageSummaryBanner
               eyebrow="ISHANGI GROUP"
               title={navLabels.films}
@@ -1421,7 +1421,7 @@ export default function GroupApp({
 
         {/* COMMUNITY OUTREACH */}
         {section === 'outreach' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4">
             <PageSummaryBanner
               eyebrow="ISHANGI GROUP"
               title={navLabels.outreach}
@@ -1439,7 +1439,7 @@ export default function GroupApp({
 
         {/* GALLERY */}
         {section === 'gallery' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4">
             <PageSummaryBanner
               eyebrow="ISHANGI GROUP"
               title={navLabels.gallery}
@@ -1526,7 +1526,7 @@ export default function GroupApp({
 
         {/* NEWS & UPDATES */}
         {section === 'news' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4">
             <PageSummaryBanner
               eyebrow="ISHANGI GROUP"
               title={navLabels.news}
@@ -1579,7 +1579,7 @@ export default function GroupApp({
 
         {/* CONTACT US */}
         {section === 'contact' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4">
             <PageSummaryBanner
               eyebrow="ISHANGI GROUP"
               title={navLabels.contact}
@@ -1721,8 +1721,8 @@ export default function GroupApp({
       </main>
 
       {/* #002F56 INSTITUTIONAL FOOTER */}
-      <footer className="bg-[#002F56] text-slate-100 border-t border-white/25 pt-10 pb-8 px-4 sm:px-6 text-sm">
-        <div className="max-w-7xl mx-auto space-y-8">
+      <footer className="bg-[#002F56] text-slate-100 border-t border-white/25 pt-5 pb-4 px-4 sm:px-6 text-sm">
+        <div className="max-w-7xl mx-auto space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pb-6 border-b border-white/25">
             <a
               href={`tel:${siteContent.phone.replace(/\s+/g, '')}`}

@@ -903,13 +903,13 @@ export default function App() {
   );
 
   const renderLocationsContent = () => (
-    <div className="space-y-8">
-      <PageSummaryBanner
-        eyebrow={t.navLocations}
-        title={t.locationsTitle}
-        summary={PAGE_SUMMARIES[language].locations.summary}
-        bullets={PAGE_SUMMARIES[language].locations.bullets}
-      />
+    <div className="space-y-4">
+      <div className="pt-1 pb-2">
+        <h1 className="font-display text-3xl sm:text-5xl font-semibold tracking-wide text-[#002F56]">
+          AMASHAMI
+        </h1>
+        <div className="mt-2 h-1 w-20 rounded-full ishangi-gold-line" aria-hidden="true" />
+      </div>
 
       {serverUnavailable && data.branches.length === 0 ? (
         <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
@@ -1046,71 +1046,35 @@ export default function App() {
   );
 
   const renderAboutContent = () => (
-    <div className="space-y-8">
-      <PageSummaryBanner
-        eyebrow={t.navAbout}
-        title={t.aboutTitle}
-        summary={PAGE_SUMMARIES[language].about.summary}
-        bullets={PAGE_SUMMARIES[language].about.bullets}
-      />
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+      <div className="lg:col-span-7 space-y-6">
+        <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-[#002F56] leading-[1.1]">
+          ISHANGI COMPANY LTD
+        </h1>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <div className="lg:col-span-6 space-y-4">
-          <div className="eyebrow inline-flex items-center gap-3 text-[#a16207]">
-            <span aria-hidden="true" className="h-px w-8 bg-[#eda100]" />
-            <span>{getStrictText(siteContent.slogan, language, true)}</span>
-          </div>
-          <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
-            {getStrictText(siteContent.aboutHistory, language)}
+        <div className="space-y-4 max-w-[68ch] text-base sm:text-[1.0625rem] leading-[1.85] text-[#1e3a2f] font-normal">
+          <p>
+            ISHANGI COMPANY LTD ni ikigo cy’ubuvuzi n’ubucuruzi bw’imiti cyashinzwe kigamije kugeza ku Banyarwanda n’abatuye mu karere ubuvuzi bufite ireme, imiti y’ibimera n’iyisanzwe yizewe, ndetse na serivisi z’ubuzima zikozwe mu buryo bwa kinyamwuga. Ikigo cyacu gifite icyicaro i Ruhango mu Ntara y’Amajyepfo y’u Rwanda, kikaba cyarubatswe ku musingi wo gushakisha ibisubizo by’ubuzima birambye bihuje ubumenyi bw’ubuvuzi bugezweho n’umutungo w’ibimera karemano biboneka mu Rwanda. Kuva cyashingwa, ISHANGI COMPANY LTD yiyemeje kuba ikigo cyizewe aho buri muturage abona inama z’abaganga n’inzobere, ubufasha bw’umwuga n’imiti yujuje ubuziranenge.
           </p>
-          <div className="p-4 rounded-2xl bg-white border border-slate-200 flex items-center gap-4 shadow-xs">
-            <BrandMark size={48} />
-            <div>
-              <div className="text-xs text-[#a16207] font-semibold uppercase tracking-wider">{t.aboutDirectorLabel}</div>
-              <div className="text-base font-semibold text-[#002F56]">{siteContent.directorName}</div>
-              <div className="text-xs text-[#475569] font-medium">
-                {getStrictText(siteContent.directorRole, language, true)}
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="lg:col-span-6">
-          <div className="rounded-2xl overflow-hidden border border-emerald-200/70 ishangi-about-card-bg p-6 sm:p-8 shadow-xs flex items-center justify-center">
-            <img
-              src="/assets/aistudio/ishangi-logo-transparent.png"
-              alt={`ISHANGI COMPANY L.T.D RWANDA — ${t.brandName}`}
-              referrerPolicy="no-referrer"
-              className="w-full max-w-[300px] aspect-square object-contain drop-shadow-lg"
-            />
-          </div>
+          <p>
+            Intego yacu nyamukuru ni ugutanga serivisi z’ubuvuzi zinoze, gukora no gukwirakwiza imiti y’ubuziranenge bwo ku rwego rwo hejuru, no gufasha abaturage gusobanukirwa neza uko bakoresha imiti mu buryo bwizewe kandi bwunguka ubuzima bwabo. Dushyira imbere ubushakashatsi buhoraho, gucunga neza ubuziranenge muri buri ntambwe, no gukorana bya hafi n’amafarumasi, amavuriro, ibigo by’ubuzima ndetse n’abaganga kugira ngo buri wese agerweho na serivisi zizewe, zihuse kandi zubahiriza amahame y’ubuzima.
+          </p>
+          <p>
+            Icyerekezo cyacu ni ukuba ikigo cy’icyitegererezo mu Rwanda no mu karere mu bijyanye n’imiti y’ibimera, ubuzima bwiza na serivisi z’ubuvuzi zihindura imibereho y’abantu. Twizera ko ubuzima bwiza ari ryo shingiro ry’iterambere ry’umuryango n’igihugu muri rusange, ari na yo mpamvu duhora duharanira guhanga udushya twiza, gukomeza ubushobozi bw’abakozi bacu no kwagura ibikorwa byacu bigera ku bantu benshi mu gihugu hose.
+          </p>
+          <p>
+            Mu mikorere yacu ya buri munsi, tuyoborwa n’indangagaciro z’ubunyangamugayo, ukuri, gukorera mu mucyo, kubaha buri muntu udugana, kubahiriza ubuziranenge no gukorana umuhate. Buri muti wose n’ibicuruzwa byose bituruka muri ISHANGI COMPANY LTD bitunganywa kandi bigasuzumwa byitondewe kugira ngo bishimangire umutekano n’ubuzima bwiza bw’ababikoresha. Twiyemeje kuguma hafi y’abaturage dukomeza kubaka icyizere, gutanga ubuvuzi bwita ku muntu, no gutanga umusanzu ugaragara mu kuzamura imibereho myiza y’abantu bose.
+          </p>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-slate-200 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden shadow-xs">
-        <div className="p-5 space-y-1.5 bg-white">
-          <h3 className="font-semibold text-[#002F56] text-base">{t.missionLabel}</h3>
-          <p className="text-xs sm:text-sm text-[#475569] leading-relaxed line-clamp-3">
-            {getStrictText(siteContent.aboutMission, language)}
-          </p>
-        </div>
-        <div className="p-5 space-y-1.5 bg-[#f1f5f9]">
-          <h3 className="font-semibold text-[#002F56] text-base">{t.visionLabel}</h3>
-          <p className="text-xs sm:text-sm text-[#475569] leading-relaxed line-clamp-3">
-            {getStrictText(siteContent.aboutVision, language)}
-          </p>
-        </div>
-        <div className="p-5 space-y-1.5 bg-white">
-          <h3 className="font-semibold text-[#002F56] text-base">{t.valuesLabel}</h3>
-          <p className="text-xs sm:text-sm text-[#475569] leading-relaxed line-clamp-3">
-            {getStrictText(siteContent.aboutValues, language)}
-          </p>
-        </div>
-        <div className="p-5 space-y-1.5 bg-[#f1f5f9]">
-          <h3 className="font-semibold text-[#002F56] text-base">{t.qualityLabel}</h3>
-          <p className="text-xs sm:text-sm text-[#475569] leading-relaxed line-clamp-3">
-            {getStrictText(siteContent.qualityCommitment, language)}
-          </p>
-        </div>
+      <div className="lg:col-span-5 flex items-center justify-center lg:justify-end">
+        <img
+          src="/assets/aistudio/ishangi-logo-transparent.png"
+          alt="ISHANGI COMPANY LTD"
+          referrerPolicy="no-referrer"
+          className="w-60 sm:w-72 lg:w-full lg:max-w-[380px] h-auto object-contain"
+        />
       </div>
     </div>
   );
@@ -1298,23 +1262,6 @@ export default function App() {
                       >
                         {t.navTraining}
                       </button>
-                      {(['soap_making', 'mushroom_cultivation', 'juice_making'] as TrainingTrackKey[]).map(
-                        (track) => (
-                          <button
-                            key={track}
-                            type="button"
-                            onClick={() => {
-                              setSelectedTrainingTrack(track);
-                              setTrainingDropdownOpen(false);
-                              navigateSection('training');
-                            }}
-                            className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#f1f5f9] text-[#475569] hover:text-[#002F56]"
-                          >
-                            {localizeTrainingTrack(track, language)}
-                          </button>
-                        )
-                      )}
-                      <div className="border-t border-slate-200 my-1" />
                       <button
                         type="button"
                         onClick={() => {
@@ -1501,7 +1448,7 @@ export default function App() {
       <main className="flex-1 bg-[#f8fafc] -mt-16 pt-16">
         {view === 'services' && (
           <div className="bg-[#f8fafc]">
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4">
               <PageSummaryBanner
                 eyebrow={t.navServices}
                 title={t.servicesTitle}
@@ -1537,7 +1484,7 @@ export default function App() {
 
         {view === 'virtual-care' && (
           <div className="bg-[#f8fafc]">
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-5">
               {renderVirtualCareModule(true)}
               <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-8 shadow-xs">
                 {serverUnavailable && doctors.length === 0 ? (
@@ -1552,7 +1499,7 @@ export default function App() {
 
         {view === 'catalog' && (
           serverUnavailable && products.length === 0 ? (
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4">
               <PageSummaryBanner
                 eyebrow={t.navPharmacy}
                 title={t.navProducts}
@@ -1606,7 +1553,7 @@ export default function App() {
               }}
             />
           ) : (
-            <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
+            <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-4">
               <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
             </section>
           )
@@ -1615,7 +1562,7 @@ export default function App() {
         {view === 'promotions' && (
           <div className="bg-[#f8fafc]">
             {serverUnavailable && data.promotions.length === 0 ? (
-              <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+              <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4">
                 <PageSummaryBanner
                   eyebrow={t.navPromotions}
                   title={t.promotionsTitle}
@@ -1675,24 +1622,7 @@ export default function App() {
         )}
 
         {view === 'doctors' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-            <PageSummaryBanner
-              dark
-              eyebrow={t.navFindDoctor}
-              title={t.bookPageTitle}
-              summary={PAGE_SUMMARIES[language].doctors.summary}
-              bullets={PAGE_SUMMARIES[language].doctors.bullets}
-              actions={
-                <button
-                  type="button"
-                  onClick={() => navigateSection('virtual-care')}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#eda100] text-[#001631] text-xs font-semibold hover:bg-[#fcd34d]"
-                >
-                  <Video className="w-4 h-4" />
-                  <span>{t.navVirtualCare}</span>
-                </button>
-              }
-            />
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4">
             {serverUnavailable && doctors.length === 0 ? (
               <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
             ) : (
@@ -1702,7 +1632,7 @@ export default function App() {
         )}
 
         {view === 'wholesale' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4">
             {serverUnavailable && products.length === 0 && (
               <ServerUnavailableNotice compact language={language} onRetry={loadBootstrap} retrying={loading} />
             )}
@@ -1722,13 +1652,13 @@ export default function App() {
         )}
 
         {view === 'locations' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
             {renderLocationsContent()}
           </section>
         )}
 
         {view === 'news' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-5">
             {serverUnavailable && news.length === 0 && videos.length === 0 ? (
               <div className="space-y-6">
                 <PageSummaryBanner
@@ -1791,13 +1721,13 @@ export default function App() {
         )}
 
         {view === 'about' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
             {renderAboutContent()}
           </section>
         )}
 
         {view === 'contact' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4">
             <PageSummaryBanner
               eyebrow={t.navContact}
               title={t.contactTitle}
@@ -1814,7 +1744,7 @@ export default function App() {
         )}
 
         {view === 'not-found' && (
-          <section className="max-w-3xl mx-auto px-4 sm:px-6 py-20 text-center space-y-5">
+          <section className="max-w-3xl mx-auto px-4 sm:px-6 py-10 text-center space-y-4">
             <p className="font-mono-num text-sm font-semibold text-[#a16207]">404</p>
             <h1 className="text-3xl sm:text-4xl font-semibold text-[#002F56]">
               {language === 'rw'
@@ -1850,7 +1780,7 @@ export default function App() {
         )}
 
         {view === 'track' && (
-          <section className="max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+          <section className="max-w-3xl mx-auto px-4 sm:px-6 py-4 sm:py-6 space-y-4">
             <PageSummaryBanner
               eyebrow={t.navTrack}
               title={t.trackOrderTitle}
@@ -1937,7 +1867,7 @@ export default function App() {
         {view === 'home' && (
           <>
             {/* SECTION 1: TOPOGRAPHIC AUCA NAVY HERO (#002F56 swatch) */}
-            <section className="relative isolate flex flex-col overflow-hidden ishangi-hero-bg text-white pt-10 pb-14 lg:pb-16 border-b border-white/25">
+            <section className="relative isolate flex flex-col overflow-hidden ishangi-hero-bg text-white pt-6 pb-8 lg:pb-10 border-b border-white/25">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 -z-10"
@@ -2028,25 +1958,7 @@ export default function App() {
                           />
                         </div>
 
-                        <div className="border-t border-slate-200 divide-y divide-slate-200 text-sm">
-                          <button
-                            type="button"
-                            onClick={() => navigateSection('training')}
-                            className="w-full px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#f1f5f9] transition-colors cursor-pointer"
-                          >
-                            <div>
-                              <div className="text-[11px] uppercase tracking-wider text-[#a16207] font-semibold">
-                                {t.navTraining}
-                              </div>
-                              <div className="font-medium text-[#002F56]">
-                                {formatMoney(siteContent.trainingRegistrationFeeRwf || 30000, currency)} · {t.registerTrainingBtn}
-                              </div>
-                            </div>
-                            <span className="grid size-8 place-items-center rounded-full border border-[#002F56]/25 text-[#002F56] shrink-0">
-                              <ArrowUpRight className="w-4 h-4" />
-                            </span>
-                          </button>
-
+                        <div className="border-t border-slate-200 text-sm">
                           <div className="px-5 py-3 flex flex-wrap items-center justify-between gap-3 bg-[#f1f5f9]">
                             <div className="min-w-0">
                               <div className="text-sm font-semibold text-[#002F56] truncate">
@@ -2080,8 +1992,8 @@ export default function App() {
             </section>
 
             {/* SECTION 2: MEDICINE CAROUSEL & CORE SERVICES */}
-            <section id="services" className="bg-[#f8fafc] py-10 sm:py-14 border-b border-slate-200">
-              <RevealSection className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
+            <section id="services" className="bg-[#f8fafc] py-3 sm:py-4 border-b border-slate-200">
+              <RevealSection className="max-w-7xl mx-auto px-4 sm:px-6 space-y-4">
                 <MedicineImageCarousel
                   products={products}
                   language={language}
@@ -2102,8 +2014,8 @@ export default function App() {
             />
 
             {/* SECTION 3: #002F56 NAVY SPOTLIGHT BAND — TRAINING & PROMOTIONS */}
-            <section id="spotlight" className="bg-[#002F56] text-white py-10 sm:py-14 border-b border-white/15">
-              <RevealSection className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
+            <section id="spotlight" className="bg-[#002F56] text-white py-5 sm:py-6 border-b border-white/15">
+              <RevealSection className="max-w-7xl mx-auto px-4 sm:px-6 space-y-4">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                   <div className="space-y-2 max-w-2xl">
                     <div className="eyebrow inline-flex items-center gap-3 text-[#fcd34d]">
@@ -2271,11 +2183,11 @@ export default function App() {
             {/* SECTION 5: PARTNERS & MEDICAL SPECIALISTS */}
             <section
               id="doctors"
-              className="bg-white py-12 sm:py-16 border-b border-slate-200"
+              className="bg-white py-5 sm:py-6 border-b border-slate-200"
             >
               <RevealSection className="max-w-7xl mx-auto px-4 sm:px-6">
                 {serverUnavailable && doctors.length === 0 ? (
-                  <div className="space-y-8">
+                  <div className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-4">
                       <div className="space-y-1">
                         <h2 className="text-2xl sm:text-3xl font-semibold text-[#002F56]">
@@ -2324,7 +2236,7 @@ export default function App() {
 
             {/* SECTION 7: TESTIMONIALS */}
             {writtenTestimonials.length > 0 && (
-              <section id="contact" className="bg-[#f1f5f9] py-10 sm:py-14">
+              <section id="contact" className="bg-[#f1f5f9] py-4 sm:py-6">
                 <RevealSection className="max-w-7xl mx-auto px-4 sm:px-6 space-y-4">
                   <div>
                     <div className="eyebrow inline-flex items-center gap-3 text-[#a16207]">
@@ -2424,7 +2336,7 @@ export default function App() {
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <div className="lg:col-span-4 space-y-3">
               <div className="flex items-center gap-3">

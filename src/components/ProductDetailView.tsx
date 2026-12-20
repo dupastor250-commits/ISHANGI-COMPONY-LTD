@@ -304,7 +304,7 @@ export function ProductDetailView({
 
   return (
     <div className="bg-[#F8FAFC] text-[#002F56]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
         <button
           type="button"
           onClick={onBack}
@@ -978,7 +978,7 @@ export function ProductDetailView({
         </div>
 
         {related.length > 0 && (
-          <section className="mt-14 pt-10 border-t border-slate-200">
+          <section className="mt-6 pt-5 border-t border-slate-200">
             <h2 className="text-2xl font-semibold text-[#002F56] mb-6">{t.relatedProducts}</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {related.map((rel) => (

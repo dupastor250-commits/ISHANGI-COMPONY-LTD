@@ -2559,7 +2559,7 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Store below 25\xB0C in a dry place out of reach of children.",
           fr: "Conserver en dessous de 25\xB0C au sec, hors de port\xE9e des enfants."
         },
-        images: [],
+        images: ["/assets/generated/paracetamol-500mg.jpg"],
         status: "published",
         featured: true,
         available: true,
@@ -2628,7 +2628,7 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Store in a dry place below 25\xB0C away from children.",
           fr: "Conserver au sec en dessous de 25\xB0C, hors de port\xE9e des enfants."
         },
-        images: [],
+        images: ["/assets/generated/ibuprofen-200mg.svg"],
         status: "published",
         featured: true,
         available: true,
@@ -2697,7 +2697,7 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Keep tightly capped in a cool, dry location.",
           fr: "Bien refermer et conserver au frais et au sec."
         },
-        images: [],
+        images: ["/assets/generated/vitamin-c-1000mg.jpg"],
         status: "published",
         featured: true,
         available: true,
@@ -2766,7 +2766,7 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Store sachets unopened in a cool, dry place.",
           fr: "Conserver les sachets non ouverts au frais et au sec."
         },
-        images: [],
+        images: ["/assets/generated/ors-sachets.svg"],
         status: "published",
         featured: true,
         available: true,
@@ -2835,7 +2835,7 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Keep tightly sealed in a cool area away from heat and sparks.",
           fr: "Conserver bien ferm\xE9 au frais, loin des sources de chaleur."
         },
-        images: [],
+        images: ["/assets/generated/antiseptic-solution.svg"],
         status: "published",
         featured: true,
         available: true,
@@ -2904,7 +2904,7 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Keep inside protective case away from moisture and drops.",
           fr: "Ranger dans son \xE9tui protecteur \xE0 l\u2019abri de l\u2019humidit\xE9."
         },
-        images: [],
+        images: ["/assets/generated/digital-thermometer.svg"],
         status: "published",
         featured: true,
         available: true,
@@ -2973,7 +2973,7 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Store in a cool ventilated place away from flames.",
           fr: "Conserver dans un endroit frais et ventil\xE9."
         },
-        images: [],
+        images: ["/assets/generated/hand-sanitizer.svg"],
         status: "published",
         featured: false,
         available: true,
@@ -3042,7 +3042,7 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Keep dispenser box clean and dry.",
           fr: "Conserver dans sa bo\xEEte ferm\xE9e au sec."
         },
-        images: [],
+        images: ["/assets/generated/medical-face-masks.svg"],
         status: "published",
         featured: true,
         available: true,
@@ -3111,7 +3111,7 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Store tightly closed below 25\xB0C.",
           fr: "Conserver ferm\xE9 en dessous de 25\xB0C."
         },
-        images: [],
+        images: ["/assets/generated/skin-care-cream.svg"],
         status: "published",
         featured: false,
         available: true,
@@ -3180,7 +3180,7 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Store below 25\xB0C in a dry place out of reach of children.",
           fr: "Conserver en dessous de 25\xB0C au sec, hors de port\xE9e des enfants."
         },
-        images: [],
+        images: ["/assets/generated/amoxicillin-500mg-rx.svg"],
         status: "published",
         featured: false,
         available: true,
@@ -3245,7 +3245,7 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Store in a cool, dry place away from sunlight.",
           fr: "Conserver dans un endroit frais et sec."
         },
-        images: [],
+        images: ["/assets/generated/green-cps.jpg"],
         status: "published",
         featured: true,
         available: true,
@@ -3309,7 +3309,7 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Store in a cool, dry place away from sunlight.",
           fr: "Conserver dans un endroit frais et sec."
         },
-        images: [],
+        images: ["/assets/generated/redical.jpg"],
         status: "published",
         featured: true,
         available: true,
@@ -3373,7 +3373,7 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Store in a cool, dry place.",
           fr: "Conserver dans un endroit frais et sec."
         },
-        images: [],
+        images: ["/assets/generated/totolpest.jpg"],
         status: "published",
         featured: true,
         available: true,
@@ -3437,7 +3437,7 @@ function buildIshangiCatalogSeed(now, branchId) {
           en: "Store in a cool, dry place away from sunlight.",
           fr: "Conserver dans un endroit frais et sec."
         },
-        images: [],
+        images: ["/assets/generated/terimbere-mugabo.jpg"],
         status: "published",
         featured: true,
         available: true,
@@ -3474,7 +3474,7 @@ function isAuthorizedImagePath(value) {
   const trimmed = value.trim();
   if (!trimmed) return false;
   if (trimmed.startsWith("/uploads/videos/")) return false;
-  return trimmed.startsWith("/uploads/") || trimmed.startsWith("/assets/pdf-products/") || trimmed.startsWith("/assets/aistudio/");
+  return trimmed.startsWith("/uploads/") || trimmed.startsWith("/assets/pdf-products/") || trimmed.startsWith("/assets/aistudio/") || trimmed.startsWith("/assets/generated/");
 }
 var OFFICIAL_COMPANY_LOGO = "/assets/aistudio/WhatsApp_Image_2026-11-22_at_02.05.11_3f97b15d.jpeg";
 var UPLOADED_CEO_HERO_IMAGE = OFFICIAL_COMPANY_LOGO;
@@ -4293,7 +4293,7 @@ function hydrateStoreData(raw, localFallback) {
       registrationInfo: shouldUpgradePdf && seedMatch ? seedMatch.registrationInfo : p.registrationInfo,
       warnings: shouldUpgradePdf && seedMatch ? seedMatch.warnings : p.warnings,
       storageInstructions: shouldUpgradePdf && seedMatch ? seedMatch.storageInstructions : p.storageInstructions,
-      images: shouldUpgradePdf && seedMatch ? seedMatch.images : currentImages,
+      images: shouldUpgradePdf && seedMatch ? seedMatch.images : currentImages.length === 0 && seedMatch && seedMatch.images.length > 0 ? seedMatch.images : currentImages,
       retailPriceRwf: shouldApplyOfficialPrice && officialEntry ? officialEntry.retailPriceRwf : shouldResetLegacyPrice ? 0 : p.retailPriceRwf,
       wholesalePriceRwf: shouldApplyOfficialPrice && officialEntry ? officialEntry.wholesalePriceRwf : shouldResetLegacyPrice ? null : p.wholesalePriceRwf,
       featured: shouldUpgradePdf ? true : p.featured,

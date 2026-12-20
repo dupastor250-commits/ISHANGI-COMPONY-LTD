@@ -160,7 +160,7 @@ export function MedicineShopSection({
   return (
     <section
       id="medicine-shop"
-      className="relative overflow-hidden ishangi-shop-bg py-12 sm:py-16 border-b border-[#b2d9bf]"
+      className="relative overflow-hidden ishangi-shop-bg py-4 sm:py-6 border-b border-[#b2d9bf]"
     >
       {/* Subtle botanical ambient light washes — no busy clutter */}
       <div
@@ -172,9 +172,9 @@ export function MedicineShopSection({
         className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-[#002F56]/[0.06] blur-3xl"
       />
 
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 space-y-4">
         {/* Section Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-[#b8dfc5]">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-3 border-b border-[#b8dfc5]">
           <div className="space-y-2 max-w-2xl">
             <div className="eyebrow inline-flex items-center gap-3 text-[#0b663d]">
               <span aria-hidden="true" className="h-px w-8 bg-[#eda100]" />

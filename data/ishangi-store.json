@@ -268,7 +268,9 @@
         "fr": "Conserver dans un endroit frais et sec.",
         "rw": "Bika ahantu hafutse kandi humutse."
       },
-      "images": [],
+      "images": [
+        "/assets/generated/terimbere-mugabo.jpg"
+      ],
       "status": "published",
       "featured": true,
       "available": true,
@@ -334,7 +336,9 @@
         "fr": "Conserver dans un endroit frais et sec.",
         "rw": "Bika ahantu hafutse kandi humutse."
       },
-      "images": [],
+      "images": [
+        "/assets/generated/green-cps.jpg"
+      ],
       "status": "published",
       "featured": true,
       "available": true,
@@ -400,7 +404,9 @@
         "fr": "Conserver dans un endroit frais et sec.",
         "rw": "Bika ahantu hafutse kandi humutse."
       },
-      "images": [],
+      "images": [
+        "/assets/generated/redical.jpg"
+      ],
       "status": "published",
       "featured": true,
       "available": true,
@@ -466,7 +472,9 @@
         "fr": "Conserver dans un endroit frais et sec.",
         "rw": "Bika ahantu hafutse kandi humutse."
       },
-      "images": [],
+      "images": [
+        "/assets/generated/totolpest.jpg"
+      ],
       "status": "published",
       "featured": true,
       "available": true,
@@ -600,7 +608,9 @@
         "fr": "Conserver les sachets non ouverts au frais et au sec.",
         "rw": "Bika ahantu humutse hadashyuha."
       },
-      "images": [],
+      "images": [
+        "/assets/generated/ors-sachets.svg"
+      ],
       "status": "published",
       "featured": true,
       "available": true,
@@ -870,7 +880,9 @@
         "fr": "Conserver bien fermé au frais, loin des sources de chaleur.",
         "rw": "Funga neza ubike kure y’umuriro, izuba n’abana."
       },
-      "images": [],
+      "images": [
+        "/assets/generated/antiseptic-solution.svg"
+      ],
       "status": "published",
       "featured": true,
       "available": true,
@@ -1072,7 +1084,9 @@
         "fr": "Conserver en dessous de 25°C au sec, hors de portée des enfants.",
         "rw": "Bika munsi ya 25°C ahantu humutse kandi kure y’abana."
       },
-      "images": [],
+      "images": [
+        "/assets/generated/paracetamol-500mg.jpg"
+      ],
       "status": "published",
       "featured": true,
       "available": true,
@@ -1138,7 +1152,9 @@
         "fr": "Conserver au sec en dessous de 25°C, hors de portée des enfants.",
         "rw": "Bika ahantu humutse munsi ya 25°C kure y’abana."
       },
-      "images": [],
+      "images": [
+        "/assets/generated/ibuprofen-200mg.svg"
+      ],
       "status": "published",
       "featured": true,
       "available": true,
@@ -1272,7 +1288,9 @@
         "fr": "Bien refermer et conserver au frais et au sec.",
         "rw": "Funga neza umufuniko ubike ahantu humutse."
       },
-      "images": [],
+      "images": [
+        "/assets/generated/vitamin-c-1000mg.jpg"
+      ],
       "status": "published",
       "featured": true,
       "available": true,
@@ -1542,7 +1560,9 @@
         "fr": "Conserver en dessous de 25°C au sec, hors de portée des enfants.",
         "rw": "Bika munsi ya 25°C ahantu humutse kure y’abana."
       },
-      "images": [],
+      "images": [
+        "/assets/generated/amoxicillin-500mg-rx.svg"
+      ],
       "status": "published",
       "featured": false,
       "available": true,
@@ -1676,7 +1696,9 @@
         "fr": "Ranger dans son étui protecteur à l’abri de l’humidité.",
         "rw": "Bika mu gasanduku kayo ahantu humutse hadakubitwa n’izuba."
       },
-      "images": [],
+      "images": [
+        "/assets/generated/digital-thermometer.svg"
+      ],
       "status": "published",
       "featured": true,
       "available": true,
@@ -1742,7 +1764,9 @@
         "fr": "Conserver dans sa boîte fermée au sec.",
         "rw": "Bika mu gakarito gafunze ahantu humutse."
       },
-      "images": [],
+      "images": [
+        "/assets/generated/medical-face-masks.svg"
+      ],
       "status": "published",
       "featured": true,
       "available": true,
@@ -1876,7 +1900,9 @@
         "fr": "Conserver fermé en dessous de 25°C.",
         "rw": "Bika munsi ya 25°C kure y’izuba."
       },
-      "images": [],
+      "images": [
+        "/assets/generated/skin-care-cream.svg"
+      ],
       "status": "published",
       "featured": false,
       "available": true,
@@ -2078,7 +2104,9 @@
         "fr": "Conserver dans un endroit frais et ventilé.",
         "rw": "Bika ahantu hafutse kure y’umuriro n’abana bato."
       },
-      "images": [],
+      "images": [
+        "/assets/generated/hand-sanitizer.svg"
+      ],
       "status": "published",
       "featured": false,
       "available": true,

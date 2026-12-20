@@ -33,7 +33,7 @@ export function PromotionsSection({
   if (displayList.length === 0) {
     if (compact) return null;
     return (
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4">
         <PageSummaryBanner
           eyebrow={t.navPromotions}
           title={t.promotionsTitle}
@@ -54,7 +54,7 @@ export function PromotionsSection({
   }
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4">
       {compact ? (
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>

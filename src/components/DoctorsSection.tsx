@@ -8,7 +8,6 @@ import {
   Phone,
   Search,
   Stethoscope,
-  UserCheck,
   X,
 } from 'lucide-react';
 import type { Appointment, Currency, Doctor, Language } from '../types.ts';
@@ -16,7 +15,6 @@ import { api } from '../lib/api.ts';
 import {
   formatMoney,
   getStrictText,
-  localizeAppointmentStatus,
   localizeError,
   localizeOpeningHours,
   localizeServiceName,
@@ -140,11 +138,6 @@ export function DoctorsSection({
   const [bookingError, setBookingError] = useState('');
   const [confirmedAppointment, setConfirmedAppointment] = useState<Appointment | null>(null);
 
-  const [trackRef, setTrackRef] = useState('');
-  const [trackResult, setTrackResult] = useState<any | null>(null);
-  const [trackError, setTrackError] = useState('');
-  const [trackBusy, setTrackBusy] = useState(false);
-
   const specialtyOptions = useMemo(() => {
     const set = new Set<string>();
     doctors.forEach((d) => {
@@ -205,27 +198,11 @@ export function DoctorsSection({
     }
   };
 
-  const handleTrackAppointment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!trackRef.trim()) return;
-    setTrackError('');
-    setTrackResult(null);
-    setTrackBusy(true);
-    try {
-      const res = await api.trackAppointment(trackRef.trim());
-      setTrackResult(res);
-    } catch (err: any) {
-      setTrackError(localizeError(err?.message || 'not found', language));
-    } finally {
-      setTrackBusy(false);
-    }
-  };
-
   const inputCls =
     'w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]';
 
   return (
-    <div className="space-y-8 sm:space-y-10">
+    <div className="space-y-4 sm:space-y-5">
       {embedded ? (
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 animate-fade-up">
           <div className="space-y-1.5">
@@ -384,65 +361,6 @@ export function DoctorsSection({
               </article>
             );
           })}
-        </div>
-      )}
-
-      {!embedded && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-md">
-          <div className="flex items-center gap-2">
-            <UserCheck className="w-5 h-5 text-[#002F56]" />
-            <h3 className="text-lg font-semibold text-[#002F56]">{t.trackAppointmentTitle}</h3>
-          </div>
-          <form onSubmit={handleTrackAppointment} className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#475569] absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={trackRef}
-                onChange={(e) => setTrackRef(e.target.value)}
-                placeholder={t.trackAppointmentPlaceholder}
-                className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-sm text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={trackBusy}
-              className="px-6 py-2.5 rounded-full bg-[#EDA100] text-[#001631] text-sm font-semibold hover:bg-[#FCD34D] disabled:opacity-50 transition-colors"
-            >
-              {trackBusy ? '...' : t.trackBtn}
-            </button>
-          </form>
-
-          {trackError && (
-            <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5">
-              {trackError}
-            </p>
-          )}
-
-          {trackResult && (
-            <div className="p-4 rounded-xl bg-[#F1F5F9] border border-slate-200 grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
-              <div>
-                <div className="text-xs text-[#475569]">{copy.refLabel}</div>
-                <div className="font-mono-num font-bold text-[#002F56]">{trackResult.referenceNumber}</div>
-              </div>
-              <div>
-                <div className="text-xs text-[#475569]">{copy.doctorLabel}</div>
-                <div className="font-semibold text-[#002F56]">{trackResult.doctorName}</div>
-              </div>
-              <div>
-                <div className="text-xs text-[#475569]">{copy.dateTimeLabel}</div>
-                <div className="font-mono-num text-[#002F56]">
-                  {trackResult.preferredDate} · {trackResult.preferredTime}
-                </div>
-              </div>
-              <div>
-                <div className="text-xs text-[#475569]">{copy.statusLabel}</div>
-                <div className="font-semibold text-[#002F56]">
-                  {localizeAppointmentStatus(trackResult.status, language)}
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       )}
 

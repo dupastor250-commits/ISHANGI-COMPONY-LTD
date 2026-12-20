@@ -172,7 +172,7 @@ export function NewsVideosSection({
   const activePlayer = playingVideo ? resolveVideoEmbed(playingVideo.videoUrl, playingVideo.sourceType) : null;
 
   return (
-    <div className="space-y-8 text-[#002F56]">
+    <div className="space-y-4 text-[#002F56]">
       {embedded ? (
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>

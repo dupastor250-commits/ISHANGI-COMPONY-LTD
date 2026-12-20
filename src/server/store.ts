@@ -31,7 +31,8 @@ export function isAuthorizedImagePath(value: unknown): value is string {
   return (
     trimmed.startsWith('/uploads/') ||
     trimmed.startsWith('/assets/pdf-products/') ||
-    trimmed.startsWith('/assets/aistudio/')
+    trimmed.startsWith('/assets/aistudio/') ||
+    trimmed.startsWith('/assets/generated/')
   );
 }
 
@@ -895,7 +896,12 @@ function hydrateStoreData(raw: Partial<StoreData>, localFallback?: StoreData): S
       registrationInfo: shouldUpgradePdf && seedMatch ? seedMatch.registrationInfo : p.registrationInfo,
       warnings: shouldUpgradePdf && seedMatch ? seedMatch.warnings : p.warnings,
       storageInstructions: shouldUpgradePdf && seedMatch ? seedMatch.storageInstructions : p.storageInstructions,
-      images: shouldUpgradePdf && seedMatch ? seedMatch.images : currentImages,
+      images:
+        shouldUpgradePdf && seedMatch
+          ? seedMatch.images
+          : currentImages.length === 0 && seedMatch && seedMatch.images.length > 0
+            ? seedMatch.images
+            : currentImages,
       retailPriceRwf:
         shouldApplyOfficialPrice && officialEntry
           ? officialEntry.retailPriceRwf

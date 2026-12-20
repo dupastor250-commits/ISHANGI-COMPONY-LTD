@@ -215,7 +215,7 @@ export function WholesaleSection({
   };
 
   return (
-    <div className="space-y-8 text-[#002F56]">
+    <div className="space-y-4 text-[#002F56]">
       <PageSummaryBanner
         eyebrow={t.navWholesale}
         title={t.wholesaleTitle}
