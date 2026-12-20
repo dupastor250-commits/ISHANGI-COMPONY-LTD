@@ -480,6 +480,130 @@
   }
 }
 
+/* Universal mobile sRGB overrides — prevents Tailwind v4 oklch/oklab/color-mix dropouts on older or in-app mobile browsers */
+:root {
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-red-50: #fef2f2;
+  --color-red-100: #fee2e2;
+  --color-red-200: #fecaca;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+  --color-amber-50: #fffbeb;
+  --color-amber-200: #fde68a;
+  --color-amber-400: #fbbf24;
+  --color-emerald-50: #ecfdf5;
+  --color-emerald-200: #a7f3d0;
+  --color-emerald-700: #047857;
+}
+
+/* Remove `in oklab` from Tailwind v4 gradient directions so all mobile WebViews render gradients */
+.bg-gradient-to-b {
+  --tw-gradient-position: to bottom;
+}
+.bg-gradient-to-br {
+  --tw-gradient-position: to bottom right;
+}
+.bg-gradient-to-r {
+  --tw-gradient-position: to right;
+}
+.bg-gradient-to-l {
+  --tw-gradient-position: to left;
+}
+.bg-gradient-to-t {
+  --tw-gradient-position: to top;
+}
+
+/* Dedicated universal sRGB brand gradients with solid color fallbacks */
+.ishangi-hero-bg {
+  background-color: #002f56;
+  background-image: -webkit-linear-gradient(315deg, #001631 0%, #002f56 52%, #002244 100%);
+  background-image: linear-gradient(135deg, #001631 0%, #002f56 52%, #002244 100%);
+}
+
+.ishangi-nav-bg {
+  background-color: #002f56;
+  background-image: -webkit-linear-gradient(0deg, #001f3d 0%, #00345a 52%, #065239 100%);
+  background-image: linear-gradient(90deg, #001f3d 0%, #00345a 52%, #065239 100%);
+}
+
+.ishangi-shop-bg {
+  background-color: #e1f3e6;
+  background-image: -webkit-linear-gradient(270deg, #e1f3e6 0%, #ebf8ef 50%, #d9efe0 100%);
+  background-image: linear-gradient(180deg, #e1f3e6 0%, #ebf8ef 50%, #d9efe0 100%);
+}
+
+.ishangi-modal-header-bg {
+  background-color: #002f56;
+  background-image: -webkit-linear-gradient(0deg, #002f56 0%, #064350 50%, #0b663d 100%);
+  background-image: linear-gradient(90deg, #002f56 0%, #064350 50%, #0b663d 100%);
+}
+
+.ishangi-partner-header-bg {
+  background-color: #002f56;
+  background-image: -webkit-linear-gradient(315deg, #002f56 0%, #0b5d3b 100%);
+  background-image: linear-gradient(135deg, #002f56 0%, #0b5d3b 100%);
+}
+
+.ishangi-about-card-bg {
+  background-color: #ecfdf5;
+  background-image: -webkit-linear-gradient(315deg, #ecfdf5 0%, #ffffff 55%, #fffbeb 100%);
+  background-image: linear-gradient(135deg, #ecfdf5 0%, #ffffff 55%, #fffbeb 100%);
+}
+
+.ishangi-gold-line {
+  background-image: -webkit-linear-gradient(0deg, rgba(252, 211, 77, 0) 0%, #fcd34d 50%, rgba(252, 211, 77, 0) 100%);
+  background-image: linear-gradient(90deg, rgba(252, 211, 77, 0) 0%, #fcd34d 50%, rgba(252, 211, 77, 0) 100%);
+}
+
+.ishangi-carousel-fade-left {
+  background-image: -webkit-linear-gradient(0deg, #f8fafc 0%, rgba(248, 250, 252, 0) 100%);
+  background-image: linear-gradient(90deg, #f8fafc 0%, rgba(248, 250, 252, 0) 100%);
+}
+
+.ishangi-carousel-fade-right {
+  background-image: -webkit-linear-gradient(180deg, #f8fafc 0%, rgba(248, 250, 252, 0) 100%);
+  background-image: linear-gradient(270deg, #f8fafc 0%, rgba(248, 250, 252, 0) 100%);
+}
+
+.ishangi-card-scrim {
+  background-color: rgba(0, 22, 49, 0.28);
+  background-image: -webkit-linear-gradient(90deg, rgba(0, 22, 49, 0.88) 0%, rgba(0, 22, 49, 0.28) 55%, rgba(0, 22, 49, 0) 100%);
+  background-image: linear-gradient(0deg, rgba(0, 22, 49, 0.88) 0%, rgba(0, 22, 49, 0.28) 55%, rgba(0, 22, 49, 0) 100%);
+}
+
+/* Standard rgba() fallbacks for Tailwind v4 arbitrary hex/opacity classes that otherwise emit bare oklab() */
+.border-\[\#002F56\]\/20 { border-color: rgba(0, 47, 86, 0.2); }
+.border-\[\#002F56\]\/25 { border-color: rgba(0, 47, 86, 0.25); }
+.border-\[\#002F56\]\/30 { border-color: rgba(0, 47, 86, 0.3); }
+.border-\[\#002F56\]\/40 { border-color: rgba(0, 47, 86, 0.4); }
+.border-\[\#EDA100\]\/40, .border-\[\#eda100\]\/40 { border-color: rgba(237, 161, 0, 0.4); }
+.border-\[\#EDA100\]\/45 { border-color: rgba(237, 161, 0, 0.45); }
+.border-\[\#eda100\]\/70 { border-color: rgba(237, 161, 0, 0.7); }
+.border-\[\#fcd34d\]\/40 { border-color: rgba(252, 211, 77, 0.4); }
+.border-\[\#fcd34d\]\/60 { border-color: rgba(252, 211, 77, 0.6); }
+.border-\[\#fcd34d\]\/65 { border-color: rgba(252, 211, 77, 0.65); }
+.bg-\[\#002F56\]\/\[0\.06\] { background-color: rgba(0, 47, 86, 0.06); }
+.bg-\[\#001631\]\/40 { background-color: rgba(0, 22, 49, 0.4); }
+.bg-\[\#001631\]\/65 { background-color: rgba(0, 22, 49, 0.65); }
+.bg-\[\#001631\]\/70 { background-color: rgba(0, 22, 49, 0.7); }
+.bg-\[\#001631\]\/75 { background-color: rgba(0, 22, 49, 0.75); }
+.bg-\[\#001631\]\/90 { background-color: rgba(0, 22, 49, 0.9); }
+.bg-\[\#001631\]\/92 { background-color: rgba(0, 22, 49, 0.92); }
+.bg-\[\#FEF9EC\]\/60 { background-color: rgba(254, 249, 236, 0.6); }
+.bg-\[\#b6e3c6\]\/50 { background-color: rgba(182, 227, 198, 0.5); }
+.bg-\[\#fcd34d\]\/20 { background-color: rgba(252, 211, 77, 0.2); }
+.text-\[\#002F56\]\/80 { color: rgba(0, 47, 86, 0.8); }
+.hover\:border-\[\#0b663d\]\/50:hover { border-color: rgba(11, 102, 61, 0.5); }
+.hover\:border-\[\#002F56\]\/35:hover { border-color: rgba(0, 47, 86, 0.35); }
+.hover\:border-\[\#002F56\]\/40:hover { border-color: rgba(0, 47, 86, 0.4); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

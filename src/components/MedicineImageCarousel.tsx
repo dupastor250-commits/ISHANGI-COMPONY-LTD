@@ -123,11 +123,11 @@ export function MedicineImageCarousel({
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 sm:w-16 bg-gradient-to-r from-[#f8fafc] to-transparent"
+        className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 sm:w-16 ishangi-carousel-fade-left"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 sm:w-16 bg-gradient-to-l from-[#f8fafc] to-transparent"
+        className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 sm:w-16 ishangi-carousel-fade-right"
       />
       <div className="medicine-marquee-track">
         {renderGroup('primary', false)}

@@ -1075,7 +1075,7 @@ export default function App() {
           </div>
         </div>
         <div className="lg:col-span-6">
-          <div className="rounded-2xl overflow-hidden border border-emerald-200/70 bg-gradient-to-br from-emerald-50 via-white to-amber-50/40 p-6 sm:p-8 shadow-xs flex items-center justify-center">
+          <div className="rounded-2xl overflow-hidden border border-emerald-200/70 ishangi-about-card-bg p-6 sm:p-8 shadow-xs flex items-center justify-center">
             <img
               src="/assets/aistudio/ishangi-logo-transparent.png"
               alt={`ISHANGI COMPANY L.T.D RWANDA — ${t.brandName}`}
@@ -1208,11 +1208,11 @@ export default function App() {
         <div className="max-w-7xl mx-auto pointer-events-auto">
           <nav
             aria-label="Main"
-            className="relative flex h-16 items-center justify-between gap-2 rounded-2xl border border-[#eda100]/70 bg-gradient-to-r from-[#001f3d] via-[#00345a] to-[#065239] pl-3 pr-2.5 shadow-[0_14px_38px_-14px_rgba(0,22,49,0.55)]"
+            className="relative flex h-16 items-center justify-between gap-2 rounded-2xl border border-[#eda100]/70 ishangi-nav-bg pl-3 pr-2.5 shadow-[0_14px_38px_-14px_rgba(0,22,49,0.55)]"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#fcd34d]/80 to-transparent"
+              className="pointer-events-none absolute inset-x-8 top-0 h-px ishangi-gold-line"
             />
 
             {/* Official Logo & Wordmark */}
@@ -1937,7 +1937,7 @@ export default function App() {
         {view === 'home' && (
           <>
             {/* SECTION 1: TOPOGRAPHIC AUCA NAVY HERO (#002F56 swatch) */}
-            <section className="relative isolate flex flex-col overflow-hidden bg-gradient-to-br from-[#001631] via-[#002F56] to-[#002244] text-white pt-10 pb-14 lg:pb-16 border-b border-white/15">
+            <section className="relative isolate flex flex-col overflow-hidden ishangi-hero-bg text-white pt-10 pb-14 lg:pb-16 border-b border-white/25">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 -z-10"

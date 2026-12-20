@@ -237,12 +237,7 @@ export function PartnerRegistrationModal({
     >
       <div className="relative w-full max-w-2xl my-auto rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden animate-fade-up">
         {/* Header */}
-        <div
-          className="relative px-5 sm:px-7 py-5 text-white"
-          style={{
-            background: 'linear-gradient(135deg, #002F56 0%, #0b5d3b 100%)',
-          }}
-        >
+        <div className="relative px-5 sm:px-7 py-5 ishangi-partner-header-bg text-white">
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1">
               <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#fcd34d]">
@@ -252,7 +247,7 @@ export function PartnerRegistrationModal({
               <h2 id="partner-modal-title" className="text-xl sm:text-2xl font-semibold text-white">
                 {c.title}
               </h2>
-              <p className="text-xs sm:text-sm text-slate-200">{c.subtitle}</p>
+              <p className="text-xs sm:text-sm text-slate-100">{c.subtitle}</p>
             </div>
             <button
               type="button"
@@ -265,7 +260,7 @@ export function PartnerRegistrationModal({
           </div>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-transparent via-[#fcd34d]/80 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] ishangi-gold-line"
           />
         </div>
 

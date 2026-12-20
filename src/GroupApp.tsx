@@ -652,7 +652,7 @@ export default function GroupApp({
         {section === 'home' && (
           <>
             {/* HERO SECTION (#002F56 AUCA Institutional Navy) */}
-            <section className="relative overflow-hidden bg-gradient-to-br from-[#001631] via-[#002F56] to-[#002244] text-white py-12 lg:py-16 border-b border-white/15">
+            <section className="relative overflow-hidden ishangi-hero-bg text-white py-12 lg:py-16 border-b border-white/25">
               <svg
                 aria-hidden="true"
                 viewBox="0 0 1440 540"
@@ -850,7 +850,7 @@ export default function GroupApp({
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                           referrerPolicy="no-referrer"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#001631]/85 via-[#001631]/25 to-transparent p-3.5 flex flex-col justify-end">
+                        <div className="absolute inset-0 ishangi-card-scrim p-3.5 flex flex-col justify-end">
                           <span className="text-[11px] font-semibold uppercase text-[#fcd34d]">
                             {photo.subtitle}
                           </span>

@@ -153,13 +153,13 @@ export function IcyoUvuraModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 px-5 py-4 sm:px-6 bg-gradient-to-r from-[#002F56] via-[#064350] to-[#0b663d] text-white border-b border-white/15">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 px-5 py-4 sm:px-6 ishangi-modal-header-bg text-white border-b border-white/25">
           <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-[#fcd34d]">
               <Stethoscope className="w-3.5 h-3.5 shrink-0" />
               <span>{copy.badge}</span>
-              <span aria-hidden="true" className="text-white/40">·</span>
-              <span className="font-mono-num font-normal text-white/85">{product.sku}</span>
+              <span aria-hidden="true" className="text-slate-200">·</span>
+              <span className="font-mono-num font-normal text-slate-100">{product.sku}</span>
             </div>
             <h3 id="icyo-uvura-title" className="text-xl sm:text-2xl font-semibold text-white leading-tight">
               {name}

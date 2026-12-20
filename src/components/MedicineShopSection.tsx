@@ -160,7 +160,7 @@ export function MedicineShopSection({
   return (
     <section
       id="medicine-shop"
-      className="relative overflow-hidden bg-gradient-to-b from-[#e1f3e6] via-[#ebf8ef] to-[#d9efe0] py-12 sm:py-16 border-b border-[#b2d9bf]"
+      className="relative overflow-hidden ishangi-shop-bg py-12 sm:py-16 border-b border-[#b2d9bf]"
     >
       {/* Subtle botanical ambient light washes — no busy clutter */}
       <div
