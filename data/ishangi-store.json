@@ -2334,35 +2334,6 @@
       "createdAt": "2026-12-13T14:17:15.005+00:00"
     },
     {
-      "id": "branch-nyamagabe-gasarenda",
-      "name": "ISHANGI — Nyamagabe – Gasarenda",
-      "locationName": "Nyamagabe – Gasarenda",
-      "province": "Southern Province",
-      "district": "Nyamagabe",
-      "sector": "Gasarenda",
-      "addressDescription": "Nyamagabe – Gasarenda operational area (contact office for exact directions)",
-      "locationType": "distribution",
-      "latitude": -2.468,
-      "longitude": 29.471,
-      "phone": "+250 736 406 274",
-      "managerName": "Dr. Tugirimana Victor",
-      "openingHours": "Mon – Sat: 08:00 – 17:30",
-      "description": {
-        "en": "ISHANGI operational presence in Nyamagabe – Gasarenda supporting medicine distribution, herbal supply, and community workshops.",
-        "fr": "Présence opérationnelle à Nyamagabe – Gasarenda pour la distribution médicale et les ateliers communautaires.",
-        "rw": "Ikigo cya ISHANGI i Nyamagabe – Gasarenda gishinzwe ikwirakwiza ry’imiti, umusaruro n’ubufasha ku baturage."
-      },
-      "image": "",
-      "status": "active",
-      "services": [
-        "Regional Distribution",
-        "Medicine Supply",
-        "Production Coordination"
-      ],
-      "isHeadquarters": false,
-      "createdAt": "2026-12-13T14:17:15.005+00:00"
-    },
-    {
       "id": "branch-burera",
       "name": "ISHANGI — Burera",
       "locationName": "Burera",
@@ -2387,6 +2358,35 @@
         "Regional Medicine Supply",
         "Community Support",
         "Wholesale Delivery"
+      ],
+      "isHeadquarters": false,
+      "createdAt": "2026-12-13T14:17:15.005+00:00"
+    },
+    {
+      "id": "branch-nyamagabe-gasarenda",
+      "name": "ISHANGI — Nyamagabe – Gasarenda",
+      "locationName": "Nyamagabe – Gasarenda",
+      "province": "Southern Province",
+      "district": "Nyamagabe",
+      "sector": "Gasarenda",
+      "addressDescription": "Nyamagabe – Gasarenda operational area (contact office for exact directions)",
+      "locationType": "distribution",
+      "latitude": -2.468,
+      "longitude": 29.471,
+      "phone": "+250 736 406 274",
+      "managerName": "Dr. Tugirimana Victor",
+      "openingHours": "Mon – Sat: 08:00 – 17:30",
+      "description": {
+        "en": "ISHANGI operational presence in Nyamagabe – Gasarenda supporting medicine distribution, herbal supply, and community workshops.",
+        "fr": "Présence opérationnelle à Nyamagabe – Gasarenda pour la distribution médicale et les ateliers communautaires.",
+        "rw": "Ikigo cya ISHANGI i Nyamagabe – Gasarenda gishinzwe ikwirakwiza ry’imiti, umusaruro n’ubufasha ku baturage."
+      },
+      "image": "",
+      "status": "active",
+      "services": [
+        "Regional Distribution",
+        "Medicine Supply",
+        "Production Coordination"
       ],
       "isHeadquarters": false,
       "createdAt": "2026-12-13T14:17:15.005+00:00"
@@ -2421,35 +2421,6 @@
       "createdAt": "2026-12-13T14:17:15.005+00:00"
     },
     {
-      "id": "branch-rusizi",
-      "name": "ISHANGI — Rusizi",
-      "locationName": "Rusizi",
-      "province": "Western Province",
-      "district": "Rusizi",
-      "sector": "",
-      "addressDescription": "Rusizi operational area (contact office for exact directions)",
-      "locationType": "branch",
-      "latitude": -2.4846,
-      "longitude": 28.9075,
-      "phone": "+250 729 627 702",
-      "managerName": "Dr. Tugirimana Victor",
-      "openingHours": "Mon – Sat: 08:00 – 17:30",
-      "description": {
-        "rw": "Ishami rya ISHANGI COMPANY LTD mu Karere ka Rusizi ritanga imiti yizewe, inama z’ubuzima n’ubufasha ku bakiriya.",
-        "en": "ISHANGI COMPANY LTD branch in Rusizi supporting medicine access, customer orders, and community health outreach.",
-        "fr": "Antenne d’ISHANGI COMPANY LTD à Rusizi pour l’accès aux médicaments et le suivi des commandes."
-      },
-      "image": "",
-      "status": "active",
-      "services": [
-        "Pharmacy Counter",
-        "Order Pickup",
-        "Community Outreach"
-      ],
-      "isHeadquarters": false,
-      "createdAt": "2026-12-21T13:01:56.602Z"
-    },
-    {
       "id": "branch-huye",
       "name": "ISHANGI — Huye",
       "locationName": "Huye",
@@ -2464,9 +2435,9 @@
       "managerName": "Dr. Tugirimana Victor",
       "openingHours": "Mon – Sat: 08:00 – 17:30",
       "description": {
-        "rw": "Ishami rya ISHANGI COMPANY LTD mu Karere ka Huye ritanga serivisi za farumasi, kugura imiti n’ubufasha bw’ubuzima.",
         "en": "ISHANGI COMPANY LTD branch in Huye serving Southern Province customers with medicines and health guidance.",
-        "fr": "Antenne d’ISHANGI COMPANY LTD à Huye pour les médicaments et l’accompagnement santé."
+        "fr": "Antenne d’ISHANGI COMPANY LTD à Huye pour les médicaments et l’accompagnement santé.",
+        "rw": "Ishami rya ISHANGI COMPANY LTD mu Karere ka Huye ritanga serivisi za farumasi, kugura imiti n’ubufasha bw’ubuzima."
       },
       "image": "",
       "status": "active",
@@ -2476,7 +2447,36 @@
         "Consultation Support"
       ],
       "isHeadquarters": false,
-      "createdAt": "2026-12-21T13:01:56.602Z"
+      "createdAt": "2026-12-21T13:02:52.189+00:00"
+    },
+    {
+      "id": "branch-rusizi",
+      "name": "ISHANGI — Rusizi",
+      "locationName": "Rusizi",
+      "province": "Western Province",
+      "district": "Rusizi",
+      "sector": "",
+      "addressDescription": "Rusizi operational area (contact office for exact directions)",
+      "locationType": "branch",
+      "latitude": -2.4846,
+      "longitude": 28.9075,
+      "phone": "+250 729 627 702",
+      "managerName": "Dr. Tugirimana Victor",
+      "openingHours": "Mon – Sat: 08:00 – 17:30",
+      "description": {
+        "en": "ISHANGI COMPANY LTD branch in Rusizi supporting medicine access, customer orders, and community health outreach.",
+        "fr": "Antenne d’ISHANGI COMPANY LTD à Rusizi pour l’accès aux médicaments et le suivi des commandes.",
+        "rw": "Ishami rya ISHANGI COMPANY LTD mu Karere ka Rusizi ritanga imiti yizewe, inama z’ubuzima n’ubufasha ku bakiriya."
+      },
+      "image": "",
+      "status": "active",
+      "services": [
+        "Pharmacy Counter",
+        "Order Pickup",
+        "Community Outreach"
+      ],
+      "isHeadquarters": false,
+      "createdAt": "2026-12-21T13:02:52.189+00:00"
     }
   ],
   "inventory": [

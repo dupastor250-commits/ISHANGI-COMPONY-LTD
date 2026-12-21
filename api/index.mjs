@@ -4492,9 +4492,46 @@ function hydrateStoreData(raw, localFallback) {
   );
   const rawHero = sanitizeAuthorizedImage(raw.siteContent?.heroImage);
   const normalizedHeroImage = raw.siteContent?.heroImage === void 0 || !rawHero && hasLegacyDirectorError || rawHero === PREVIOUS_CEO_SCREENSHOT || rawHero === LEGACY_CEO_BANNER_IMAGE ? OFFICIAL_COMPANY_LOGO : rawHero;
+  const fixLegacyPhoneText = (text) => text.replace(/\+250\s*785\s*402\s*252/g, "+250 785 408 252");
+  const rawMainPhone = typeof raw.siteContent?.phone === "string" ? raw.siteContent.phone.trim() : "";
+  const normalizedPhone = !rawMainPhone || rawMainPhone.replace(/\s+/g, "") === "+250785402252" ? initial.siteContent.phone : rawMainPhone;
+  const rawWhatsapp = typeof raw.siteContent?.whatsapp === "string" ? raw.siteContent.whatsapp.trim() : "";
+  const normalizedWhatsapp = !rawWhatsapp || rawWhatsapp.replace(/\s+/g, "") === "+250785402252" ? initial.siteContent.whatsapp : rawWhatsapp;
+  const rawPolicies = {
+    ...initial.siteContent.policies,
+    ...raw.siteContent?.policies || {}
+  };
+  const normalizedPolicies = Object.fromEntries(
+    Object.entries(rawPolicies).map(([k, val]) => [
+      k,
+      val && typeof val === "object" ? {
+        rw: fixLegacyPhoneText(val.rw || ""),
+        en: fixLegacyPhoneText(val.en || ""),
+        fr: fixLegacyPhoneText(val.fr || "")
+      } : val
+    ])
+  );
+  const normalizedFaqs = (raw.siteContent?.faqs ?? initial.siteContent.faqs).map((faq) => ({
+    ...faq,
+    answer: faq.answer ? {
+      rw: fixLegacyPhoneText(faq.answer.rw || ""),
+      en: fixLegacyPhoneText(faq.answer.en || ""),
+      fr: fixLegacyPhoneText(faq.answer.fr || "")
+    } : faq.answer
+  }));
+  const rawAnnouncement = raw.siteContent?.announcement ?? initial.siteContent.announcement;
+  const normalizedAnnouncement = rawAnnouncement ? {
+    rw: fixLegacyPhoneText(rawAnnouncement.rw || ""),
+    en: fixLegacyPhoneText(rawAnnouncement.en || ""),
+    fr: fixLegacyPhoneText(rawAnnouncement.fr || "")
+  } : rawAnnouncement;
   const siteContent = {
     ...initial.siteContent,
     ...raw.siteContent || {},
+    phone: normalizedPhone,
+    whatsapp: normalizedWhatsapp,
+    announcement: normalizedAnnouncement,
+    faqs: normalizedFaqs,
     heroImage: normalizedHeroImage,
     slogan: normalizedSlogan,
     aboutHistory: normalizedAboutHistory,
@@ -4505,10 +4542,7 @@ function hydrateStoreData(raw, localFallback) {
       ...initial.siteContent.socialLinks,
       ...raw.siteContent?.socialLinks || {}
     },
-    policies: {
-      ...initial.siteContent.policies,
-      ...raw.siteContent?.policies || {}
-    }
+    policies: normalizedPolicies
   };
   const testimonials = (raw.testimonials && raw.testimonials.length > 0 ? raw.testimonials : initial.testimonials).map(
     (t) => ({
@@ -4520,6 +4554,7 @@ function hydrateStoreData(raw, localFallback) {
   const doctors = (raw.doctors && raw.doctors.length > 0 ? raw.doctors : initial.doctors).map((d) => ({
     ...d,
     fullName: fixLegacyDirectorString(d.fullName ?? ""),
+    phone: typeof d.phone === "string" && d.phone.replace(/\s+/g, "") === "+250785402252" ? "+250 785 408 252" : d.phone,
     photoUrl: sanitizeAuthorizedImage(d.photoUrl)
   }));
   const videos = (raw.videos && raw.videos.length > 0 ? raw.videos : initial.videos).map((v) => ({

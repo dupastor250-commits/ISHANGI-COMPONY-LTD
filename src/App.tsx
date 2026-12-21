@@ -78,6 +78,10 @@ import { MedicineShopSection } from './components/MedicineShopSection.tsx';
 import { AnimatedLogoIntro } from './components/AnimatedLogoIntro.tsx';
 import { PartnerRegistrationModal } from './components/PartnerRegistrationModal.tsx';
 import { GlobalSearchModal } from './components/GlobalSearchModal.tsx';
+import {
+  PhoneDirectoryModal,
+  PhoneDirectorySection,
+} from './components/PhoneDirectorySection.tsx';
 import { applyClientSeo } from './lib/seo.ts';
 import {
   buildBreadcrumbJsonLd,
@@ -213,6 +217,7 @@ export default function App() {
   const [activeNewsSlug, setActiveNewsSlug] = useState<string | null>(initialRoute.newsSlug ?? null);
   const [inquiryProductId, setInquiryProductId] = useState<string | null>(null);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
+  const [phoneDirectoryOpen, setPhoneDirectoryOpen] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -928,6 +933,13 @@ export default function App() {
         <ServerUnavailableNotice language={language} onRetry={loadBootstrap} retrying={loading} />
       ) : (
         <>
+      <PhoneDirectorySection
+        branches={data.branches}
+        siteContent={siteContent}
+        language={language}
+        onSelectBranch={setSelectedBranchId}
+      />
+
       {/* Filters */}
       <div className="bg-white border border-slate-200 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 shadow-xs">
         <div className="relative">
@@ -1112,6 +1124,19 @@ export default function App() {
               <Phone className="w-3.5 h-3.5 text-[#eda100]" />
               <span>{siteContent.phone}</span>
             </a>
+            <button
+              type="button"
+              onClick={() => setPhoneDirectoryOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#fcd34d]/40 bg-[#002244] px-2.5 py-0.5 text-[11px] font-semibold text-[#fcd34d] hover:bg-[#eda100] hover:text-[#001631] transition-colors shrink-0 cursor-pointer"
+            >
+              <span>
+                {language === 'rw'
+                  ? `Nimero zose (${data.branches.filter((b) => b.status !== 'inactive' && b.phone?.trim()).length || 1})`
+                  : language === 'fr'
+                    ? `Tous (${data.branches.filter((b) => b.status !== 'inactive' && b.phone?.trim()).length || 1})`
+                    : `All Numbers (${data.branches.filter((b) => b.status !== 'inactive' && b.phone?.trim()).length || 1})`}
+              </span>
+            </button>
             <span className="hidden md:inline-flex items-center gap-1.5 text-slate-100 truncate">
               <MapPin className="w-3.5 h-3.5 text-[#eda100] shrink-0" />
               <span className="truncate">{t.locationLabelShort}</span>
@@ -1760,6 +1785,15 @@ export default function App() {
               summary={PAGE_SUMMARIES[language].contact.summary}
               bullets={PAGE_SUMMARIES[language].contact.bullets}
             />
+            <PhoneDirectorySection
+              branches={data.branches}
+              siteContent={siteContent}
+              language={language}
+              onSelectBranch={(branchId) => {
+                setSelectedBranchId(branchId);
+                navigateSection('locations');
+              }}
+            />
             <InquiryContactSection
               siteContent={siteContent}
               products={products}
@@ -2304,6 +2338,14 @@ export default function App() {
 
       {/* #002F56 INSTITUTIONAL FOOTER */}
       <footer className="relative overflow-hidden bg-[#002F56] text-white border-t border-white/15 no-print">
+        {/* Unified All-Branch Phone Numbers Strip */}
+        <PhoneDirectorySection
+          branches={data.branches}
+          siteContent={siteContent}
+          language={language}
+          variant="footer"
+        />
+
         {/* Top 3-Item Quick Contact Bar with Circular Gold Icons */}
         <div className="border-b border-white/15">
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
@@ -2573,6 +2615,17 @@ export default function App() {
         }}
         onNavigateSection={(section) => navigateSection(section as ViewMode)}
         onOpenGroup={() => navigateToPath('/group')}
+      />
+      <PhoneDirectoryModal
+        open={phoneDirectoryOpen}
+        onClose={() => setPhoneDirectoryOpen(false)}
+        branches={data.branches}
+        siteContent={siteContent}
+        language={language}
+        onSelectBranch={(branchId) => {
+          setSelectedBranchId(branchId);
+          navigateSection('locations');
+        }}
       />
     </div>
   );
