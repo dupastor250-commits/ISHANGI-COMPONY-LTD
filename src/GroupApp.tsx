@@ -35,10 +35,13 @@ import {
   localizeGroupSection,
   TRANSLATIONS,
 } from './i18n.ts';
-import { BrandMark } from './components/BrandMark.tsx';
+import { motion } from 'motion/react';
 import { ServerUnavailableNotice } from './components/ServerUnavailableNotice.tsx';
 import { PageSummaryBanner } from './components/PageSummaryBanner.tsx';
 import { PAGE_SUMMARIES } from './lib/pageSummaries.ts';
+import { IshangiRadioPortal } from './components/IshangiRadioPortal.tsx';
+
+const GROUP_LOGO_SRC = '/assets/aistudio/Glossy_Blue_and_Gold_Ishangi_Group_Logo_8c46cf69.png';
 
 export type GroupSectionKey =
   | 'home'
@@ -159,6 +162,7 @@ export default function GroupApp({
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [activeNews, setActiveNews] = useState<NewsPost | null>(null);
   const [activeVideoEmbed, setActiveVideoEmbed] = useState<{ title: string; url: string } | null>(null);
+  const [broadcastChannel, setBroadcastChannel] = useState<'radio' | 'tv'>('radio');
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -352,20 +356,94 @@ export default function GroupApp({
   const hasTvStream = Boolean((siteContent.tvStreamUrl || '').trim());
   const hasRadioStream = Boolean((siteContent.radioStreamUrl || '').trim());
 
-  const navOrder: GroupSectionKey[] = [
-    'home',
-    'about',
-    'radio',
-    'entertainment',
-    'sports',
-    'football',
-    'talent',
-    'films',
-    'outreach',
-    'gallery',
-    'news',
-    'contact',
+  const headerNavItems: Array<{
+    key: string;
+    label: string;
+    target: GroupSectionKey;
+    channel?: 'radio' | 'tv';
+  }> = [
+    {
+      key: 'home',
+      label: language === 'rw' ? 'Ahabanza' : language === 'fr' ? 'Accueil' : 'Home',
+      target: 'home',
+    },
+    { key: 'tv', label: 'TV', target: 'radio', channel: 'tv' },
+    { key: 'radio', label: 'Radio', target: 'radio', channel: 'radio' },
+    {
+      key: 'sports',
+      label: language === 'rw' ? 'Siporo' : language === 'fr' ? 'Sports' : 'Sports',
+      target: 'sports',
+    },
+    {
+      key: 'films',
+      label: language === 'rw' ? 'Movie' : language === 'fr' ? 'Films' : 'Movies',
+      target: 'films',
+    },
+    {
+      key: 'talent',
+      label: language === 'rw' ? 'Impano' : language === 'fr' ? 'Talents' : 'Talent',
+      target: 'talent',
+    },
   ];
+
+  const isHeaderItemActive = (item: (typeof headerNavItems)[number]) => {
+    if (item.target === 'radio' && item.channel) {
+      return section === 'radio' && broadcastChannel === item.channel;
+    }
+    return section === item.target;
+  };
+
+  const handleHeaderNavClick = (item: (typeof headerNavItems)[number]) => {
+    if (item.channel) {
+      setBroadcastChannel(item.channel);
+    }
+    navigateTo(item.target);
+  };
+
+  const savedTvRadioVideos = useMemo(() => {
+    const items: Array<{
+      id: string;
+      title: string;
+      description: string;
+      category: string;
+      date: string;
+      thumbnailUrl: string;
+      videoUrl: string;
+      kind: 'tv' | 'radio' | 'video';
+    }> = [];
+
+    for (const prog of publishedMedia) {
+      if (prog.streamOrVideoUrl && prog.streamOrVideoUrl.trim()) {
+        items.push({
+          id: `prog-${prog.id}`,
+          title: getStrictText(prog.title, language, true),
+          description: getStrictText(prog.description, language),
+          category: prog.kind === 'tv' ? 'TV' : 'Radio',
+          date: prog.scheduleDayTime || '',
+          thumbnailUrl: '',
+          videoUrl: prog.streamOrVideoUrl.trim(),
+          kind: prog.kind === 'tv' ? 'tv' : 'radio',
+        });
+      }
+    }
+
+    for (const vid of videos) {
+      if (vid.videoUrl && vid.videoUrl.trim()) {
+        items.push({
+          id: `vid-${vid.id}`,
+          title: getStrictText(vid.title, language, true),
+          description: getStrictText(vid.description, language),
+          category: vid.category || 'TV & Radio',
+          date: vid.publishedAt || '',
+          thumbnailUrl: vid.thumbnailUrl || '',
+          videoUrl: vid.videoUrl.trim(),
+          kind: 'video',
+        });
+      }
+    }
+
+    return items;
+  }, [publishedMedia, videos, language]);
 
   const renderMediaEmbed = (url: string, title: string) => {
     const clean = (url || '').trim();
@@ -373,7 +451,7 @@ export default function GroupApp({
     const embed = toEmbedUrl(clean);
     if (embed) {
       return (
-        <div className="aspect-video w-full rounded-xl overflow-hidden border border-white/15 bg-[#001631]">
+        <div className="aspect-video w-full rounded-xl overflow-hidden border border-white/15 bg-[#041b4d]">
           <iframe
             src={embed}
             title={title}
@@ -392,7 +470,7 @@ export default function GroupApp({
       );
     }
     return (
-      <video controls className="w-full rounded-xl border border-white/15 bg-[#001631] max-h-80" src={clean}>
+      <video controls className="w-full rounded-xl border border-white/15 bg-[#041b4d] max-h-80" src={clean}>
         {title}
       </video>
     );
@@ -405,8 +483,8 @@ export default function GroupApp({
         return <ServerUnavailableNotice language={language} onRetry={loadGroupData} retrying={loading} />;
       }
       return (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-2 shadow-xs">
-          <h3 className="text-lg font-semibold text-[#002F56]">
+        <div className="rounded-2xl border border-[#cbd8ef] bg-white p-6 space-y-2 shadow-xs">
+          <h3 className="text-lg font-semibold text-[#0038a8]">
             {language === 'rw'
               ? 'Nta bikorwa birashyirwaho ubu'
               : language === 'fr'
@@ -423,10 +501,10 @@ export default function GroupApp({
         {items.map((item) => (
           <article
             key={item.id}
-            className="rounded-2xl border border-slate-200 bg-white overflow-hidden flex flex-col justify-between shadow-xs transition-all hover:border-[#002F56]/40 hover:shadow-md"
+            className="rounded-2xl border border-[#cbd8ef] bg-white overflow-hidden flex flex-col justify-between shadow-xs transition-all hover:border-[#0038a8]/40 hover:shadow-md"
           >
             {item.imageUrl && (
-              <div className="h-48 w-full bg-[#f1f5f9] border-b border-slate-200 overflow-hidden">
+              <div className="h-48 w-full bg-[#eaf0fa] border-b border-[#cbd8ef] overflow-hidden">
                 <img
                   src={item.imageUrl}
                   alt={getStrictText(item.title, language, true)}
@@ -437,18 +515,18 @@ export default function GroupApp({
             )}
             <div className="p-5 space-y-2.5 flex-1">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-semibold uppercase tracking-wider text-[#a16207]">
+                <span className="font-semibold uppercase tracking-wider text-[#b45309]">
                   {item.statusLabel}
                 </span>
                 {item.eventDate && (
                   <span className="font-mono-num text-[#64748b] inline-flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5 text-[#002F56]" />
+                    <Calendar className="w-3.5 h-3.5 text-[#0038a8]" />
                     {item.eventDate}
                   </span>
                 )}
               </div>
 
-              <h3 className="text-lg font-semibold text-[#002F56] leading-snug">
+              <h3 className="text-lg font-semibold text-[#0038a8] leading-snug">
                 {getStrictText(item.title, language, true)}
               </h3>
               <p className="text-sm text-[#475569] leading-relaxed line-clamp-3">
@@ -457,16 +535,16 @@ export default function GroupApp({
 
               {item.location && (
                 <div className="text-xs text-[#475569] flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-[#a16207]" />
+                  <MapPin className="w-3.5 h-3.5 text-[#b45309]" />
                   <span>{item.location}</span>
                 </div>
               )}
 
               {item.matchTeams && (
-                <div className="p-3 rounded-xl bg-[#f1f5f9] border border-slate-200 text-xs font-semibold text-[#002F56]">
+                <div className="p-3 rounded-xl bg-[#eaf0fa] border border-[#cbd8ef] text-xs font-semibold text-[#0038a8]">
                   {item.matchTeams}
                   {item.matchScore && (
-                    <span className="ml-2 font-mono-num text-[#a16207]">{item.matchScore}</span>
+                    <span className="ml-2 font-mono-num text-[#b45309]">{item.matchScore}</span>
                   )}
                 </div>
               )}
@@ -474,11 +552,11 @@ export default function GroupApp({
                 <div className="text-xs text-[#475569]">{item.participantsInfo}</div>
               )}
               {item.winnerInfo && (
-                <div className="text-xs font-semibold text-[#a16207]">{item.winnerInfo}</div>
+                <div className="text-xs font-semibold text-[#b45309]">{item.winnerInfo}</div>
               )}
               {item.castInfo && <div className="text-xs text-[#475569]">{item.castInfo}</div>}
               {item.beneficiariesInfo && (
-                <div className="text-xs font-medium text-[#00447B]">{item.beneficiariesInfo}</div>
+                <div className="text-xs font-medium text-[#0066e0]">{item.beneficiariesInfo}</div>
               )}
               {item.impactSummary && getStrictText(item.impactSummary, language) && (
                 <div className="text-xs text-[#475569]">{getStrictText(item.impactSummary, language)}</div>
@@ -494,19 +572,19 @@ export default function GroupApp({
   };
 
   const inputCls =
-    'w-full rounded-xl border border-slate-200 bg-[#f8fafc] px-3.5 py-2.5 text-sm text-[#0f172a] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]';
+    'w-full rounded-xl border border-[#cbd8ef] bg-[#f4f7fc] px-3.5 py-2.5 text-sm text-[#0f172a] placeholder:text-slate-400 focus:outline-none focus:border-[#0038a8]';
 
   return (
-    <div className="ishangi-group-root min-h-screen flex flex-col bg-[#f8fafc] text-[#0f172a]">
+    <div className="ishangi-group-root min-h-screen flex flex-col bg-[#f4f7fc] text-[#0f172a]">
       {/* TIER 1: TOP INSTITUTIONAL UTILITY BAR */}
-      <div className="bg-[#001631] text-white border-b border-white/20 text-xs">
+      <div className="bg-[#041b4d] text-white border-b border-white/20 text-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4 truncate">
             <a
               href={`tel:${siteContent.phone.replace(/\s+/g, '')}`}
-              className="inline-flex items-center gap-1.5 font-mono-num text-white hover:text-[#fcd34d] transition-colors shrink-0"
+              className="inline-flex items-center gap-1.5 font-mono-num text-white hover:text-[#fbbf24] transition-colors shrink-0"
             >
-              <Phone className="w-3 h-3 text-[#eda100]" />
+              <Phone className="w-3 h-3 text-[#f59e0b]" />
               <span>{siteContent.phone}</span>
             </a>
             <span className="hidden md:inline text-white/30">|</span>
@@ -517,20 +595,20 @@ export default function GroupApp({
             <a
               href={companyWebsiteHref}
               onClick={(e) => handleCompanyNavClick(e, '/')}
-              className="hidden sm:inline-flex items-center gap-1 font-semibold text-[#fcd34d] hover:text-[#eda100] hover:underline whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1 font-semibold text-[#fbbf24] hover:text-[#f59e0b] hover:underline whitespace-nowrap"
             >
               <ArrowLeft className="w-3 h-3" />
               <span>ISHANGI COMPANY LTD</span>
             </a>
 
-            <div className="inline-flex items-center rounded-md bg-[#002244] border border-white/25 p-0.5 text-[11px] font-semibold">
+            <div className="inline-flex items-center rounded-md bg-[#083082] border border-white/25 p-0.5 text-[11px] font-semibold">
               {(['rw', 'en', 'fr'] as Language[]).map((lang) => (
                 <button
                   key={lang}
                   type="button"
                   onClick={() => setLanguage(lang)}
                   className={`px-2 py-0.5 rounded uppercase transition-colors ${
-                    language === lang ? 'bg-[#eda100] text-[#001631]' : 'text-slate-100 hover:text-white'
+                    language === lang ? 'bg-[#f59e0b] text-[#041b4d]' : 'text-slate-100 hover:text-white'
                   }`}
                 >
                   {lang}
@@ -541,87 +619,96 @@ export default function GroupApp({
         </div>
       </div>
 
-      {/* TIER 2: SOLID HIGH-CONTRAST STICKY NAVIGATION BAR */}
-      <header className="sticky top-0 z-30 bg-[#f8fafc] border-b border-slate-200/80 pt-3 pb-2">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-2xl bg-white shadow-[0_8px_32px_-16px_rgba(0,47,86,0.18)] border border-slate-200 px-4 sm:px-5 h-16 flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => navigateTo('home')}
-              className="flex items-center gap-2.5 shrink-0 text-left"
-            >
-              <BrandMark size={36} />
-              <div className="leading-tight">
-                <div className="font-group-display font-bold text-base tracking-tight whitespace-nowrap text-[#002F56]">
-                  ISHANGI <span className="text-[#a16207]">GROUP</span>
-                </div>
-                <div className="hidden xl:block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#64748b]">
-                  ISHANGI COMPANY LTD
-                </div>
-              </div>
-            </button>
+      {/* TIER 2: DISTINCT FULL-WIDTH EMERALD EDITORIAL HEADER */}
+      <header className="sticky top-0 z-30 bg-white border-b-2 border-[#0038a8] shadow-sm">
+        <div className="h-1 w-full bg-gradient-to-r from-[#041b4d] via-[#2688ff] to-[#f59e0b]" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => navigateTo('home')}
+            className="flex items-center gap-3 shrink-0 text-left cursor-pointer"
+          >
+            <img
+              src={GROUP_LOGO_SRC}
+              alt="ISHANGI GROUP — Together for a Better Tomorrow"
+              className="h-12 w-auto object-contain rounded-md bg-white"
+            />
+          </button>
 
-            <nav className="hidden lg:flex items-center gap-1 overflow-x-auto group-nav-scroll flex-1">
-              {navOrder.map((id) => (
+          <nav className="hidden lg:flex items-center gap-1 overflow-x-auto group-nav-scroll flex-1 ml-2">
+            {headerNavItems.map((item) => {
+              const active = isHeaderItemActive(item);
+              return (
                 <button
-                  key={id}
+                  key={item.key}
                   type="button"
-                  onClick={() => navigateTo(id)}
-                  className={`px-3 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                    section === id
-                      ? 'bg-[#002F56] text-white font-semibold shadow-xs'
-                      : 'text-[#002F56]/80 hover:bg-[#f1f5f9] hover:text-[#002F56]'
+                  onClick={() => handleHeaderNavClick(item)}
+                  className={`relative px-3.5 py-2 text-[14px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    active ? 'text-[#0038a8]' : 'text-[#334155] hover:text-[#0066e0]'
                   }`}
                 >
-                  {navLabels[id]}
+                  {item.label}
+                  {active && (
+                    <motion.span
+                      layoutId="groupNavUnderline"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-x-2 bottom-0 h-[3px] rounded-t-sm bg-[#f59e0b]"
+                    />
+                  )}
                 </button>
-              ))}
-            </nav>
+              );
+            })}
+          </nav>
 
-            <div className="flex items-center gap-2 ml-auto shrink-0">
-              <a
-                href={companyWebsiteHref}
-                onClick={(e) => handleCompanyNavClick(e, '/')}
-                className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#eda100] text-[#001631] text-xs font-semibold hover:bg-[#fcd34d] whitespace-nowrap transition-colors"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>ISHANGI COMPANY LTD</span>
-              </a>
+          <div className="flex items-center gap-2 ml-auto shrink-0">
+            <a
+              href={companyWebsiteHref}
+              onClick={(e) => handleCompanyNavClick(e, '/')}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[#0038a8]/25 bg-[#e8f0fe] text-[#0038a8] text-xs font-bold hover:bg-[#0038a8] hover:text-white whitespace-nowrap transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>COMPANY LTD</span>
+            </a>
 
-              <button
-                type="button"
-                onClick={() => setMobileNavOpen((v) => !v)}
-                aria-label={t.menuToggleAria}
-                className="lg:hidden p-2 rounded-xl border border-slate-200 text-[#002F56] hover:bg-[#f1f5f9]"
-              >
-                {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((v) => !v)}
+              aria-label={t.menuToggleAria}
+              className="lg:hidden p-2 rounded-md border border-[#cbd8ef] text-[#0038a8] hover:bg-[#e8f0fe]"
+            >
+              {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
           </div>
+        </div>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
           {mobileNavOpen && (
-            <div className="lg:hidden mt-2 rounded-2xl border border-slate-200 bg-white shadow-xl p-4 space-y-4">
+            <div className="lg:hidden mt-2 rounded-2xl border border-[#cbd8ef] bg-white shadow-xl p-4 space-y-4">
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {navOrder.map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => navigateTo(id)}
-                    className={`px-3 py-2 rounded-xl text-xs font-semibold text-left truncate ${
-                      section === id
-                        ? 'bg-[#002F56] text-white'
-                        : 'bg-[#f8fafc] text-[#002F56] border border-slate-200 hover:border-[#002F56]'
-                    }`}
-                  >
-                    {navLabels[id]}
-                  </button>
-                ))}
+                {headerNavItems.map((item) => {
+                  const active = isHeaderItemActive(item);
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => handleHeaderNavClick(item)}
+                      className={`px-3 py-2 rounded-xl text-xs font-semibold text-left truncate ${
+                        active
+                          ? 'bg-[#0038a8] text-white'
+                          : 'bg-[#f4f7fc] text-[#0038a8] border border-[#cbd8ef] hover:border-[#0038a8]'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
               </div>
-              <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div className="pt-3 border-t border-[#cbd8ef] flex flex-wrap items-center justify-between gap-3">
                 <a
                   href={companyWebsiteHref}
                   onClick={(e) => handleCompanyNavClick(e, '/')}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00447B]"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0066e0]"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>ISHANGI COMPANY LTD</span>
@@ -634,8 +721,8 @@ export default function GroupApp({
                       onClick={() => setLanguage(lang)}
                       className={`px-2.5 py-1 rounded-lg text-xs uppercase font-semibold ${
                         language === lang
-                          ? 'bg-[#002F56] text-white'
-                          : 'bg-[#f1f5f9] text-[#475569]'
+                          ? 'bg-[#0038a8] text-white'
+                          : 'bg-[#eaf0fa] text-[#475569]'
                       }`}
                     >
                       {lang}
@@ -651,58 +738,87 @@ export default function GroupApp({
       <main className="flex-1">
         {section === 'home' && (
           <>
-            {/* HERO SECTION (#002F56 AUCA Institutional Navy) */}
-            <section className="relative overflow-hidden ishangi-hero-bg text-white py-6 lg:py-8 border-b border-white/25">
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 1440 540"
-                fill="none"
-                preserveAspectRatio="none"
-                className="pointer-events-none absolute inset-0 w-full h-full opacity-20"
-              >
-                <path d="M0 420 Q 360 320 720 400 T 1440 340" stroke="#60a5fa" strokeWidth="1.2" />
-                <path d="M0 470 Q 420 370 860 440 T 1440 390" stroke="#fcd34d" strokeWidth="1.0" />
-                <path d="M0 160 Q 480 260 960 150 T 1440 210" stroke="#eda100" strokeWidth="0.9" />
-              </svg>
-
+            {/* HERO SECTION — DISTINCT FOREST EMERALD & GLOBAL GROWTH LOGO */}
+            <section className="relative overflow-hidden bg-gradient-to-br from-[#031233] via-[#0038a8] to-[#005be0] text-white py-7 lg:py-10 border-b-4 border-[#f59e0b]">
               <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-                  <div className="lg:col-span-7 space-y-5">
-                    <div className="inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#fcd34d]">
-                      <span className="w-8 h-[2px] bg-[#eda100] inline-block" />
-                      <span>{t.groupSubtitleTag}</span>
+                  {/* LEFT: Official ISHANGI GROUP Logo Showcase + Broadcast Desk */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                    className="lg:col-span-5"
+                  >
+                    <div className="rounded-xl border border-white/25 bg-white text-[#0f172a] overflow-hidden shadow-2xl">
+                      <div className="bg-white overflow-hidden">
+                        <img
+                          src="/assets/aistudio/Ishangi_Group_Corporate_Media_Logo_6e063145.png"
+                          alt="ISHANGI GROUP — Talent, Amakuru, Imyidagaduro n’ibindi"
+                          className="w-full h-auto object-cover block"
+                        />
+                      </div>
+
+                      <div className="border-t border-[#cbd8ef] bg-[#e8f0fe] px-5 py-3 flex items-center justify-between gap-3">
+                        <span className="text-[11px] font-mono-num font-bold uppercase tracking-[0.12em] text-[#0038a8] inline-flex items-center gap-1.5">
+                          <Radio className="w-3.5 h-3.5 text-[#0066e0]" />
+                          <span>
+                            {hasTvStream || hasRadioStream ? 'LIVE · RADIO & TV' : 'MEDIA & COMMUNITY'}
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => navigateTo('radio')}
+                          className="inline-flex items-center gap-1 text-xs font-bold text-[#0038a8] hover:text-[#b45309] cursor-pointer"
+                        >
+                          <span>{navLabels.radio}</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </motion.div>
+
+                  {/* RIGHT: Bold Editorial Intro & Actions */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+                    className="lg:col-span-7 space-y-5"
+                  >
+                    <div className="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.18em] text-[#fbbf24]">
+                      <span className="w-6 h-[3px] bg-[#f59e0b] inline-block rounded-full" />
+                      <span>Together for a Better Tomorrow</span>
                     </div>
 
                     <h1
-                      className="font-group-display font-semibold text-white leading-[1.08] tracking-tight"
-                      style={{ fontSize: 'clamp(2.15rem, 4.4vw, 3.35rem)', textWrap: 'balance' }}
+                      className="font-group-display font-bold text-white leading-[1.08] tracking-tight"
+                      style={{ fontSize: 'clamp(2.1rem, 4.3vw, 3.3rem)', textWrap: 'balance' }}
                     >
                       {language === 'rw' ? (
                         <>
                           Inkuru, Siporo{' '}
-                          <em className="text-[#fcd34d] font-medium italic">n’Iterambere ry’Abaturage.</em>
+                          <span className="text-[#fbbf24]">n’Iterambere ry’Abaturage.</span>
                         </>
                       ) : language === 'fr' ? (
                         <>
                           Récits, Sport, Talents{' '}
-                          <em className="text-[#fcd34d] font-medium italic">&amp; Communauté.</em>
+                          <span className="text-[#fbbf24]">&amp; Communauté.</span>
                         </>
                       ) : (
                         <>
                           ISHANGI GROUP{' '}
-                          <em className="text-[#fcd34d] font-medium italic">Media &amp; Community</em>
+                          <span className="text-[#fbbf24]">Media &amp; Community</span>
                         </>
                       )}
                     </h1>
 
-                    <p className="text-base text-slate-100 max-w-2xl leading-relaxed line-clamp-2">
+                    <p className="text-base text-blue-50/95 max-w-2xl leading-relaxed line-clamp-2">
                       {getStrictText(siteContent.groupIntro, language)}
                     </p>
 
-                    <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-xs sm:text-sm text-white">
+                    <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-xs sm:text-sm text-white">
                       {PAGE_SUMMARIES[language].groupHome.bullets.map((item, idx) => (
-                        <li key={idx} className="flex items-start gap-2">
-                          <CheckCircle2 className="w-4 h-4 text-[#fcd34d] shrink-0 mt-0.5" />
+                        <li key={idx} className="flex items-start gap-2 bg-white/[0.07] border border-white/15 rounded-md px-3 py-2">
+                          <CheckCircle2 className="w-4 h-4 text-[#fbbf24] shrink-0 mt-0.5" />
                           <span className="leading-snug">{item}</span>
                         </li>
                       ))}
@@ -712,9 +828,9 @@ export default function GroupApp({
                       <button
                         type="button"
                         onClick={() => navigateTo('radio')}
-                        className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#eda100] text-[#001631] text-sm font-semibold hover:bg-[#fcd34d] transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-2 px-6 py-3 rounded-md bg-[#f59e0b] text-[#041b4d] text-sm font-bold hover:bg-[#fbbf24] transition-colors cursor-pointer shadow-md"
                       >
-                        <Play className="w-4 h-4" />
+                        <Play className="w-4 h-4 fill-current" />
                         <span>
                           {language === 'rw'
                             ? 'Umva & Reba Radio/TV'
@@ -726,110 +842,172 @@ export default function GroupApp({
                       <button
                         type="button"
                         onClick={() => navigateTo('outreach')}
-                        className="px-6 py-3 rounded-full border border-white/60 bg-[#0a3860] text-white text-sm font-semibold hover:bg-[#0d4778] transition-colors cursor-pointer"
+                        className="px-6 py-3 rounded-md border border-white/55 bg-white/10 text-white text-sm font-semibold hover:bg-white/20 transition-colors cursor-pointer"
                       >
                         {navLabels.outreach}
                       </button>
                     </div>
-                  </div>
+                  </motion.div>
+                </div>
+              </div>
+            </section>
 
-                  {/* Broadcast Desk Status Panel */}
-                  <div className="lg:col-span-5">
-                    <div className="rounded-2xl border border-white/20 bg-white text-[#0f172a] overflow-hidden shadow-2xl">
-                      <div className="px-5 py-3 border-b border-slate-200 bg-[#f1f5f9] flex items-center justify-between">
-                        <span className="text-[11px] font-mono-num font-semibold uppercase tracking-[0.12em] text-[#002F56] inline-flex items-center gap-1.5">
-                          <Radio className="w-3.5 h-3.5 text-[#a16207]" />
-                          <span>
-                            {hasTvStream || hasRadioStream
-                              ? language === 'rw'
-                                ? 'LIVE · RADIO & TV'
-                                : language === 'fr'
-                                  ? 'EN DIRECT · RADIO & TV'
-                                  : 'ON AIR · RADIO & TV'
-                              : language === 'rw'
-                                ? 'STUDIO · RADIO & TV'
-                                : language === 'fr'
-                                  ? 'STUDIO · RADIO & TV'
-                                  : 'BROADCAST DESK'}
-                          </span>
-                        </span>
-                        <span className="text-xs font-mono-num text-[#64748b]">
-                          {publishedMedia.length}{' '}
-                          {language === 'rw' ? 'Ibiganiro' : language === 'fr' ? 'Émissions' : 'Programs'}
-                        </span>
-                      </div>
-
-                      <div className="p-5 space-y-3">
-                        {serverUnavailable ? (
-                          <ServerUnavailableNotice compact language={language} onRetry={loadGroupData} retrying={loading} />
-                        ) : hasTvStream || hasRadioStream ? (
-                          <div className="space-y-3">
-                            <h2 className="text-lg font-semibold text-[#002F56]">Ishangi Radio &amp; TV Online</h2>
-                            {hasRadioStream && !radioEmbed && (
-                              <audio controls className="w-full" src={siteContent.radioStreamUrl} />
-                            )}
-                            {hasTvStream && tvEmbed && (
-                              <div className="aspect-video w-full rounded-xl overflow-hidden border border-slate-200 bg-[#001631]">
-                                <iframe
-                                  src={tvEmbed}
-                                  title="Ishangi TV Live"
-                                  className="w-full h-full"
-                                  allowFullScreen
-                                />
-                              </div>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => navigateTo('radio')}
-                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00447B] hover:text-[#002F56] hover:underline"
-                            >
-                              <span>{navLabels.radio}</span>
-                              <ArrowRight className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="space-y-2">
-                            <h3 className="text-lg font-semibold text-[#002F56]">
-                              {language === 'rw'
-                                ? 'Umuyoboro wa Radio & TV urategurwa'
-                                : language === 'fr'
-                                  ? 'Flux en direct en préparation'
-                                  : 'Live broadcast desk ready'}
-                            </h3>
-                            <p className="text-sm text-[#475569] leading-relaxed line-clamp-2">
-                              {language === 'rw'
-                                ? 'Iyo aderesi ya Radio cyangwa TV ishyizweho, umukiriya ayirebera hano ako kanya.'
-                                : language === 'fr'
-                                  ? 'Le lecteur audio et vidéo en direct s’affiche dès que le flux est publié.'
-                                  : 'Live TV and Radio streams play here once configured in the Admin Media Desk.'}
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() => navigateTo('radio')}
-                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00447B] hover:text-[#002F56] hover:underline pt-1"
-                            >
-                              <span>{navLabels.radio}</span>
-                              <ArrowRight className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        )}
-                      </div>
+            {/* SAVED TV & RADIO VIDEOS (directly below hero on Home) */}
+            <section className="bg-white border-b border-[#cbd8ef] py-6 sm:py-8">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid size-9 place-items-center rounded-lg bg-[#0038a8] text-[#fbbf24]">
+                      <Tv className="w-5 h-5" />
+                    </span>
+                    <div>
+                      <h2 className="text-xl sm:text-2xl font-bold text-[#0038a8]">
+                        {language === 'rw'
+                          ? 'Videwo za TV & Radio'
+                          : language === 'fr'
+                            ? 'Vidéos TV & Radio'
+                            : 'Saved TV & Radio Videos'}
+                      </h2>
+                      <p className="text-xs text-[#475569]">
+                        {language === 'rw'
+                          ? 'Ibiganiro n’amashusho yabitswe kuri ISHANGI TV na Radio'
+                          : language === 'fr'
+                            ? 'Émissions et vidéos enregistrées sur ISHANGI TV et Radio'
+                            : 'Recorded shows and broadcasts from ISHANGI TV & Radio'}
+                      </p>
                     </div>
                   </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBroadcastChannel('tv');
+                        navigateTo('radio');
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[#0038a8] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0066e0] transition-colors cursor-pointer"
+                    >
+                      <Tv className="w-3.5 h-3.5 text-[#fbbf24]" />
+                      <span>TV</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBroadcastChannel('radio');
+                        navigateTo('radio');
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[#f59e0b] px-3.5 py-2 text-xs font-bold text-[#041b4d] hover:bg-[#fbbf24] transition-colors cursor-pointer"
+                    >
+                      <Radio className="w-3.5 h-3.5" />
+                      <span>Radio</span>
+                    </button>
+                  </div>
                 </div>
+
+                {savedTvRadioVideos.length === 0 ? (
+                  <div className="rounded-xl border border-[#cbd8ef] bg-[#f4f7fc] px-5 py-6 text-sm text-[#475569] flex flex-wrap items-center justify-between gap-3">
+                    <span>
+                      {language === 'rw'
+                        ? 'Nta videwo cyangwa ibiganiro bya TV & Radio birabikwa ubu.'
+                        : language === 'fr'
+                          ? 'Aucune vidéo TV & Radio enregistrée pour le moment.'
+                          : 'No saved TV & Radio videos published yet.'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBroadcastChannel('tv');
+                        navigateTo('radio');
+                      }}
+                      className="text-xs font-bold text-[#0038a8] hover:text-[#0066e0] underline cursor-pointer"
+                    >
+                      TV &amp; Radio →
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {savedTvRadioVideos.slice(0, 8).map((vid, idx) => (
+                      <motion.article
+                        key={vid.id}
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: idx * 0.04, duration: 0.28 }}
+                        whileHover={{ y: -3 }}
+                        className="rounded-xl border border-[#cbd8ef] bg-[#f4f7fc] overflow-hidden flex flex-col justify-between shadow-xs hover:shadow-md hover:border-[#0038a8]/50 transition-all"
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActiveVideoEmbed({ title: vid.title, url: vid.videoUrl })
+                          }
+                          className="group relative aspect-video w-full bg-[#041b4d] overflow-hidden text-left cursor-pointer"
+                        >
+                          {vid.thumbnailUrl ? (
+                            <img
+                              src={vid.thumbnailUrl}
+                              alt={vid.title}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                              referrerPolicy="no-referrer"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#041b4d] to-[#0038a8] text-[#fbbf24]">
+                              {vid.kind === 'radio' ? (
+                                <Radio className="w-9 h-9" />
+                              ) : (
+                                <Tv className="w-9 h-9" />
+                              )}
+                            </div>
+                          )}
+                          <span className="absolute inset-0 flex items-center justify-center bg-[#041b4d]/25 group-hover:bg-[#041b4d]/45 transition-colors">
+                            <span className="grid size-11 place-items-center rounded-full bg-[#f59e0b] text-[#041b4d] shadow-md group-hover:scale-110 transition-transform">
+                              <Play className="w-5 h-5 fill-current ml-0.5" />
+                            </span>
+                          </span>
+                          <span className="absolute top-2 left-2 rounded-sm bg-[#041b4d]/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#fbbf24]">
+                            {vid.category}
+                          </span>
+                        </button>
+
+                        <div className="p-3.5 space-y-1.5 flex-1 flex flex-col justify-between bg-white">
+                          <div className="space-y-1">
+                            <h3 className="text-sm font-bold text-[#0038a8] leading-snug line-clamp-2">
+                              {vid.title}
+                            </h3>
+                            {vid.description && (
+                              <p className="text-xs text-[#475569] line-clamp-2">
+                                {vid.description}
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex items-center justify-between pt-2 border-t border-[#cbd8ef]/70 text-[11px]">
+                            <span className="font-mono-num text-[#64748b]">{vid.date}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setActiveVideoEmbed({ title: vid.title, url: vid.videoUrl })
+                              }
+                              className="font-bold text-[#0038a8] hover:text-[#0066e0] hover:underline cursor-pointer"
+                            >
+                              {language === 'rw' ? 'Reba →' : language === 'fr' ? 'Voir →' : 'Watch →'}
+                            </button>
+                          </div>
+                        </div>
+                      </motion.article>
+                    ))}
+                  </div>
+                )}
               </div>
             </section>
 
             {/* Real Published Photo Mosaic */}
             {homeRealPhotos.length > 0 && (
-              <section className="bg-white border-b border-slate-200 py-4 sm:py-5">
+              <section className="bg-white border-b border-[#cbd8ef] py-4 sm:py-5">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-2xl font-semibold text-[#002F56]">{navLabels.gallery}</h2>
+                    <h2 className="text-2xl font-semibold text-[#0038a8]">{navLabels.gallery}</h2>
                     <button
                       type="button"
                       onClick={() => navigateTo('gallery')}
-                      className="text-xs font-semibold text-[#00447B] hover:text-[#002F56] hover:underline"
+                      className="text-xs font-semibold text-[#0066e0] hover:text-[#0038a8] hover:underline"
                     >
                       {navLabels.gallery} →
                     </button>
@@ -840,7 +1018,7 @@ export default function GroupApp({
                         key={photo.id}
                         type="button"
                         onClick={() => navigateTo(photo.sectionTarget)}
-                        className={`group relative overflow-hidden rounded-2xl border border-slate-200 text-left shadow-xs ${
+                        className={`group relative overflow-hidden rounded-2xl border border-[#cbd8ef] text-left shadow-xs ${
                           idx === 0 ? 'col-span-2 row-span-2 min-h-[240px]' : 'min-h-[130px]'
                         }`}
                       >
@@ -851,7 +1029,7 @@ export default function GroupApp({
                           referrerPolicy="no-referrer"
                         />
                         <div className="absolute inset-0 ishangi-card-scrim p-3.5 flex flex-col justify-end">
-                          <span className="text-[11px] font-semibold uppercase text-[#fcd34d]">
+                          <span className="text-[11px] font-semibold uppercase text-[#fbbf24]">
                             {photo.subtitle}
                           </span>
                           <span className="text-sm font-semibold text-white truncate">{photo.title}</span>
@@ -867,8 +1045,8 @@ export default function GroupApp({
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <div className="eyebrow text-[#a16207] mb-1">ISHANGI GROUP</div>
-                  <h2 className="text-2xl sm:text-3xl font-semibold text-[#002F56]">
+                  <div className="eyebrow text-[#b45309] mb-1">ISHANGI GROUP</div>
+                  <h2 className="text-2xl sm:text-3xl font-semibold text-[#0038a8]">
                     {language === 'rw'
                       ? 'Sura Ibikorwa bya ISHANGI GROUP'
                       : language === 'fr'
@@ -885,7 +1063,7 @@ export default function GroupApp({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-slate-200 rounded-2xl overflow-hidden border border-slate-200 shadow-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
                   {
                     num: '01',
@@ -927,37 +1105,43 @@ export default function GroupApp({
                     id: 'news' as GroupSectionKey,
                     desc: `${news.length} ${language === 'rw' ? 'Amakuru' : 'Updates'}`,
                   },
-                ].map((card) => (
-                  <button
+                ].map((card, idx) => (
+                  <motion.button
                     key={card.id}
                     type="button"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: idx * 0.035, duration: 0.28 }}
+                    whileHover={{ y: -3 }}
                     onClick={() => navigateTo(card.id)}
-                    className="text-left bg-white hover:bg-[#f1f5f9] p-5 space-y-2.5 group flex flex-col justify-between cursor-pointer transition-colors"
+                    className="text-left bg-white hover:bg-[#e8f0fe]/60 p-5 rounded-xl border border-[#cbd8ef] border-t-4 border-t-[#0038a8] hover:border-t-[#f59e0b] space-y-3 group flex flex-col justify-between cursor-pointer transition-all shadow-xs hover:shadow-md"
                   >
-                    <div className="flex items-center justify-between text-xs font-mono-num text-[#64748b]">
-                      <span className="text-[#a16207] font-semibold">{card.num}</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#002F56] opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                    <div className="flex items-center justify-between text-xs font-mono-num">
+                      <span className="inline-flex items-center justify-center rounded-md bg-[#0038a8] text-[#fbbf24] font-bold px-2 py-0.5 text-[11px]">
+                        {card.num}
+                      </span>
+                      <ArrowRight className="w-4 h-4 text-[#0066e0] group-hover:translate-x-1 transition-transform" />
                     </div>
                     <div className="space-y-1">
-                      <div className="font-group-display font-semibold text-base text-[#002F56] group-hover:text-[#00447B] transition-colors">
+                      <div className="font-group-display font-bold text-base text-[#0038a8]">
                         {navLabels[card.id]}
                       </div>
-                      <div className="text-xs text-[#64748b] font-mono-num">{card.desc}</div>
+                      <div className="text-xs text-[#475569] font-mono-num">{card.desc}</div>
                     </div>
-                  </button>
+                  </motion.button>
                 ))}
               </div>
             </section>
 
             {/* Latest Shared & Group News */}
-            <section className="bg-[#f1f5f9] border-t border-slate-200 py-4 sm:py-5">
+            <section className="bg-[#eaf0fa] border-t border-[#cbd8ef] py-4 sm:py-5">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
                 <div className="flex items-center justify-between gap-4">
-                  <h2 className="text-2xl sm:text-3xl font-semibold text-[#002F56]">{navLabels.news}</h2>
+                  <h2 className="text-2xl sm:text-3xl font-semibold text-[#0038a8]">{navLabels.news}</h2>
                   <button
                     type="button"
                     onClick={() => navigateTo('news')}
-                    className="text-xs font-semibold text-[#00447B] hover:text-[#002F56] hover:underline"
+                    className="text-xs font-semibold text-[#0066e0] hover:text-[#0038a8] hover:underline"
                   >
                     {navLabels.news} →
                   </button>
@@ -967,7 +1151,7 @@ export default function GroupApp({
                   serverUnavailable ? (
                     <ServerUnavailableNotice language={language} onRetry={loadGroupData} retrying={loading} />
                   ) : (
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-[#475569]">
+                    <div className="rounded-2xl border border-[#cbd8ef] bg-white p-5 text-sm text-[#475569]">
                       {language === 'rw'
                         ? 'Amatangazo n’amakuru ya ISHANGI GROUP azagaragara hano namara gushyirwaho.'
                         : 'Announcements and updates will appear here once published from the shared admin system.'}
@@ -978,14 +1162,14 @@ export default function GroupApp({
                     {news.slice(0, 3).map((post) => (
                       <article
                         key={post.id}
-                        className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 flex flex-col justify-between shadow-xs hover:border-[#002F56]/40 transition-colors"
+                        className="rounded-2xl border border-[#cbd8ef] bg-white p-5 space-y-3 flex flex-col justify-between shadow-xs hover:border-[#0038a8]/40 transition-colors"
                       >
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between text-xs text-[#64748b]">
-                            <span className="font-semibold text-[#a16207]">{post.category}</span>
+                            <span className="font-semibold text-[#b45309]">{post.category}</span>
                             <span className="font-mono-num">{post.publishedAt}</span>
                           </div>
-                          <h3 className="text-lg font-semibold text-[#002F56] leading-snug">
+                          <h3 className="text-lg font-semibold text-[#0038a8] leading-snug">
                             {getStrictText(post.title, language, true)}
                           </h3>
                           <p className="text-sm text-[#475569] line-clamp-2">
@@ -995,7 +1179,7 @@ export default function GroupApp({
                         <button
                           type="button"
                           onClick={() => setActiveNews(post)}
-                          className="text-left text-xs font-semibold text-[#00447B] hover:text-[#002F56] hover:underline pt-1"
+                          className="text-left text-xs font-semibold text-[#0066e0] hover:text-[#0038a8] hover:underline pt-1"
                         >
                           {t.viewDetails} →
                         </button>
@@ -1032,17 +1216,17 @@ export default function GroupApp({
                 { label: language === 'rw' ? 'Intego Zihariye' : language === 'fr' ? 'Objectifs' : 'Objectives', body: siteContent.groupObjectives },
                 { label: language === 'rw' ? 'Akamaro mu Muryango' : language === 'fr' ? 'Impact Communautaire' : 'Community Impact', body: siteContent.groupImpact },
               ].map((block) => (
-                <div key={block.label} className="rounded-2xl border border-slate-200 bg-white p-6 space-y-2 shadow-xs">
-                  <h2 className="text-lg font-semibold text-[#a16207]">{block.label}</h2>
+                <div key={block.label} className="rounded-2xl border border-[#cbd8ef] bg-white p-6 space-y-2 shadow-xs">
+                  <h2 className="text-lg font-semibold text-[#b45309]">{block.label}</h2>
                   <p className="text-sm text-[#475569] leading-relaxed">
                     {getStrictText(block.body, language)}
                   </p>
                 </div>
               ))}
 
-              <div className="rounded-2xl border border-[#002F56] bg-[#002F56] text-white p-6 space-y-3 flex flex-col justify-between shadow-sm">
+              <div className="rounded-2xl border border-[#0038a8] bg-[#0038a8] text-white p-6 space-y-3 flex flex-col justify-between shadow-sm">
                 <div className="space-y-2">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[#fcd34d]">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-[#fbbf24]">
                     Parent Organization
                   </div>
                   <h2 className="text-xl font-semibold text-white">ISHANGI COMPANY LTD</h2>
@@ -1053,7 +1237,7 @@ export default function GroupApp({
                 <a
                   href={companyWebsiteHref}
                   onClick={(e) => handleCompanyNavClick(e, '/')}
-                  className="inline-flex items-center gap-2 text-xs font-semibold text-[#fcd34d] hover:text-[#eda100] hover:underline"
+                  className="inline-flex items-center gap-2 text-xs font-semibold text-[#fbbf24] hover:text-[#f59e0b] hover:underline"
                 >
                   <span>ISHANGI COMPANY LTD</span>
                   <ArrowRight className="w-4 h-4" />
@@ -1063,164 +1247,24 @@ export default function GroupApp({
           </section>
         )}
 
-        {/* RADIO & TV ONLINE */}
+        {/* RADIO & TV ONLINE — RBA-INSPIRED BROADCAST PORTAL */}
         {section === 'radio' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-5">
-            <PageSummaryBanner
-              eyebrow="ISHANGI MEDIA"
-              title={navLabels.radio}
-              summary={PAGE_SUMMARIES[language].groupRadio.summary}
-              bullets={PAGE_SUMMARIES[language].groupRadio.bullets}
-            />
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-8 space-y-3">
-                <div className="aspect-video w-full rounded-2xl overflow-hidden border border-slate-200 bg-[#001631] flex items-center justify-center shadow-sm">
-                  {hasTvStream ? (
-                    tvEmbed ? (
-                      <iframe
-                        src={tvEmbed}
-                        title="Ishangi TV Online"
-                        className="w-full h-full"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowFullScreen
-                      />
-                    ) : (
-                      <video controls className="w-full h-full" src={siteContent.tvStreamUrl} />
-                    )
-                  ) : (
-                    <div className="text-center p-6 space-y-2">
-                      <Tv className="w-10 h-10 text-[#fcd34d] mx-auto" />
-                      <h2 className="text-xl font-semibold text-white">Ishangi TV Online</h2>
-                      <p className="text-sm text-slate-100 max-w-md mx-auto">
-                        {language === 'rw'
-                          ? 'Umuyobozi w’itangazamakuru nashyiramo aderesi ya TV, amashusho azagaragara hano ako kanya.'
-                          : 'Add a live TV stream URL in the shared Admin Media Desk to broadcast here.'}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="lg:col-span-4 rounded-2xl border border-slate-200 bg-white p-6 space-y-5 shadow-xs">
-                <div className="flex items-center gap-2.5">
-                  <Radio className="w-5 h-5 text-[#a16207]" />
-                  <h2 className="text-xl font-semibold text-[#002F56]">Ishangi Radio Online</h2>
-                </div>
-
-                {hasRadioStream ? (
-                  radioEmbed ? (
-                    <div className="aspect-video rounded-xl overflow-hidden border border-slate-200 bg-[#f1f5f9]">
-                      <iframe src={radioEmbed} title="Ishangi Radio Online" className="w-full h-full" allowFullScreen />
-                    </div>
-                  ) : (
-                    <audio controls className="w-full" src={siteContent.radioStreamUrl} />
-                  )
-                ) : (
-                  <p className="text-sm text-[#475569]">
-                    {language === 'rw'
-                      ? 'Umuyoboro w’amajwi (Radio stream) nturasakazwa ubu.'
-                      : 'Live audio stream URL has not been published yet.'}
-                  </p>
-                )}
-
-                <div className="space-y-2 pt-2 border-t border-slate-200">
-                  <h3 className="text-sm font-semibold uppercase tracking-wider text-[#a16207]">
-                    {language === 'rw' ? 'Gahunda y’Ibiganiro' : language === 'fr' ? 'Grille des programmes' : 'Program Schedule'}
-                  </h3>
-                  {publishedMedia.length === 0 ? (
-                    <p className="text-xs text-[#475569]">
-                      {language === 'rw' ? 'Nta gahunda iratangazwa.' : 'Schedule to be published.'}
-                    </p>
-                  ) : (
-                    <table className="w-full text-xs">
-                      <tbody>
-                        {publishedMedia.map((prog) => (
-                          <tr key={prog.id} className="border-b border-slate-200">
-                            <td className="py-2 pr-2 font-mono-num text-[#a16207] whitespace-nowrap">
-                              {prog.scheduleDayTime || prog.kind.toUpperCase()}
-                            </td>
-                            <td className="py-2 font-medium text-[#002F56]">{getStrictText(prog.title, language, true)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-6 pt-4 border-t border-slate-200">
-              <h2 className="text-2xl font-semibold text-[#002F56]">
-                {language === 'rw'
-                  ? 'Ibiganiro Byafashwe & Amashusho'
-                  : language === 'fr'
-                    ? 'Émissions enregistrées & Vidéos'
-                    : 'Recorded Shows & Video Library'}
-              </h2>
-              {publishedMedia.length === 0 && videos.length === 0 ? (
-                serverUnavailable ? (
-                  <ServerUnavailableNotice language={language} onRetry={loadGroupData} retrying={loading} />
-                ) : (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-[#475569]">
-                    {language === 'rw'
-                      ? 'Ibiganiro byafashwe, amakuru n’amashusho bizagaragara hano.'
-                      : 'Recorded programs, interviews, and media broadcasts will appear here once published.'}
-                  </div>
-                )
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {publishedMedia.map((item) => (
-                    <article
-                      key={item.id}
-                      className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 shadow-xs"
-                    >
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="uppercase font-semibold text-[#a16207]">{item.kind}</span>
-                        {item.scheduleDayTime && <span className="font-mono-num text-[#475569]">{item.scheduleDayTime}</span>}
-                      </div>
-                      <h3 className="text-lg font-semibold text-[#002F56]">{getStrictText(item.title, language, true)}</h3>
-                      <p className="text-sm text-[#475569]">{getStrictText(item.description, language)}</p>
-                      {item.hostName && (
-                        <div className="text-xs text-[#a16207] font-medium">{item.hostName}</div>
-                      )}
-                      {item.streamOrVideoUrl && renderMediaEmbed(item.streamOrVideoUrl, getStrictText(item.title, language, true))}
-                    </article>
-                  ))}
-
-                  {videos.map((vid) => (
-                    <article
-                      key={vid.id}
-                      className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3 flex flex-col justify-between shadow-xs"
-                    >
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="uppercase font-semibold text-[#a16207]">{vid.category}</span>
-                          {vid.publishedAt && <span className="font-mono-num text-[#475569]">{vid.publishedAt}</span>}
-                        </div>
-                        <h3 className="text-lg font-semibold text-[#002F56]">{getStrictText(vid.title, language, true)}</h3>
-                        <p className="text-sm text-[#475569]">{getStrictText(vid.description, language)}</p>
-                      </div>
-                      {vid.videoUrl && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setActiveVideoEmbed({
-                              title: getStrictText(vid.title, language, true),
-                              url: vid.videoUrl,
-                            })
-                          }
-                          className="inline-flex items-center gap-2 text-xs font-semibold text-[#a16207] hover:text-[#00447B] hover:underline pt-2"
-                        >
-                          <Play className="w-4 h-4" />
-                          <span>{language === 'rw' ? 'Reba Videwo' : 'Watch video'}</span>
-                        </button>
-                      )}
-                    </article>
-                  ))}
-                </div>
-              )}
-            </div>
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+            {serverUnavailable && publishedMedia.length === 0 && videos.length === 0 ? (
+              <ServerUnavailableNotice language={language} onRetry={loadGroupData} retrying={loading} />
+            ) : (
+              <IshangiRadioPortal
+                siteContent={siteContent}
+                branches={data.branches}
+                publishedMedia={publishedMedia}
+                videos={videos}
+                news={news}
+                language={language}
+                initialChannel={broadcastChannel}
+                onOpenNews={(post) => setActiveNews(post)}
+                onOpenVideo={(payload) => setActiveVideoEmbed(payload)}
+              />
+            )}
           </section>
         )}
 
@@ -1254,7 +1298,7 @@ export default function GroupApp({
                 <button
                   type="button"
                   onClick={() => navigateTo('football')}
-                  className="px-5 py-2.5 rounded-full bg-[#002F56] text-white text-xs font-semibold hover:bg-[#00447B] transition-colors"
+                  className="px-5 py-2.5 rounded-full bg-[#0038a8] text-white text-xs font-semibold hover:bg-[#0066e0] transition-colors"
                 >
                   {navLabels.football} →
                 </button>
@@ -1280,8 +1324,8 @@ export default function GroupApp({
             />
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4 shadow-xs">
-                <h2 className="text-xl font-semibold text-[#002F56]">
+              <div className="rounded-2xl border border-[#cbd8ef] bg-white p-6 space-y-4 shadow-xs">
+                <h2 className="text-xl font-semibold text-[#0038a8]">
                   {language === 'rw' ? 'Imikino Iteganijwe' : language === 'fr' ? 'Prochains matchs' : 'Fixtures'}
                 </h2>
                 {footballDisplayItems.filter((i) => !i.matchScore).length === 0 ? (
@@ -1291,7 +1335,7 @@ export default function GroupApp({
                 ) : (
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-slate-200 text-xs text-[#475569]">
+                      <tr className="border-b border-[#cbd8ef] text-xs text-[#475569]">
                         <th className="py-2 text-left">{t.dateTimeLabel}</th>
                         <th className="py-2 text-left">Match</th>
                         <th className="py-2 text-left">{t.district}</th>
@@ -1301,11 +1345,11 @@ export default function GroupApp({
                       {footballDisplayItems
                         .filter((i) => !i.matchScore)
                         .map((item) => (
-                          <tr key={item.id} className="border-b border-slate-200">
-                            <td className="py-2.5 pr-3 font-mono-num text-xs text-[#a16207]">
+                          <tr key={item.id} className="border-b border-[#cbd8ef]">
+                            <td className="py-2.5 pr-3 font-mono-num text-xs text-[#b45309]">
                               {item.eventDate || item.statusLabel}
                             </td>
-                            <td className="py-2.5 pr-3 font-semibold text-[#002F56]">
+                            <td className="py-2.5 pr-3 font-semibold text-[#0038a8]">
                               {item.matchTeams || getStrictText(item.title, language, true)}
                             </td>
                             <td className="py-2.5 text-xs text-[#475569]">{item.location || '—'}</td>
@@ -1316,8 +1360,8 @@ export default function GroupApp({
                 )}
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4 shadow-xs">
-                <h2 className="text-xl font-semibold text-[#002F56]">
+              <div className="rounded-2xl border border-[#cbd8ef] bg-white p-6 space-y-4 shadow-xs">
+                <h2 className="text-xl font-semibold text-[#0038a8]">
                   {language === 'rw' ? 'Ibisubizo by’Imikino' : language === 'fr' ? 'Résultats' : 'Results'}
                 </h2>
                 {footballDisplayItems.filter((i) => Boolean(i.matchScore)).length === 0 ? (
@@ -1327,7 +1371,7 @@ export default function GroupApp({
                 ) : (
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-slate-200 text-xs text-[#475569]">
+                      <tr className="border-b border-[#cbd8ef] text-xs text-[#475569]">
                         <th className="py-2 text-left">{t.dateTimeLabel}</th>
                         <th className="py-2 text-left">Match</th>
                         <th className="py-2 text-left">Score</th>
@@ -1337,14 +1381,14 @@ export default function GroupApp({
                       {footballDisplayItems
                         .filter((i) => Boolean(i.matchScore))
                         .map((item) => (
-                          <tr key={item.id} className="border-b border-slate-200">
+                          <tr key={item.id} className="border-b border-[#cbd8ef]">
                             <td className="py-2.5 pr-3 font-mono-num text-xs text-[#475569]">
                               {item.eventDate || '—'}
                             </td>
-                            <td className="py-2.5 pr-3 font-semibold text-[#002F56]">
+                            <td className="py-2.5 pr-3 font-semibold text-[#0038a8]">
                               {item.matchTeams || getStrictText(item.title, language, true)}
                             </td>
-                            <td className="py-2.5 font-mono-num font-bold text-[#a16207]">
+                            <td className="py-2.5 font-mono-num font-bold text-[#b45309]">
                               {item.matchScore}
                             </td>
                           </tr>
@@ -1357,12 +1401,12 @@ export default function GroupApp({
 
             {footballPhotos.length > 0 && (
               <div className="space-y-4">
-                <h2 className="text-2xl font-semibold text-[#002F56]">{navLabels.gallery}</h2>
+                <h2 className="text-2xl font-semibold text-[#0038a8]">{navLabels.gallery}</h2>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
                   {footballPhotos.map((item) => (
                     <div
                       key={item.id}
-                      className="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-xs"
+                      className="rounded-xl border border-[#cbd8ef] bg-white overflow-hidden shadow-xs"
                     >
                       {item.mediaType === 'photo' && (
                         <img
@@ -1372,7 +1416,7 @@ export default function GroupApp({
                           referrerPolicy="no-referrer"
                         />
                       )}
-                      <div className="p-3 text-xs font-semibold text-[#002F56] truncate">
+                      <div className="p-3 text-xs font-semibold text-[#0038a8] truncate">
                         {getStrictText(item.title, language, true)}
                       </div>
                     </div>
@@ -1460,8 +1504,8 @@ export default function GroupApp({
                   }}
                   className={`px-4 py-2 rounded-full text-xs font-semibold border transition-colors ${
                     galleryCategory === cat
-                      ? 'bg-[#002F56] text-white border-[#002F56]'
-                      : 'bg-white text-[#475569] border-slate-200 hover:border-[#002F56] hover:text-[#002F56]'
+                      ? 'bg-[#0038a8] text-white border-[#0038a8]'
+                      : 'bg-white text-[#475569] border-[#cbd8ef] hover:border-[#0038a8] hover:text-[#0038a8]'
                   }`}
                 >
                   {cat === 'all'
@@ -1479,7 +1523,7 @@ export default function GroupApp({
               serverUnavailable ? (
                 <ServerUnavailableNotice language={language} onRetry={loadGroupData} retrying={loading} />
               ) : (
-                <div className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-[#475569]">
+                <div className="rounded-2xl border border-[#cbd8ef] bg-white p-8 text-sm text-[#475569]">
                   {language === 'rw'
                     ? 'Nta mafoto cyangwa amashusho arashyirwa muri iki cyiciro.'
                     : 'No photos or videos have been published in this gallery category yet.'}
@@ -1492,11 +1536,11 @@ export default function GroupApp({
                     key={item.id}
                     type="button"
                     onClick={() => setLightboxIdx(idx)}
-                    className="group text-left rounded-2xl border border-slate-200 bg-white overflow-hidden hover:border-[#002F56] transition-all shadow-xs"
+                    className="group text-left rounded-2xl border border-[#cbd8ef] bg-white overflow-hidden hover:border-[#0038a8] transition-all shadow-xs"
                   >
-                    <div className="aspect-square bg-[#001631] relative overflow-hidden">
+                    <div className="aspect-square bg-[#041b4d] relative overflow-hidden">
                       {item.mediaType === 'video' ? (
-                        <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-[#fcd34d]">
+                        <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-[#fbbf24]">
                           <Play className="w-8 h-8" />
                           <span className="text-[11px] uppercase font-semibold">Video</span>
                         </div>
@@ -1510,10 +1554,10 @@ export default function GroupApp({
                       )}
                     </div>
                     <div className="p-3 space-y-0.5">
-                      <div className="text-[11px] text-[#a16207] font-semibold">
+                      <div className="text-[11px] text-[#b45309] font-semibold">
                         {localizeGalleryCategory(item.category, language)}
                       </div>
-                      <div className="text-xs font-semibold text-[#002F56] truncate">
+                      <div className="text-xs font-semibold text-[#0038a8] truncate">
                         {getStrictText(item.title, language, true)}
                       </div>
                     </div>
@@ -1538,7 +1582,7 @@ export default function GroupApp({
               serverUnavailable ? (
                 <ServerUnavailableNotice language={language} onRetry={loadGroupData} retrying={loading} />
               ) : (
-                <div className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-[#475569]">
+                <div className="rounded-2xl border border-[#cbd8ef] bg-white p-8 text-sm text-[#475569]">
                   {language === 'rw'
                     ? 'Amakuru mashya ya ISHANGI GROUP azagaragara hano.'
                     : 'News announcements for ISHANGI GROUP will appear here once published.'}
@@ -1549,14 +1593,14 @@ export default function GroupApp({
                 {news.map((post) => (
                   <article
                     key={post.id}
-                    className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 flex flex-col justify-between shadow-xs hover:border-[#002F56]/40 transition-colors"
+                    className="rounded-2xl border border-[#cbd8ef] bg-white p-5 space-y-3 flex flex-col justify-between shadow-xs hover:border-[#0038a8]/40 transition-colors"
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between text-xs text-[#475569]">
-                        <span className="font-semibold text-[#a16207]">{post.category}</span>
+                        <span className="font-semibold text-[#b45309]">{post.category}</span>
                         <span className="font-mono-num">{post.publishedAt}</span>
                       </div>
-                      <h2 className="text-xl font-semibold text-[#002F56] leading-snug">
+                      <h2 className="text-xl font-semibold text-[#0038a8] leading-snug">
                         {getStrictText(post.title, language, true)}
                       </h2>
                       <p className="text-sm text-[#475569] leading-relaxed">
@@ -1566,7 +1610,7 @@ export default function GroupApp({
                     <button
                       type="button"
                       onClick={() => setActiveNews(post)}
-                      className="text-left text-xs font-semibold text-[#a16207] hover:text-[#00447B] hover:underline pt-2"
+                      className="text-left text-xs font-semibold text-[#b45309] hover:text-[#0066e0] hover:underline pt-2"
                     >
                       {t.viewDetails} →
                     </button>
@@ -1588,44 +1632,44 @@ export default function GroupApp({
             />
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <div className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-6 space-y-5 shadow-xs">
-                <h2 className="text-xl font-semibold text-[#002F56]">ISHANGI GROUP &amp; ISHANGI COMPANY LTD</h2>
+              <div className="lg:col-span-5 rounded-2xl border border-[#cbd8ef] bg-white p-6 space-y-5 shadow-xs">
+                <h2 className="text-xl font-semibold text-[#0038a8]">ISHANGI GROUP &amp; ISHANGI COMPANY LTD</h2>
                 <p className="text-sm text-[#475569] leading-relaxed">
                   {getStrictText(siteContent.groupIntro, language)}
                 </p>
-                <div className="space-y-3 text-sm pt-2 border-t border-slate-200 text-[#002F56]">
+                <div className="space-y-3 text-sm pt-2 border-t border-[#cbd8ef] text-[#0038a8]">
                   <div className="flex items-center gap-3">
-                    <Phone className="w-4 h-4 text-[#a16207] shrink-0" />
-                    <a href={`tel:${siteContent.phone.replace(/\s+/g, '')}`} className="font-mono-num hover:underline text-[#002F56]">
+                    <Phone className="w-4 h-4 text-[#b45309] shrink-0" />
+                    <a href={`tel:${siteContent.phone.replace(/\s+/g, '')}`} className="font-mono-num hover:underline text-[#0038a8]">
                       {siteContent.phone}
                     </a>
                   </div>
                   <div className="flex items-center gap-3">
-                    <Mail className="w-4 h-4 text-[#a16207] shrink-0" />
-                    <a href={`mailto:${siteContent.email}`} className="hover:underline text-[#002F56]">
+                    <Mail className="w-4 h-4 text-[#b45309] shrink-0" />
+                    <a href={`mailto:${siteContent.email}`} className="hover:underline text-[#0038a8]">
                       {siteContent.email}
                     </a>
                   </div>
                   <div className="flex items-center gap-3 text-[#475569]">
-                    <MapPin className="w-4 h-4 text-[#a16207] shrink-0" />
+                    <MapPin className="w-4 h-4 text-[#b45309] shrink-0" />
                     <span>{t.locationLabelShort}</span>
                   </div>
                   <a
                     href={buildWhatsAppUrl(siteContent.whatsapp, 'Muraho ISHANGI GROUP')}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-slate-200 bg-[#f1f5f9] text-[#002F56] text-xs font-semibold hover:border-[#002F56] mt-2 transition-colors"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#cbd8ef] bg-[#eaf0fa] text-[#0038a8] text-xs font-semibold hover:border-[#0038a8] mt-2 transition-colors"
                   >
-                    <MessageCircle className="w-4 h-4 text-[#a16207]" />
+                    <MessageCircle className="w-4 h-4 text-[#b45309]" />
                     <span>{t.whatsappUs}</span>
                   </a>
                 </div>
               </div>
 
-              <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-6 space-y-4 shadow-xs">
+              <div className="lg:col-span-7 rounded-2xl border border-[#cbd8ef] bg-white p-6 space-y-4 shadow-xs">
                 {sentSuccess ? (
                   <div className="py-8 text-center space-y-3">
-                    <h3 className="text-xl font-semibold text-[#a16207]">
+                    <h3 className="text-xl font-semibold text-[#b45309]">
                       {language === 'rw'
                         ? 'Ubutumwa bwanyu bwakiriwe neza!'
                         : language === 'fr'
@@ -1635,7 +1679,7 @@ export default function GroupApp({
                     <button
                       type="button"
                       onClick={() => setSentSuccess(false)}
-                      className="px-5 py-2 rounded-full border border-slate-200 bg-[#f1f5f9] text-xs font-semibold text-[#002F56] hover:border-[#002F56] transition-colors"
+                      className="px-5 py-2 rounded-full border border-[#cbd8ef] bg-[#eaf0fa] text-xs font-semibold text-[#0038a8] hover:border-[#0038a8] transition-colors"
                     >
                       {t.sendInquiry}
                     </button>
@@ -1707,7 +1751,7 @@ export default function GroupApp({
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#002F56] text-white text-sm font-semibold hover:bg-[#00447B] disabled:opacity-60 transition-colors"
+                      className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#0038a8] text-white text-sm font-semibold hover:bg-[#0066e0] disabled:opacity-60 transition-colors"
                     >
                       <Send className="w-4 h-4" />
                       <span>{submitting ? '...' : t.sendInquiry}</span>
@@ -1720,15 +1764,15 @@ export default function GroupApp({
         )}
       </main>
 
-      {/* #002F56 INSTITUTIONAL FOOTER */}
-      <footer className="bg-[#002F56] text-slate-100 border-t border-white/25 pt-5 pb-4 px-4 sm:px-6 text-sm">
+      {/* #0038a8 INSTITUTIONAL FOOTER */}
+      <footer className="bg-[#0038a8] text-slate-100 border-t border-white/25 pt-5 pb-4 px-4 sm:px-6 text-sm">
         <div className="max-w-7xl mx-auto space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pb-6 border-b border-white/25">
             <a
               href={`tel:${siteContent.phone.replace(/\s+/g, '')}`}
               className="flex items-center gap-3.5 group"
             >
-              <div className="w-10 h-10 rounded-full border border-[#fcd34d]/60 flex items-center justify-center text-[#fcd34d] shrink-0 group-hover:bg-[#eda100] group-hover:text-[#001631] transition-colors">
+              <div className="w-10 h-10 rounded-full border border-[#fbbf24]/60 flex items-center justify-center text-[#fbbf24] shrink-0 group-hover:bg-[#f59e0b] group-hover:text-[#041b4d] transition-colors">
                 <Phone className="w-4 h-4" />
               </div>
               <div>
@@ -1738,7 +1782,7 @@ export default function GroupApp({
             </a>
 
             <a href={`mailto:${siteContent.email}`} className="flex items-center gap-3.5 group">
-              <div className="w-10 h-10 rounded-full border border-[#fcd34d]/60 flex items-center justify-center text-[#fcd34d] shrink-0 group-hover:bg-[#eda100] group-hover:text-[#001631] transition-colors">
+              <div className="w-10 h-10 rounded-full border border-[#fbbf24]/60 flex items-center justify-center text-[#fbbf24] shrink-0 group-hover:bg-[#f59e0b] group-hover:text-[#041b4d] transition-colors">
                 <Mail className="w-4 h-4" />
               </div>
               <div className="min-w-0">
@@ -1748,7 +1792,7 @@ export default function GroupApp({
             </a>
 
             <div className="flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-full border border-[#fcd34d]/60 flex items-center justify-center text-[#fcd34d] shrink-0">
+              <div className="w-10 h-10 rounded-full border border-[#fbbf24]/60 flex items-center justify-center text-[#fbbf24] shrink-0">
                 <MapPin className="w-4 h-4" />
               </div>
               <div>
@@ -1760,19 +1804,20 @@ export default function GroupApp({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="space-y-2.5">
-              <div className="flex items-center gap-2.5 text-white">
-                <BrandMark size={36} />
-                <span className="font-group-display font-bold text-lg">
-                  ISHANGI <small className="text-[#fcd34d] font-semibold">GROUP</small>
-                </span>
+              <div className="inline-flex items-center rounded-lg bg-white px-3 py-1.5 shadow-sm">
+                <img
+                  src={GROUP_LOGO_SRC}
+                  alt="ISHANGI GROUP"
+                  className="h-11 w-auto object-contain"
+                />
               </div>
-              <p className="text-xs text-slate-100 leading-relaxed line-clamp-3">
+              <p className="text-xs text-blue-50/90 leading-relaxed line-clamp-3">
                 {getStrictText(siteContent.groupIntro, language)}
               </p>
               <a
                 href={companyWebsiteHref}
                 onClick={(e) => handleCompanyNavClick(e, '/')}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#fcd34d] hover:text-[#eda100] hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#fbbf24] hover:text-[#f59e0b] hover:underline"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>{t.backToParentCompany}</span>
@@ -1813,7 +1858,7 @@ export default function GroupApp({
                       href={url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="capitalize text-[#fcd34d] hover:text-[#eda100] hover:underline inline-flex items-center gap-1"
+                      className="capitalize text-[#fbbf24] hover:text-[#f59e0b] hover:underline inline-flex items-center gap-1"
                     >
                       <span>{name}</span>
                       <ExternalLink className="w-3 h-3" />
@@ -1830,7 +1875,7 @@ export default function GroupApp({
             <a
               href={companyAdminHref}
               onClick={(e) => handleCompanyNavClick(e, '/admin')}
-              className="hover:text-[#eda100] font-semibold text-[#fcd34d]"
+              className="hover:text-[#f59e0b] font-semibold text-[#fbbf24]"
             >
               {t.navAdmin}
             </a>
@@ -1839,11 +1884,11 @@ export default function GroupApp({
       </footer>
 
       {lightboxIdx !== null && filteredGallery[lightboxIdx] && (
-        <div className="fixed inset-0 z-50 bg-[#001631]/92 flex flex-col items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#041b4d]/92 flex flex-col items-center justify-center p-4">
           <button
             type="button"
             onClick={() => setLightboxIdx(null)}
-            className="absolute top-4 right-4 p-2 rounded-full bg-white border border-slate-200 text-[#002F56] hover:border-[#002F56]"
+            className="absolute top-4 right-4 p-2 rounded-full bg-white border border-[#cbd8ef] text-[#0038a8] hover:border-[#0038a8]"
             aria-label={t.closeLabel}
           >
             <X className="w-5 h-5" />
@@ -1881,11 +1926,11 @@ export default function GroupApp({
                     prev === null ? 0 : (prev - 1 + filteredGallery.length) % filteredGallery.length
                   )
                 }
-                className="p-2 rounded-full bg-white border border-slate-200 text-[#002F56] hover:border-[#002F56]"
+                className="p-2 rounded-full bg-white border border-[#cbd8ef] text-[#0038a8] hover:border-[#0038a8]"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
-              <span className="text-xs font-mono-num text-[#a16207]">
+              <span className="text-xs font-mono-num text-[#b45309]">
                 {lightboxIdx + 1} / {filteredGallery.length}
               </span>
               <button
@@ -1893,7 +1938,7 @@ export default function GroupApp({
                 onClick={() =>
                   setLightboxIdx((prev) => (prev === null ? 0 : (prev + 1) % filteredGallery.length))
                 }
-                className="p-2 rounded-full bg-white border border-slate-200 text-[#002F56] hover:border-[#002F56]"
+                className="p-2 rounded-full bg-white border border-[#cbd8ef] text-[#0038a8] hover:border-[#0038a8]"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
@@ -1903,21 +1948,21 @@ export default function GroupApp({
       )}
 
       {activeNews && (
-        <div className="fixed inset-0 z-50 bg-[#001631]/65 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="max-w-2xl w-full rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 space-y-4 max-h-[85vh] overflow-y-auto shadow-2xl">
-            <div className="flex items-center justify-between gap-4 border-b border-slate-200 pb-3">
-              <div className="text-xs font-semibold text-[#a16207]">
+        <div className="fixed inset-0 z-50 bg-[#041b4d]/65 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="max-w-2xl w-full rounded-2xl border border-[#cbd8ef] bg-white p-6 sm:p-8 space-y-4 max-h-[85vh] overflow-y-auto shadow-2xl">
+            <div className="flex items-center justify-between gap-4 border-b border-[#cbd8ef] pb-3">
+              <div className="text-xs font-semibold text-[#b45309]">
                 {activeNews.category} · <span className="font-mono-num">{activeNews.publishedAt}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveNews(null)}
-                className="p-1.5 rounded-full hover:bg-[#f1f5f9] text-[#475569] hover:text-[#002F56]"
+                className="p-1.5 rounded-full hover:bg-[#eaf0fa] text-[#475569] hover:text-[#0038a8]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <h2 className="text-2xl font-semibold text-[#002F56]">{getStrictText(activeNews.title, language, true)}</h2>
+            <h2 className="text-2xl font-semibold text-[#0038a8]">{getStrictText(activeNews.title, language, true)}</h2>
             <p className="text-sm text-[#475569] leading-relaxed whitespace-pre-line">
               {getStrictText(activeNews.content, language)}
             </p>
@@ -1926,14 +1971,14 @@ export default function GroupApp({
       )}
 
       {activeVideoEmbed && (
-        <div className="fixed inset-0 z-50 bg-[#001631]/90 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#041b4d]/90 flex items-center justify-center p-4">
           <div className="max-w-3xl w-full space-y-3">
             <div className="flex items-center justify-between text-white">
               <h3 className="text-base font-bold">{activeVideoEmbed.title}</h3>
               <button
                 type="button"
                 onClick={() => setActiveVideoEmbed(null)}
-                className="p-2 rounded-full bg-white border border-slate-200 hover:border-[#002F56]"
+                className="p-2 rounded-full bg-white border border-[#cbd8ef] hover:border-[#0038a8]"
               >
                 <X className="w-5 h-5" />
               </button>

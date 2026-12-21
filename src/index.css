@@ -625,6 +625,16 @@ img.bg-white {
   background-color: #e1f3e6 !important;
 }
 
+/* Keep ISHANGI GROUP crisp white (separate brand palette from Company Ltd mint green) */
+.ishangi-group-root .bg-white,
+.ishangi-group-root .bg-white\/95,
+.ishangi-group-root img.bg-white {
+  background-color: #ffffff !important;
+}
+.ishangi-group-root .hover\:bg-white:hover {
+  background-color: #f4f7fc !important;
+}
+
 .ishangi-card-scrim {
   background-color: rgba(0, 22, 49, 0.28);
   background-image: -webkit-linear-gradient(90deg, rgba(0, 22, 49, 0.88) 0%, rgba(0, 22, 49, 0.28) 55%, rgba(0, 22, 49, 0) 100%);
