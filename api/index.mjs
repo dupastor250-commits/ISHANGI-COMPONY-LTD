@@ -7,7 +7,22 @@ import express from "express";
 
 // src/server/auth.ts
 import crypto from "node:crypto";
-var SESSION_SECRET = process.env.ADMIN_SESSION_SECRET && process.env.ADMIN_SESSION_SECRET.length >= 16 ? process.env.ADMIN_SESSION_SECRET : crypto.randomBytes(32).toString("hex");
+function isPlaceholderSecret(value) {
+  const upper = value.trim().toUpperCase();
+  return !upper || upper.startsWith("CHANGE_ME") || upper.startsWith("YOUR_") || upper === "SECRET" || upper === "DEFAULT";
+}
+function resolveSessionSecret() {
+  const explicit = (process.env.ADMIN_SESSION_SECRET || "").trim();
+  if (explicit.length >= 16 && !isPlaceholderSecret(explicit)) {
+    return explicit;
+  }
+  const serverDbKey = (process.env.SUPABASE_SCRETKEYS || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+  if (serverDbKey.length >= 16 && !isPlaceholderSecret(serverDbKey)) {
+    return crypto.createHmac("sha256", serverDbKey).update("ishangi-admin-session-secret-v1").digest("hex");
+  }
+  return crypto.randomBytes(32).toString("hex");
+}
+var SESSION_SECRET = resolveSessionSecret();
 var TOKEN_TTL_MS = 12 * 60 * 60 * 1e3;
 function hashPassword(password, salt) {
   const actualSalt = salt ?? crypto.randomBytes(16).toString("hex");
@@ -3570,7 +3585,7 @@ function createInitialStoreData() {
         locationType: "branch",
         latitude: -2.2356,
         longitude: 29.7805,
-        phone: "+250 785 402 252",
+        phone: "+250 785 408 252",
         managerName: "Dr. Tugirimana Victor",
         openingHours: "Mon \u2013 Sat: 08:00 \u2013 18:00",
         description: {
@@ -3595,7 +3610,7 @@ function createInitialStoreData() {
         locationType: "branch",
         latitude: -2.203,
         longitude: 30.228,
-        phone: "+250 785 402 252",
+        phone: "+250 781 968 980",
         managerName: "Dr. Tugirimana Victor",
         openingHours: "Mon \u2013 Sat: 08:00 \u2013 17:30",
         description: {
@@ -3620,7 +3635,7 @@ function createInitialStoreData() {
         locationType: "branch",
         latitude: -1.867,
         longitude: 29.625,
-        phone: "+250 785 402 252",
+        phone: "+250 722 508 252",
         managerName: "Dr. Tugirimana Victor",
         openingHours: "Mon \u2013 Sat: 08:00 \u2013 17:30",
         description: {
@@ -3645,7 +3660,7 @@ function createInitialStoreData() {
         locationType: "distribution",
         latitude: -2.468,
         longitude: 29.471,
-        phone: "+250 785 402 252",
+        phone: "+250 736 406 274",
         managerName: "Dr. Tugirimana Victor",
         openingHours: "Mon \u2013 Sat: 08:00 \u2013 17:30",
         description: {
@@ -3670,7 +3685,7 @@ function createInitialStoreData() {
         locationType: "distribution",
         latitude: -1.483,
         longitude: 29.833,
-        phone: "+250 785 402 252",
+        phone: "+250 785 408 252",
         managerName: "Dr. Tugirimana Victor",
         openingHours: "Mon \u2013 Sat: 08:00 \u2013 17:30",
         description: {
@@ -3686,26 +3701,76 @@ function createInitialStoreData() {
       },
       {
         id: "branch-nagasabo",
-        name: "ISHANGI \u2014 Nagasabo",
-        locationName: "Nagasabo",
+        name: "ISHANGI \u2014 Gasabo",
+        locationName: "Gasabo",
         province: "Kigali City",
-        district: "Nagasabo",
+        district: "Gasabo",
         sector: "",
-        addressDescription: "Nagasabo operational area (contact office for exact directions)",
+        addressDescription: "Gasabo operational area (contact office for exact directions)",
         locationType: "distribution",
         latitude: -1.944,
         longitude: 30.088,
-        phone: "+250 785 402 252",
+        phone: "+250 725 787 468",
         managerName: "Dr. Tugirimana Victor",
         openingHours: "Mon \u2013 Sat: 08:00 \u2013 18:00",
         description: {
-          rw: "Ibikorwa bya ISHANGI i Nagasabo bifasha mu kugeza imiti ku bakiriya n\u2019ibikorwa bya ISHANGI GROUP.",
-          en: "ISHANGI operational presence in Nagasabo supporting product distribution, customer pickups, and ISHANGI GROUP media coordination.",
-          fr: "Pr\xE9sence d\u2019ISHANGI \xE0 Nagasabo pour la distribution et la coordination d\u2019ISHANGI GROUP."
+          rw: "Ibikorwa bya ISHANGI i Gasabo bifasha mu kugeza imiti ku bakiriya n\u2019ibikorwa bya ISHANGI GROUP.",
+          en: "ISHANGI operational presence in Gasabo supporting product distribution, customer pickups, and ISHANGI GROUP media coordination.",
+          fr: "Pr\xE9sence d\u2019ISHANGI \xE0 Gasabo pour la distribution et la coordination d\u2019ISHANGI GROUP."
         },
         image: "",
         status: "active",
         services: ["Distribution Hub", "Order Pickup", "ISHANGI GROUP Desk"],
+        isHeadquarters: false,
+        createdAt: now
+      },
+      {
+        id: "branch-rusizi",
+        name: "ISHANGI \u2014 Rusizi",
+        locationName: "Rusizi",
+        province: "Western Province",
+        district: "Rusizi",
+        sector: "",
+        addressDescription: "Rusizi operational area (contact office for exact directions)",
+        locationType: "branch",
+        latitude: -2.4846,
+        longitude: 28.9075,
+        phone: "+250 729 627 702",
+        managerName: "Dr. Tugirimana Victor",
+        openingHours: "Mon \u2013 Sat: 08:00 \u2013 17:30",
+        description: {
+          rw: "Ishami rya ISHANGI COMPANY LTD mu Karere ka Rusizi ritanga imiti yizewe, inama z\u2019ubuzima n\u2019ubufasha ku bakiriya.",
+          en: "ISHANGI COMPANY LTD branch in Rusizi supporting medicine access, customer orders, and community health outreach.",
+          fr: "Antenne d\u2019ISHANGI COMPANY LTD \xE0 Rusizi pour l\u2019acc\xE8s aux m\xE9dicaments et le suivi des commandes."
+        },
+        image: "",
+        status: "active",
+        services: ["Pharmacy Counter", "Order Pickup", "Community Outreach"],
+        isHeadquarters: false,
+        createdAt: now
+      },
+      {
+        id: "branch-huye",
+        name: "ISHANGI \u2014 Huye",
+        locationName: "Huye",
+        province: "Southern Province",
+        district: "Huye",
+        sector: "",
+        addressDescription: "Huye operational area (contact office for exact directions)",
+        locationType: "branch",
+        latitude: -2.5967,
+        longitude: 29.7394,
+        phone: "+250 785 408 252",
+        managerName: "Dr. Tugirimana Victor",
+        openingHours: "Mon \u2013 Sat: 08:00 \u2013 17:30",
+        description: {
+          rw: "Ishami rya ISHANGI COMPANY LTD mu Karere ka Huye ritanga serivisi za farumasi, kugura imiti n\u2019ubufasha bw\u2019ubuzima.",
+          en: "ISHANGI COMPANY LTD branch in Huye serving Southern Province customers with medicines and health guidance.",
+          fr: "Antenne d\u2019ISHANGI COMPANY LTD \xE0 Huye pour les m\xE9dicaments et l\u2019accompagnement sant\xE9."
+        },
+        image: "",
+        status: "active",
+        services: ["Pharmacy Counter", "Order Pickup", "Consultation Support"],
         isHeadquarters: false,
         createdAt: now
       }
@@ -3745,7 +3810,7 @@ function createInitialStoreData() {
         services: ["Medical Consultations", "Herbal Medicine Guidance", "Healthcare Advice"],
         consultationFeeRwf: 5e3,
         availability: "Mon \u2013 Sat \xB7 08:30 \u2013 17:00",
-        phone: "+250 785 402 252",
+        phone: "+250 785 408 252",
         email: "ishangicompony@gmail.com",
         photoUrl: "/assets/aistudio/WhatsApp_Image_2026-11-22_at_02.05.11_3f97b15d.jpeg",
         status: "active",
@@ -4022,9 +4087,9 @@ function createInitialStoreData() {
       },
       announcementEnabled: true,
       announcement: {
-        rw: "Icyicaro gikuru i Ruhango, Rwanda \xB7 Serivisi z\u2019ubuvuzi, imiti n\u2019ubufasha bw\u2019abaganga \xB7 Telefoni: +250 785 402 252",
-        en: "Head Office in Ruhango, Rwanda \xB7 Healthcare Services, Medicines & Wholesale Supply \xB7 Phone: +250 785 402 252",
-        fr: "Si\xE8ge \xE0 Ruhango, Rwanda \xB7 Soins de sant\xE9, m\xE9dicaments et vente en gros \xB7 T\xE9l : +250 785 402 252"
+        rw: "Icyicaro gikuru i Ruhango, Rwanda \xB7 Serivisi z\u2019ubuvuzi, imiti n\u2019ubufasha bw\u2019abaganga \xB7 Telefoni: +250 785 408 252",
+        en: "Head Office in Ruhango, Rwanda \xB7 Healthcare Services, Medicines & Wholesale Supply \xB7 Phone: +250 785 408 252",
+        fr: "Si\xE8ge \xE0 Ruhango, Rwanda \xB7 Soins de sant\xE9, m\xE9dicaments et vente en gros \xB7 T\xE9l : +250 785 408 252"
       },
       heroHeadline: {
         rw: "Ubuvuzi bufite ireme.",
@@ -4083,8 +4148,8 @@ function createInitialStoreData() {
         en: "Company Director",
         fr: "Directeur G\xE9n\xE9ral"
       },
-      phone: "+250 785 402 252",
-      whatsapp: "+250785402252",
+      phone: "+250 785 408 252",
+      whatsapp: "+250785408252",
       email: "ishangicompony@gmail.com",
       headOfficeAddress: {
         rw: "Ruhango, Intara y\u2019Amajyepfo, Rwanda",
@@ -4146,9 +4211,9 @@ function createInitialStoreData() {
           fr: "Retrait en agence ou livraison coordonn\xE9e dans tous les districts du Rwanda."
         },
         returns: {
-          rw: "Imiti itafunguwe kandi ifite umufuniko utangiritse igenzurwa mu minsi 7 hifashishijwe +250 785 402 252.",
-          en: "Unopened medicines with intact tamper-evident seals may be reviewed within 7 days via +250 785 402 252.",
-          fr: "Les produits non ouverts avec sceau intact peuvent \xEAtre examin\xE9s sous 7 jours au +250 785 402 252."
+          rw: "Imiti itafunguwe kandi ifite umufuniko utangiritse igenzurwa mu minsi 7 hifashishijwe +250 785 408 252.",
+          en: "Unopened medicines with intact tamper-evident seals may be reviewed within 7 days via +250 785 408 252.",
+          fr: "Les produits non ouverts avec sceau intact peuvent \xEAtre examin\xE9s sous 7 jours au +250 785 408 252."
         },
         medicalDisclaimer: {
           rw: "ITANGAZO RY\u2019UMUTEKANO W\u2019UBUZIMA: Amakuru yo ku rubuga ntasimbura isuzuma rya muganga. Buri muti utangwa hakurikijwe amabwiriza yemejwe n\u2019ubuyobozi bw\u2019ikigo kandi ubuhamya bw\u2019abakiriya bugaragaza ibyababayeho ku giti cyabo gusa.",
@@ -4365,13 +4430,34 @@ function hydrateStoreData(raw, localFallback) {
       }
     }
   }
-  const existingBranches = (raw.branches && raw.branches.length > 0 ? raw.branches : initial.branches).map((b) => ({
-    ...b,
-    image: sanitizeAuthorizedImage(b.image),
-    province: b.province ?? "Southern Province",
-    locationType: b.locationType ?? "branch",
-    managerName: normalizeDirectorName(b.managerName)
-  }));
+  const officialBranchPhoneById = /* @__PURE__ */ new Map([
+    ["branch-ruhango-hq", "+250 785 408 252"],
+    ["branch-bugesera-gashora", "+250 781 968 980"],
+    ["branch-ngororero-gatega", "+250 722 508 252"],
+    ["branch-nyamagabe-gasarenda", "+250 736 406 274"],
+    ["branch-nagasabo", "+250 725 787 468"],
+    ["branch-rusizi", "+250 729 627 702"],
+    ["branch-huye", "+250 785 408 252"],
+    ["branch-burera", "+250 785 408 252"]
+  ]);
+  const existingBranches = (raw.branches && raw.branches.length > 0 ? raw.branches : initial.branches).map((b) => {
+    const rawPhone = typeof b.phone === "string" ? b.phone.trim() : "";
+    const isLegacyPhone = !rawPhone || rawPhone.replace(/\s+/g, "") === "+250785402252";
+    const resolvedPhone = isLegacyPhone ? officialBranchPhoneById.get(b.id) ?? rawPhone : rawPhone;
+    const isGasabo = b.id === "branch-nagasabo";
+    return {
+      ...b,
+      name: isGasabo && typeof b.name === "string" ? b.name.replace(/Nagasabo/gi, "Gasabo") : b.name,
+      locationName: isGasabo && typeof b.locationName === "string" ? b.locationName.replace(/Nagasabo/gi, "Gasabo") : b.locationName,
+      district: isGasabo && typeof b.district === "string" ? b.district.replace(/Nagasabo/gi, "Gasabo") : b.district,
+      addressDescription: isGasabo && typeof b.addressDescription === "string" ? b.addressDescription.replace(/Nagasabo/gi, "Gasabo") : b.addressDescription,
+      phone: resolvedPhone,
+      image: sanitizeAuthorizedImage(b.image),
+      province: b.province ?? "Southern Province",
+      locationType: b.locationType ?? "branch",
+      managerName: normalizeDirectorName(b.managerName)
+    };
+  });
   const existingBranchIds = new Set(existingBranches.map((b) => b.id));
   const branches = [...existingBranches];
   for (const seedBranch of initial.branches) {
@@ -4885,10 +4971,50 @@ function isLocalHost(host) {
   const lower = host.toLowerCase();
   return lower.startsWith("localhost") || lower.startsWith("127.0.0.1") || lower.startsWith("0.0.0.0") || lower.endsWith(".local");
 }
+function isPlaceholderUrlOrToken(value) {
+  const trimmed = value.trim();
+  if (!trimmed) return true;
+  const upper = trimmed.toUpperCase();
+  return upper === "MY_APP_URL" || upper.includes("YOUR_REAL_DOMAIN") || upper.includes("YOUR_DOMAIN") || upper.startsWith("CHANGE_ME") || upper.startsWith("YOUR_");
+}
+function normalizeCandidateOrigin(raw) {
+  const trimmed = raw.trim();
+  if (!trimmed || isPlaceholderUrlOrToken(trimmed)) return null;
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(withScheme);
+    if (!parsed.host) return null;
+    return parsed.origin.replace(/\/+$/, "");
+  } catch {
+    return null;
+  }
+}
+function detectExplicitSiteOrigin() {
+  const candidates = [process.env.SITE_URL || "", process.env.APP_URL || ""];
+  for (const candidate of candidates) {
+    const normalized = normalizeCandidateOrigin(candidate);
+    if (normalized) return normalized;
+  }
+  return null;
+}
+function detectHostingPlatformOrigin() {
+  const candidates = [
+    process.env.VERCEL_PROJECT_PRODUCTION_URL || "",
+    process.env.VERCEL_URL || "",
+    process.env.URL || "",
+    process.env.RENDER_EXTERNAL_URL || "",
+    process.env.RAILWAY_PUBLIC_DOMAIN || ""
+  ];
+  for (const candidate of candidates) {
+    const normalized = normalizeCandidateOrigin(candidate);
+    if (normalized) return normalized;
+  }
+  return null;
+}
 function resolveCanonicalBaseUrl(req, store) {
-  const envCandidate = (process.env.SITE_URL || process.env.APP_URL || "").trim();
-  if (envCandidate && envCandidate !== "MY_APP_URL" && /^https?:\/\//i.test(envCandidate)) {
-    return envCandidate.replace(/\/+$/, "");
+  const explicitOrigin = detectExplicitSiteOrigin();
+  if (explicitOrigin) {
+    return explicitOrigin;
   }
   const forwardedHost = String(req.headers["x-forwarded-host"] || "").split(",")[0].trim();
   const host = (forwardedHost || req.get("host") || "").trim();
@@ -4897,20 +5023,23 @@ function resolveCanonicalBaseUrl(req, store) {
     const proto = isLocalHost(host) ? forwardedProto || req.protocol || "http" : "https";
     return `${proto}://${host}`.replace(/\/+$/, "");
   }
-  const configuredDomain = (store?.siteContent?.companyDomain || "").trim();
+  const platformOrigin = detectHostingPlatformOrigin();
+  if (platformOrigin) {
+    return platformOrigin;
+  }
+  const configuredDomain = normalizeCandidateOrigin(store?.siteContent?.companyDomain || "");
   if (configuredDomain) {
-    const normalized = /^https?:\/\//i.test(configuredDomain) ? configuredDomain : `https://${configuredDomain}`;
-    return normalized.replace(/\/+$/, "");
+    return configuredDomain;
   }
   return "http://localhost:3000";
 }
 function getPreferredCanonicalOrigin() {
-  const envCandidate = (process.env.SITE_URL || process.env.APP_URL || "").trim();
-  if (!envCandidate || envCandidate === "MY_APP_URL" || !/^https?:\/\//i.test(envCandidate)) {
+  const explicitOrigin = detectExplicitSiteOrigin();
+  if (!explicitOrigin) {
     return null;
   }
   try {
-    const parsed = new URL(envCandidate);
+    const parsed = new URL(explicitOrigin);
     if (isLocalHost(parsed.host)) return null;
     return parsed;
   } catch {

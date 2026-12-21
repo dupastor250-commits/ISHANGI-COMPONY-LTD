@@ -135,7 +135,7 @@ function createInitialStoreData(): StoreData {
         locationType: 'branch',
         latitude: -2.2356,
         longitude: 29.7805,
-        phone: '+250 785 402 252',
+        phone: '+250 785 408 252',
         managerName: 'Dr. Tugirimana Victor',
         openingHours: 'Mon – Sat: 08:00 – 18:00',
         description: {
@@ -160,7 +160,7 @@ function createInitialStoreData(): StoreData {
         locationType: 'branch',
         latitude: -2.203,
         longitude: 30.228,
-        phone: '+250 785 402 252',
+        phone: '+250 781 968 980',
         managerName: 'Dr. Tugirimana Victor',
         openingHours: 'Mon – Sat: 08:00 – 17:30',
         description: {
@@ -185,7 +185,7 @@ function createInitialStoreData(): StoreData {
         locationType: 'branch',
         latitude: -1.867,
         longitude: 29.625,
-        phone: '+250 785 402 252',
+        phone: '+250 722 508 252',
         managerName: 'Dr. Tugirimana Victor',
         openingHours: 'Mon – Sat: 08:00 – 17:30',
         description: {
@@ -210,7 +210,7 @@ function createInitialStoreData(): StoreData {
         locationType: 'distribution',
         latitude: -2.468,
         longitude: 29.471,
-        phone: '+250 785 402 252',
+        phone: '+250 736 406 274',
         managerName: 'Dr. Tugirimana Victor',
         openingHours: 'Mon – Sat: 08:00 – 17:30',
         description: {
@@ -235,7 +235,7 @@ function createInitialStoreData(): StoreData {
         locationType: 'distribution',
         latitude: -1.483,
         longitude: 29.833,
-        phone: '+250 785 402 252',
+        phone: '+250 785 408 252',
         managerName: 'Dr. Tugirimana Victor',
         openingHours: 'Mon – Sat: 08:00 – 17:30',
         description: {
@@ -251,26 +251,76 @@ function createInitialStoreData(): StoreData {
       },
       {
         id: 'branch-nagasabo',
-        name: 'ISHANGI — Nagasabo',
-        locationName: 'Nagasabo',
+        name: 'ISHANGI — Gasabo',
+        locationName: 'Gasabo',
         province: 'Kigali City',
-        district: 'Nagasabo',
+        district: 'Gasabo',
         sector: '',
-        addressDescription: 'Nagasabo operational area (contact office for exact directions)',
+        addressDescription: 'Gasabo operational area (contact office for exact directions)',
         locationType: 'distribution',
         latitude: -1.944,
         longitude: 30.088,
-        phone: '+250 785 402 252',
+        phone: '+250 725 787 468',
         managerName: 'Dr. Tugirimana Victor',
         openingHours: 'Mon – Sat: 08:00 – 18:00',
         description: {
-          rw: 'Ibikorwa bya ISHANGI i Nagasabo bifasha mu kugeza imiti ku bakiriya n’ibikorwa bya ISHANGI GROUP.',
-          en: 'ISHANGI operational presence in Nagasabo supporting product distribution, customer pickups, and ISHANGI GROUP media coordination.',
-          fr: 'Présence d’ISHANGI à Nagasabo pour la distribution et la coordination d’ISHANGI GROUP.',
+          rw: 'Ibikorwa bya ISHANGI i Gasabo bifasha mu kugeza imiti ku bakiriya n’ibikorwa bya ISHANGI GROUP.',
+          en: 'ISHANGI operational presence in Gasabo supporting product distribution, customer pickups, and ISHANGI GROUP media coordination.',
+          fr: 'Présence d’ISHANGI à Gasabo pour la distribution et la coordination d’ISHANGI GROUP.',
         },
         image: '',
         status: 'active',
         services: ['Distribution Hub', 'Order Pickup', 'ISHANGI GROUP Desk'],
+        isHeadquarters: false,
+        createdAt: now,
+      },
+      {
+        id: 'branch-rusizi',
+        name: 'ISHANGI — Rusizi',
+        locationName: 'Rusizi',
+        province: 'Western Province',
+        district: 'Rusizi',
+        sector: '',
+        addressDescription: 'Rusizi operational area (contact office for exact directions)',
+        locationType: 'branch',
+        latitude: -2.4846,
+        longitude: 28.9075,
+        phone: '+250 729 627 702',
+        managerName: 'Dr. Tugirimana Victor',
+        openingHours: 'Mon – Sat: 08:00 – 17:30',
+        description: {
+          rw: 'Ishami rya ISHANGI COMPANY LTD mu Karere ka Rusizi ritanga imiti yizewe, inama z’ubuzima n’ubufasha ku bakiriya.',
+          en: 'ISHANGI COMPANY LTD branch in Rusizi supporting medicine access, customer orders, and community health outreach.',
+          fr: 'Antenne d’ISHANGI COMPANY LTD à Rusizi pour l’accès aux médicaments et le suivi des commandes.',
+        },
+        image: '',
+        status: 'active',
+        services: ['Pharmacy Counter', 'Order Pickup', 'Community Outreach'],
+        isHeadquarters: false,
+        createdAt: now,
+      },
+      {
+        id: 'branch-huye',
+        name: 'ISHANGI — Huye',
+        locationName: 'Huye',
+        province: 'Southern Province',
+        district: 'Huye',
+        sector: '',
+        addressDescription: 'Huye operational area (contact office for exact directions)',
+        locationType: 'branch',
+        latitude: -2.5967,
+        longitude: 29.7394,
+        phone: '+250 785 408 252',
+        managerName: 'Dr. Tugirimana Victor',
+        openingHours: 'Mon – Sat: 08:00 – 17:30',
+        description: {
+          rw: 'Ishami rya ISHANGI COMPANY LTD mu Karere ka Huye ritanga serivisi za farumasi, kugura imiti n’ubufasha bw’ubuzima.',
+          en: 'ISHANGI COMPANY LTD branch in Huye serving Southern Province customers with medicines and health guidance.',
+          fr: 'Antenne d’ISHANGI COMPANY LTD à Huye pour les médicaments et l’accompagnement santé.',
+        },
+        image: '',
+        status: 'active',
+        services: ['Pharmacy Counter', 'Order Pickup', 'Consultation Support'],
         isHeadquarters: false,
         createdAt: now,
       },
@@ -310,7 +360,7 @@ function createInitialStoreData(): StoreData {
         services: ['Medical Consultations', 'Herbal Medicine Guidance', 'Healthcare Advice'],
         consultationFeeRwf: 5000,
         availability: 'Mon – Sat · 08:30 – 17:00',
-        phone: '+250 785 402 252',
+        phone: '+250 785 408 252',
         email: 'ishangicompony@gmail.com',
         photoUrl: '/assets/aistudio/WhatsApp_Image_2026-11-22_at_02.05.11_3f97b15d.jpeg',
         status: 'active',
@@ -587,9 +637,9 @@ function createInitialStoreData(): StoreData {
       },
       announcementEnabled: true,
       announcement: {
-        rw: 'Icyicaro gikuru i Ruhango, Rwanda · Serivisi z’ubuvuzi, imiti n’ubufasha bw’abaganga · Telefoni: +250 785 402 252',
-        en: 'Head Office in Ruhango, Rwanda · Healthcare Services, Medicines & Wholesale Supply · Phone: +250 785 402 252',
-        fr: 'Siège à Ruhango, Rwanda · Soins de santé, médicaments et vente en gros · Tél : +250 785 402 252',
+        rw: 'Icyicaro gikuru i Ruhango, Rwanda · Serivisi z’ubuvuzi, imiti n’ubufasha bw’abaganga · Telefoni: +250 785 408 252',
+        en: 'Head Office in Ruhango, Rwanda · Healthcare Services, Medicines & Wholesale Supply · Phone: +250 785 408 252',
+        fr: 'Siège à Ruhango, Rwanda · Soins de santé, médicaments et vente en gros · Tél : +250 785 408 252',
       },
       heroHeadline: {
         rw: 'Ubuvuzi bufite ireme.',
@@ -648,8 +698,8 @@ function createInitialStoreData(): StoreData {
         en: 'Company Director',
         fr: 'Directeur Général',
       },
-      phone: '+250 785 402 252',
-      whatsapp: '+250785402252',
+      phone: '+250 785 408 252',
+      whatsapp: '+250785408252',
       email: 'ishangicompony@gmail.com',
       headOfficeAddress: {
         rw: 'Ruhango, Intara y’Amajyepfo, Rwanda',
@@ -711,9 +761,9 @@ function createInitialStoreData(): StoreData {
           fr: 'Retrait en agence ou livraison coordonnée dans tous les districts du Rwanda.',
         },
         returns: {
-          rw: 'Imiti itafunguwe kandi ifite umufuniko utangiritse igenzurwa mu minsi 7 hifashishijwe +250 785 402 252.',
-          en: 'Unopened medicines with intact tamper-evident seals may be reviewed within 7 days via +250 785 402 252.',
-          fr: 'Les produits non ouverts avec sceau intact peuvent être examinés sous 7 jours au +250 785 402 252.',
+          rw: 'Imiti itafunguwe kandi ifite umufuniko utangiritse igenzurwa mu minsi 7 hifashishijwe +250 785 408 252.',
+          en: 'Unopened medicines with intact tamper-evident seals may be reviewed within 7 days via +250 785 408 252.',
+          fr: 'Les produits non ouverts avec sceau intact peuvent être examinés sous 7 jours au +250 785 408 252.',
         },
         medicalDisclaimer: {
           rw: 'ITANGAZO RY’UMUTEKANO W’UBUZIMA: Amakuru yo ku rubuga ntasimbura isuzuma rya muganga. Buri muti utangwa hakurikijwe amabwiriza yemejwe n’ubuyobozi bw’ikigo kandi ubuhamya bw’abakiriya bugaragaza ibyababayeho ku giti cyabo gusa.',
@@ -997,13 +1047,34 @@ function hydrateStoreData(raw: Partial<StoreData>, localFallback?: StoreData): S
     }
   }
 
-  const existingBranches = (raw.branches && raw.branches.length > 0 ? raw.branches : initial.branches).map((b: any) => ({
-    ...b,
-    image: sanitizeAuthorizedImage(b.image),
-    province: b.province ?? 'Southern Province',
-    locationType: b.locationType ?? 'branch',
-    managerName: normalizeDirectorName(b.managerName),
-  }));
+  const officialBranchPhoneById = new Map<string, string>([
+    ['branch-ruhango-hq', '+250 785 408 252'],
+    ['branch-bugesera-gashora', '+250 781 968 980'],
+    ['branch-ngororero-gatega', '+250 722 508 252'],
+    ['branch-nyamagabe-gasarenda', '+250 736 406 274'],
+    ['branch-nagasabo', '+250 725 787 468'],
+    ['branch-rusizi', '+250 729 627 702'],
+    ['branch-huye', '+250 785 408 252'],
+    ['branch-burera', '+250 785 408 252'],
+  ]);
+  const existingBranches = (raw.branches && raw.branches.length > 0 ? raw.branches : initial.branches).map((b: any) => {
+    const rawPhone = typeof b.phone === 'string' ? b.phone.trim() : '';
+    const isLegacyPhone = !rawPhone || rawPhone.replace(/\s+/g, '') === '+250785402252';
+    const resolvedPhone = isLegacyPhone ? (officialBranchPhoneById.get(b.id) ?? rawPhone) : rawPhone;
+    const isGasabo = b.id === 'branch-nagasabo';
+    return {
+      ...b,
+      name: isGasabo && typeof b.name === 'string' ? b.name.replace(/Nagasabo/gi, 'Gasabo') : b.name,
+      locationName: isGasabo && typeof b.locationName === 'string' ? b.locationName.replace(/Nagasabo/gi, 'Gasabo') : b.locationName,
+      district: isGasabo && typeof b.district === 'string' ? b.district.replace(/Nagasabo/gi, 'Gasabo') : b.district,
+      addressDescription: isGasabo && typeof b.addressDescription === 'string' ? b.addressDescription.replace(/Nagasabo/gi, 'Gasabo') : b.addressDescription,
+      phone: resolvedPhone,
+      image: sanitizeAuthorizedImage(b.image),
+      province: b.province ?? 'Southern Province',
+      locationType: b.locationType ?? 'branch',
+      managerName: normalizeDirectorName(b.managerName),
+    };
+  });
   const existingBranchIds = new Set(existingBranches.map((b) => b.id));
   const branches: Branch[] = [...existingBranches];
   for (const seedBranch of initial.branches) {

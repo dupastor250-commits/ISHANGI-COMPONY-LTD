@@ -2,11 +2,48 @@ import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import type { AdminRole, AdminUser, PublicAdminUser } from '../types.ts';
 
-// Ephemeral in-memory fallback secret if ADMIN_SESSION_SECRET is unset
-const SESSION_SECRET =
-  process.env.ADMIN_SESSION_SECRET && process.env.ADMIN_SESSION_SECRET.length >= 16
-    ? process.env.ADMIN_SESSION_SECRET
-    : crypto.randomBytes(32).toString('hex');
+function isPlaceholderSecret(value: string): boolean {
+  const upper = value.trim().toUpperCase();
+  return (
+    !upper ||
+    upper.startsWith('CHANGE_ME') ||
+    upper.startsWith('YOUR_') ||
+    upper === 'SECRET' ||
+    upper === 'DEFAULT'
+  );
+}
+
+/**
+ * Automatically manages the server-side HMAC signing secret without requiring
+ * manual ADMIN_SESSION_SECRET configuration:
+ * 1. Explicit non-placeholder ADMIN_SESSION_SECRET (>= 16 chars), if supplied.
+ * 2. Domain-separated HMAC derived from the server-only Supabase key (when set)
+ *    so sessions remain valid across serverless cold starts and instances.
+ * 3. Cryptographically random 256-bit in-memory secret generated at startup.
+ */
+function resolveSessionSecret(): string {
+  const explicit = (process.env.ADMIN_SESSION_SECRET || '').trim();
+  if (explicit.length >= 16 && !isPlaceholderSecret(explicit)) {
+    return explicit;
+  }
+
+  const serverDbKey = (
+    process.env.SUPABASE_SCRETKEYS ||
+    process.env.SUPABASE_SECRET_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    ''
+  ).trim();
+  if (serverDbKey.length >= 16 && !isPlaceholderSecret(serverDbKey)) {
+    return crypto
+      .createHmac('sha256', serverDbKey)
+      .update('ishangi-admin-session-secret-v1')
+      .digest('hex');
+  }
+
+  return crypto.randomBytes(32).toString('hex');
+}
+
+const SESSION_SECRET = resolveSessionSecret();
 
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 

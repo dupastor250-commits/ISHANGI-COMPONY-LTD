@@ -2066,7 +2066,7 @@ export function AdminDashboard({
                         <div>
                           <h3 className="text-xl font-bold text-[#002F56]">ISHANGI COMPANY LTD</h3>
                           <p className="text-xs text-[#475569]">
-                            Ruhango, Rwanda · +250 785 402 252 · ishangicompony@gmail.com
+                            Ruhango, Rwanda · +250 785 408 252 · ishangicompony@gmail.com
                           </p>
                         </div>
                         <div className="text-right">
@@ -2453,7 +2453,7 @@ export function AdminDashboard({
                         addressDescription: '',
                         latitude: -1.9441,
                         longitude: 30.0619,
-                        phone: '+250 785 402 252',
+                        phone: '+250 785 408 252',
                         managerName: '',
                         openingHours: 'Mon – Sat: 08:00 – 18:00',
                         description: { en: '', rw: '', fr: '' },
@@ -3925,7 +3925,7 @@ export function AdminDashboard({
                         services: ['Medical Consultation', 'Herbal Guidance'],
                         consultationFeeRwf: 0,
                         availability: 'Mon – Sat · 08:30 – 17:00',
-                        phone: '+250 785 402 252',
+                        phone: '+250 785 408 252',
                         email: 'ishangicompony@gmail.com',
                         photoUrl: '',
                         status: 'active',

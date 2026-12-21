@@ -2256,7 +2256,7 @@
       "locationType": "branch",
       "latitude": -2.2356,
       "longitude": 29.7805,
-      "phone": "+250 785 402 252",
+      "phone": "+250 785 408 252",
       "managerName": "Dr. Tugirimana Victor",
       "openingHours": "Mon – Sat: 08:00 – 18:00",
       "description": {
@@ -2286,7 +2286,7 @@
       "locationType": "branch",
       "latitude": -2.203,
       "longitude": 30.228,
-      "phone": "+250 785 402 252",
+      "phone": "+250 781 968 980",
       "managerName": "Dr. Tugirimana Victor",
       "openingHours": "Mon – Sat: 08:00 – 17:30",
       "description": {
@@ -2315,7 +2315,7 @@
       "locationType": "branch",
       "latitude": -1.867,
       "longitude": 29.625,
-      "phone": "+250 785 402 252",
+      "phone": "+250 722 508 252",
       "managerName": "Dr. Tugirimana Victor",
       "openingHours": "Mon – Sat: 08:00 – 17:30",
       "description": {
@@ -2344,7 +2344,7 @@
       "locationType": "distribution",
       "latitude": -2.468,
       "longitude": 29.471,
-      "phone": "+250 785 402 252",
+      "phone": "+250 736 406 274",
       "managerName": "Dr. Tugirimana Victor",
       "openingHours": "Mon – Sat: 08:00 – 17:30",
       "description": {
@@ -2373,7 +2373,7 @@
       "locationType": "distribution",
       "latitude": -1.483,
       "longitude": 29.833,
-      "phone": "+250 785 402 252",
+      "phone": "+250 785 408 252",
       "managerName": "Dr. Tugirimana Victor",
       "openingHours": "Mon – Sat: 08:00 – 17:30",
       "description": {
@@ -2393,16 +2393,16 @@
     },
     {
       "id": "branch-nagasabo",
-      "name": "ISHANGI — Nagasabo",
-      "locationName": "Nagasabo",
+      "name": "ISHANGI — Gasabo",
+      "locationName": "Gasabo",
       "province": "Kigali City",
-      "district": "Nagasabo",
+      "district": "Gasabo",
       "sector": "",
-      "addressDescription": "Nagasabo operational area (contact office for exact directions)",
+      "addressDescription": "Gasabo operational area (contact office for exact directions)",
       "locationType": "distribution",
       "latitude": -1.944,
       "longitude": 30.088,
-      "phone": "+250 785 402 252",
+      "phone": "+250 725 787 468",
       "managerName": "Dr. Tugirimana Victor",
       "openingHours": "Mon – Sat: 08:00 – 18:00",
       "description": {
@@ -2419,6 +2419,64 @@
       ],
       "isHeadquarters": false,
       "createdAt": "2026-12-13T14:17:15.005+00:00"
+    },
+    {
+      "id": "branch-rusizi",
+      "name": "ISHANGI — Rusizi",
+      "locationName": "Rusizi",
+      "province": "Western Province",
+      "district": "Rusizi",
+      "sector": "",
+      "addressDescription": "Rusizi operational area (contact office for exact directions)",
+      "locationType": "branch",
+      "latitude": -2.4846,
+      "longitude": 28.9075,
+      "phone": "+250 729 627 702",
+      "managerName": "Dr. Tugirimana Victor",
+      "openingHours": "Mon – Sat: 08:00 – 17:30",
+      "description": {
+        "rw": "Ishami rya ISHANGI COMPANY LTD mu Karere ka Rusizi ritanga imiti yizewe, inama z’ubuzima n’ubufasha ku bakiriya.",
+        "en": "ISHANGI COMPANY LTD branch in Rusizi supporting medicine access, customer orders, and community health outreach.",
+        "fr": "Antenne d’ISHANGI COMPANY LTD à Rusizi pour l’accès aux médicaments et le suivi des commandes."
+      },
+      "image": "",
+      "status": "active",
+      "services": [
+        "Pharmacy Counter",
+        "Order Pickup",
+        "Community Outreach"
+      ],
+      "isHeadquarters": false,
+      "createdAt": "2026-12-21T13:01:56.602Z"
+    },
+    {
+      "id": "branch-huye",
+      "name": "ISHANGI — Huye",
+      "locationName": "Huye",
+      "province": "Southern Province",
+      "district": "Huye",
+      "sector": "",
+      "addressDescription": "Huye operational area (contact office for exact directions)",
+      "locationType": "branch",
+      "latitude": -2.5967,
+      "longitude": 29.7394,
+      "phone": "+250 785 408 252",
+      "managerName": "Dr. Tugirimana Victor",
+      "openingHours": "Mon – Sat: 08:00 – 17:30",
+      "description": {
+        "rw": "Ishami rya ISHANGI COMPANY LTD mu Karere ka Huye ritanga serivisi za farumasi, kugura imiti n’ubufasha bw’ubuzima.",
+        "en": "ISHANGI COMPANY LTD branch in Huye serving Southern Province customers with medicines and health guidance.",
+        "fr": "Antenne d’ISHANGI COMPANY LTD à Huye pour les médicaments et l’accompagnement santé."
+      },
+      "image": "",
+      "status": "active",
+      "services": [
+        "Pharmacy Counter",
+        "Order Pickup",
+        "Consultation Support"
+      ],
+      "isHeadquarters": false,
+      "createdAt": "2026-12-21T13:01:56.602Z"
     }
   ],
   "inventory": [
@@ -2911,7 +2969,7 @@
       ],
       "consultationFeeRwf": 5000,
       "availability": "Mon – Sat · 08:30 – 17:00",
-      "phone": "+250 785 402 252",
+      "phone": "+250 785 408 252",
       "email": "ishangicompony@gmail.com",
       "photoUrl": "/assets/aistudio/WhatsApp_Image_2026-11-22_at_02.05.11_3f97b15d.jpeg",
       "status": "active",
@@ -3214,9 +3272,9 @@
     },
     "announcementEnabled": true,
     "announcement": {
-      "en": "Head Office in Ruhango, Rwanda · Wholesale & Retail Orders Available · Direct Support: +250 785 402 252",
-      "fr": "Siège à Ruhango, Rwanda · Commandes au détail et en gros · Assistance directe : +250 785 402 252",
-      "rw": "Icyicaro gikuru i Ruhango, Rwanda · Tugurisha ku baranguzi no ku giti cyabo · Telefoni: +250 785 402 252"
+      "en": "Head Office in Ruhango, Rwanda · Wholesale & Retail Orders Available · Direct Support: +250 785 408 252",
+      "fr": "Siège à Ruhango, Rwanda · Commandes au détail et en gros · Assistance directe : +250 785 408 252",
+      "rw": "Icyicaro gikuru i Ruhango, Rwanda · Tugurisha ku baranguzi no ku giti cyabo · Telefoni: +250 785 408 252"
     },
     "heroHeadline": {
       "en": "Discover Natural Wellness Through Trusted Herbal Solutions.",
@@ -3275,8 +3333,8 @@
       "fr": "Propriétaire & Directeur Général",
       "rw": "Nyir’Ikigo akaba n’Umuyobozi Mukuru"
     },
-    "phone": "+250 785 402 252",
-    "whatsapp": "+250785402252",
+    "phone": "+250 785 408 252",
+    "whatsapp": "+250785408252",
     "email": "ishangicompony@gmail.com",
     "headOfficeAddress": {
       "en": "Ruhango, Southern Province, Rwanda",
@@ -3323,9 +3381,9 @@
       {
         "id": "faq-3",
         "answer": {
-          "en": "Our Head Office is located in Ruhango, Rwanda. You can visit us, call +250 785 402 252, message us on WhatsApp, or submit a consultation request through our Contact form.",
-          "fr": "Notre siège se trouve à Ruhango, au Rwanda. Vous pouvez nous appeler au +250 785 402 252, nous écrire sur WhatsApp ou remplir le formulaire de contact.",
-          "rw": "Icyicaro cyacu gikuru kiri i Ruhango mu Rwanda. Ushobora kudusura, guhamagara +250 785 402 252, kwandika kuri WhatsApp, cyangwa ukohereza ubutumwa hano ku rubuga."
+          "en": "Our Head Office is located in Ruhango, Rwanda. You can visit us, call +250 785 408 252, message us on WhatsApp, or submit a consultation request through our Contact form.",
+          "fr": "Notre siège se trouve à Ruhango, au Rwanda. Vous pouvez nous appeler au +250 785 408 252, nous écrire sur WhatsApp ou remplir le formulaire de contact.",
+          "rw": "Icyicaro cyacu gikuru kiri i Ruhango mu Rwanda. Ushobora kudusura, guhamagara +250 785 408 252, kwandika kuri WhatsApp, cyangwa ukohereza ubutumwa hano ku rubuga."
         },
         "question": {
           "en": "Where is ISHANGI COMPANY LTD located and how do I request a consultation?",
@@ -3366,9 +3424,9 @@
         "rw": "Ibicuruzwa bishobora gufatirwa ku cyicaro i Ruhango cyangwa bikoherezwa mu turere twose tw’u Rwanda."
       },
       "returns": {
-        "en": "Unopened, sealed packages with tamper-evident seals intact may be reviewed for return or exchange within 7 days of receipt by contacting +250 785 402 252.",
-        "fr": "Les articles non ouverts avec sceau intact peuvent faire l’objet d’un retour ou échange sous 7 jours en contactant le +250 785 402 252.",
-        "rw": "Ibicuruzwa bitafunguwe kandi bifite umufuniko utangiritse bishobora gusubizwa mu minsi 7 nyuma yo kuvugana natwe kuri +250 785 402 252."
+        "en": "Unopened, sealed packages with tamper-evident seals intact may be reviewed for return or exchange within 7 days of receipt by contacting +250 785 408 252.",
+        "fr": "Les articles non ouverts avec sceau intact peuvent faire l’objet d’un retour ou échange sous 7 jours en contactant le +250 785 408 252.",
+        "rw": "Ibicuruzwa bitafunguwe kandi bifite umufuniko utangiritse bishobora gusubizwa mu minsi 7 nyuma yo kuvugana natwe kuri +250 785 408 252."
       },
       "medicalDisclaimer": {
         "en": "IMPORTANT MEDICAL & REGULATORY DISCLAIMER: Information on this platform is provided for general wellness and informational purposes only and is not a substitute for professional medical advice, diagnosis, or treatment. Product descriptions, ingredients, and regulatory authorizations are managed by ISHANGI COMPANY LTD in compliance with applicable Rwandan regulations. Customer testimonials reflect personal experiences only and are not scientific evidence of disease cure.",

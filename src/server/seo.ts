@@ -271,18 +271,65 @@ export function isLocalHost(host: string): boolean {
   );
 }
 
+function isPlaceholderUrlOrToken(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return true;
+  const upper = trimmed.toUpperCase();
+  return (
+    upper === 'MY_APP_URL' ||
+    upper.includes('YOUR_REAL_DOMAIN') ||
+    upper.includes('YOUR_DOMAIN') ||
+    upper.startsWith('CHANGE_ME') ||
+    upper.startsWith('YOUR_')
+  );
+}
+
+function normalizeCandidateOrigin(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed || isPlaceholderUrlOrToken(trimmed)) return null;
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(withScheme);
+    if (!parsed.host) return null;
+    return parsed.origin.replace(/\/+$/, '');
+  } catch {
+    return null;
+  }
+}
+
+function detectExplicitSiteOrigin(): string | null {
+  const candidates = [process.env.SITE_URL || '', process.env.APP_URL || ''];
+  for (const candidate of candidates) {
+    const normalized = normalizeCandidateOrigin(candidate);
+    if (normalized) return normalized;
+  }
+  return null;
+}
+
+function detectHostingPlatformOrigin(): string | null {
+  const candidates = [
+    process.env.VERCEL_PROJECT_PRODUCTION_URL || '',
+    process.env.VERCEL_URL || '',
+    process.env.URL || '',
+    process.env.RENDER_EXTERNAL_URL || '',
+    process.env.RAILWAY_PUBLIC_DOMAIN || '',
+  ];
+  for (const candidate of candidates) {
+    const normalized = normalizeCandidateOrigin(candidate);
+    if (normalized) return normalized;
+  }
+  return null;
+}
+
 /**
- * Resolves the canonical production origin safely without hardcoding an unverified domain.
- * Priority: SITE_URL -> APP_URL (non-placeholder) -> live request host -> store.siteContent.companyDomain.
+ * Automatically resolves the canonical production origin without requiring SITE_URL.
+ * Priority: explicit non-placeholder SITE_URL/APP_URL -> live request host ->
+ * hosting platform auto env (Vercel/Netlify/Render/Railway) -> store companyDomain.
  */
 export function resolveCanonicalBaseUrl(req: express.Request, store?: StoreData): string {
-  const envCandidate = (process.env.SITE_URL || process.env.APP_URL || '').trim();
-  if (
-    envCandidate &&
-    envCandidate !== 'MY_APP_URL' &&
-    /^https?:\/\//i.test(envCandidate)
-  ) {
-    return envCandidate.replace(/\/+$/, '');
+  const explicitOrigin = detectExplicitSiteOrigin();
+  if (explicitOrigin) {
+    return explicitOrigin;
   }
 
   const forwardedHost = String(req.headers['x-forwarded-host'] || '')
@@ -300,28 +347,26 @@ export function resolveCanonicalBaseUrl(req: express.Request, store?: StoreData)
     return `${proto}://${host}`.replace(/\/+$/, '');
   }
 
-  const configuredDomain = (store?.siteContent?.companyDomain || '').trim();
+  const platformOrigin = detectHostingPlatformOrigin();
+  if (platformOrigin) {
+    return platformOrigin;
+  }
+
+  const configuredDomain = normalizeCandidateOrigin(store?.siteContent?.companyDomain || '');
   if (configuredDomain) {
-    const normalized = /^https?:\/\//i.test(configuredDomain)
-      ? configuredDomain
-      : `https://${configuredDomain}`;
-    return normalized.replace(/\/+$/, '');
+    return configuredDomain;
   }
 
   return 'http://localhost:3000';
 }
 
 export function getPreferredCanonicalOrigin(): URL | null {
-  const envCandidate = (process.env.SITE_URL || process.env.APP_URL || '').trim();
-  if (
-    !envCandidate ||
-    envCandidate === 'MY_APP_URL' ||
-    !/^https?:\/\//i.test(envCandidate)
-  ) {
+  const explicitOrigin = detectExplicitSiteOrigin();
+  if (!explicitOrigin) {
     return null;
   }
   try {
-    const parsed = new URL(envCandidate);
+    const parsed = new URL(explicitOrigin);
     if (isLocalHost(parsed.host)) return null;
     return parsed;
   } catch {
@@ -755,8 +800,10 @@ function buildNotFoundSeo(
  * (which React seamlessly replaces when JavaScript loads).
  */
 export function injectSeoIntoHtml(rawHtml: string, seo: ResolvedRouteSeo): string {
-  const googleVerify = (process.env.GOOGLE_SITE_VERIFICATION || '').trim();
-  const bingVerify = (process.env.BING_SITE_VERIFICATION || '').trim();
+  const rawGoogleVerify = (process.env.GOOGLE_SITE_VERIFICATION || '').trim();
+  const rawBingVerify = (process.env.BING_SITE_VERIFICATION || '').trim();
+  const googleVerify = isPlaceholderUrlOrToken(rawGoogleVerify) ? '' : rawGoogleVerify;
+  const bingVerify = isPlaceholderUrlOrToken(rawBingVerify) ? '' : rawBingVerify;
 
   const seoHeadTags = [
     `<title>${escapeHtml(seo.title)}</title>`,

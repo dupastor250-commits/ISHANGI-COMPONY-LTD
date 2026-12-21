@@ -100,7 +100,7 @@ export function buildOrganizationJsonLd(baseUrl: string, siteContent: StoreData[
     description:
       'ISHANGI COMPANY LTD provides medicinal plants in Rwanda, herbal products, natural plant products, medical consultations, and pharmacy distribution from Ruhango.',
     slogan: pickLocalized(siteContent.slogan, 'rw') || 'Ubuvuzi bufite ireme.',
-    telephone: siteContent.phone || '+250785402252',
+    telephone: siteContent.phone || '+250785408252',
     email: siteContent.email || 'ishangicompony@gmail.com',
     founder: {
       '@type': 'Person',

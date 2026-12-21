@@ -77,6 +77,7 @@ import { MedicineImageCarousel } from './components/MedicineImageCarousel.tsx';
 import { MedicineShopSection } from './components/MedicineShopSection.tsx';
 import { AnimatedLogoIntro } from './components/AnimatedLogoIntro.tsx';
 import { PartnerRegistrationModal } from './components/PartnerRegistrationModal.tsx';
+import { GlobalSearchModal } from './components/GlobalSearchModal.tsx';
 import { applyClientSeo } from './lib/seo.ts';
 import {
   buildBreadcrumbJsonLd,
@@ -211,6 +212,18 @@ export default function App() {
   const [activeProductSlug, setActiveProductSlug] = useState<string | null>(initialRoute.productSlug ?? null);
   const [activeNewsSlug, setActiveNewsSlug] = useState<string | null>(initialRoute.newsSlug ?? null);
   const [inquiryProductId, setInquiryProductId] = useState<string | null>(null);
+  const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setGlobalSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Account & Auth state
   const [accountModalOpen, setAccountModalOpen] = useState(false);
@@ -1320,6 +1333,19 @@ export default function App() {
 
             {/* Right Actions */}
             <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setGlobalSearchOpen(true)}
+                className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-full border border-[#fcd34d]/60 bg-[#0a4a44] text-xs font-semibold text-white hover:bg-[#0d5f57] hover:border-[#fcd34d] transition-colors whitespace-nowrap cursor-pointer"
+                aria-label={language === 'rw' ? 'Shakisha' : language === 'fr' ? 'Rechercher' : 'Search'}
+                title={language === 'rw' ? 'Shakisha (Ctrl+K)' : language === 'fr' ? 'Rechercher (Ctrl+K)' : 'Search (Ctrl+K)'}
+              >
+                <Search className="w-3.5 h-3.5 text-[#fcd34d]" />
+                <span className="hidden 2xl:inline">
+                  {language === 'rw' ? 'Shakisha' : language === 'fr' ? 'Chercher' : 'Search'}
+                </span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setOrderDrawerOpen(true)}
@@ -2523,6 +2549,30 @@ export default function App() {
         open={partnerModalOpen}
         language={language}
         onClose={() => setPartnerModalOpen(false)}
+      />
+      <GlobalSearchModal
+        open={globalSearchOpen}
+        onClose={() => setGlobalSearchOpen(false)}
+        language={language}
+        currency={currency}
+        products={products}
+        categories={categories}
+        doctors={doctors}
+        branches={data.branches}
+        news={news}
+        videos={videos}
+        onOpenProduct={openProductDetail}
+        onOpenNewsSlug={(slug) => {
+          setActiveNewsSlug(slug);
+          setView('news');
+          const targetPath = `/news/${encodeURIComponent(slug)}`;
+          if (typeof window !== 'undefined' && window.location.pathname !== targetPath) {
+            window.history.pushState(null, '', targetPath);
+          }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onNavigateSection={(section) => navigateSection(section as ViewMode)}
+        onOpenGroup={() => navigateToPath('/group')}
       />
     </div>
   );
