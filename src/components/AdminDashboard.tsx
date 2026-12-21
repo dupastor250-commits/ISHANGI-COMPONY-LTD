@@ -3767,14 +3767,14 @@ export function AdminDashboard({
                   </div>
 
                   {isFullAdmin && (
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {(['facebook', 'instagram', 'youtube'] as const).map((net) => (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                    {(['facebook', 'instagram', 'x', 'youtube'] as const).map((net) => (
                       <div key={net}>
-                        <label className="block text-xs font-medium text-[#475569] mb-1 capitalize">
-                          {net} URL
+                        <label className="block text-xs font-medium text-[#475569] mb-1">
+                          {net === 'x' ? 'Twitter / X URL' : `${net.charAt(0).toUpperCase()}${net.slice(1)} URL`}
                         </label>
                         <input
-                          value={cmsDraft.socialLinks[net]}
+                          value={cmsDraft.socialLinks[net] || ''}
                           onChange={(e) =>
                             setCmsDraft({
                               ...cmsDraft,

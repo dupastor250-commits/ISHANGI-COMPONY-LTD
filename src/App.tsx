@@ -11,6 +11,7 @@ import {
   Calendar,
   CheckCircle2,
   ChevronDown,
+  Globe,
   GraduationCap,
   Handshake,
   HeartPulse,
@@ -2336,166 +2337,121 @@ export default function App() {
         )}
       </main>
 
-      {/* #002F56 INSTITUTIONAL FOOTER */}
+      {/* #002F56 COMPACT INSTITUTIONAL FOOTER */}
       <footer className="relative overflow-hidden bg-[#002F56] text-white border-t border-white/15 no-print">
-        {/* Unified All-Branch Phone Numbers Strip */}
-        <PhoneDirectorySection
-          branches={data.branches}
-          siteContent={siteContent}
-          language={language}
-          variant="footer"
-        />
-
-        {/* Top 3-Item Quick Contact Bar with Circular Gold Icons */}
-        <div className="border-b border-white/15">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            <ul className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-white/15">
-              <li className="sm:pr-6">
-                <a
-                  href={`tel:${siteContent.phone.replace(/\s+/g, '')}`}
-                  className="group flex min-h-11 items-center gap-4 py-5 transition-colors"
-                >
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full border border-[#fcd34d]/40 text-[#fcd34d] transition-colors duration-200 group-hover:border-[#eda100] group-hover:bg-[#eda100] group-hover:text-[#001631]">
-                    <Phone className="size-4" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-xs uppercase tracking-[0.16em] text-slate-100">{t.callUs}</span>
-                    <span className="mt-0.5 block font-mono-num font-medium text-white group-hover:text-[#fcd34d] truncate">
-                      {siteContent.phone}
-                    </span>
-                  </span>
-                </a>
-              </li>
-              <li className="sm:px-6">
-                <a
-                  href={`mailto:${siteContent.email}`}
-                  className="group flex min-h-11 items-center gap-4 py-5 transition-colors"
-                >
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full border border-[#fcd34d]/60 text-[#fcd34d] transition-colors duration-200 group-hover:border-[#eda100] group-hover:bg-[#eda100] group-hover:text-[#001631]">
-                    <Mail className="size-4" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-xs uppercase tracking-[0.16em] text-slate-100">{t.contactTitle}</span>
-                    <span className="mt-0.5 block font-medium text-white group-hover:text-[#fcd34d] truncate">
-                      {siteContent.email}
-                    </span>
-                  </span>
-                </a>
-              </li>
-              <li className="sm:pl-6">
-                <button
-                  type="button"
-                  onClick={() => navigateSection('locations')}
-                  className="w-full text-left group flex min-h-11 items-center gap-4 py-5 transition-colors cursor-pointer"
-                >
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full border border-[#fcd34d]/60 text-[#fcd34d] transition-colors duration-200 group-hover:border-[#eda100] group-hover:bg-[#eda100] group-hover:text-[#001631]">
-                    <Navigation className="size-4" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-xs uppercase tracking-[0.16em] text-slate-100">{t.navLocations}</span>
-                    <span className="mt-0.5 flex items-center gap-1 font-medium text-white group-hover:text-[#fcd34d] truncate">
-                      <span>{t.locationLabelShort}</span>
-                      <ArrowUpRight className="size-3.5 shrink-0" />
-                    </span>
-                  </span>
-                </button>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+            {/* Brand + Website & Social Links */}
             <div className="lg:col-span-4 space-y-3">
-              <div className="flex items-center gap-3">
-                <BrandMark size={40} />
-                <span className="leading-tight">
-                  <span className="block font-display text-lg text-white">ISHANGI COMPANY LTD</span>
-                  <span className="block text-xs uppercase tracking-[0.18em] text-[#fcd34d]">{t.slogan}</span>
+              <div className="flex items-center gap-2.5">
+                <BrandMark size={34} />
+                <span className="leading-tight min-w-0">
+                  <span className="block font-display text-base font-semibold text-white truncate">
+                    ISHANGI COMPANY LTD
+                  </span>
+                  <span className="block text-[10px] uppercase tracking-[0.16em] text-[#fcd34d] truncate">
+                    {t.slogan}
+                  </span>
                 </span>
               </div>
-              <p className="max-w-sm text-sm leading-relaxed text-slate-100 line-clamp-3">
-                {getStrictText(siteContent.companyProfile, language)}
-              </p>
-              <p className="text-xs text-white font-medium">
-                {siteContent.directorName} · {getStrictText(siteContent.directorRole, language, true)}
-              </p>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={`https://${(siteContent.companyDomain || 'www.ishangicompany.com').replace(/^https?:\/\//i, '')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1.5 text-xs font-medium text-white hover:border-[#fcd34d] hover:text-[#fcd34d] transition-colors"
+                >
+                  <Globe className="w-3.5 h-3.5 text-[#eda100]" />
+                  <span>{(siteContent.companyDomain || 'www.ishangicompany.com').replace(/^https?:\/\//i, '')}</span>
+                </a>
+
+                <a
+                  href={siteContent.socialLinks.instagram || 'https://www.instagram.com'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1.5 text-xs font-medium text-white hover:border-[#fcd34d] hover:text-[#fcd34d] transition-colors"
+                >
+                  <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                  </svg>
+                  <span>Instagram</span>
+                </a>
+
+                <a
+                  href={siteContent.socialLinks.facebook || 'https://www.facebook.com'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Facebook"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1.5 text-xs font-medium text-white hover:border-[#fcd34d] hover:text-[#fcd34d] transition-colors"
+                >
+                  <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z" />
+                  </svg>
+                  <span>Facebook</span>
+                </a>
+
+                <a
+                  href={siteContent.socialLinks.x || 'https://x.com'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Twitter"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1.5 text-xs font-medium text-white hover:border-[#fcd34d] hover:text-[#fcd34d] transition-colors"
+                >
+                  <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                  </svg>
+                  <span>Twitter</span>
+                </a>
+              </div>
+
+              <a
+                href={`mailto:${siteContent.email}`}
+                className="inline-flex items-center gap-1.5 text-xs text-slate-200 hover:text-[#fcd34d] transition-colors"
+              >
+                <Mail className="w-3.5 h-3.5 text-[#eda100]" />
+                <span>{siteContent.email}</span>
+              </a>
             </div>
 
-            <div className="lg:col-span-8 grid grid-cols-2 md:grid-cols-3 gap-6 text-sm">
-              <nav className="space-y-2.5">
-                <h3 className="eyebrow text-[0.6875rem] tracking-[0.2em] text-[#fcd34d]">{t.footerNavHeading}</h3>
-                <ul className="space-y-2 text-slate-100">
-                  <li><button type="button" onClick={() => navigateSection('home')} className="hover:text-white cursor-pointer">{t.navHome}</button></li>
-                  <li><button type="button" onClick={() => navigateSection('about')} className="hover:text-white cursor-pointer">{t.navAbout}</button></li>
-                  <li><button type="button" onClick={() => navigateSection('catalog')} className="hover:text-white cursor-pointer">{t.navPharmacy}</button></li>
-                  <li><button type="button" onClick={() => navigateSection('doctors')} className="hover:text-white cursor-pointer">{t.navDoctors}</button></li>
-                  <li><button type="button" onClick={() => navigateSection('services')} className="hover:text-white cursor-pointer">{t.navServices}</button></li>
-                  <li><button type="button" onClick={() => navigateSection('locations')} className="hover:text-white cursor-pointer">{t.navLocations}</button></li>
-                </ul>
-              </nav>
-
-              <nav className="space-y-2.5">
-                <h3 className="eyebrow text-[0.6875rem] tracking-[0.2em] text-[#fcd34d]">{t.navTraining} &amp; {t.navGroup}</h3>
-                <ul className="space-y-2 text-slate-100">
-                  <li><button type="button" onClick={() => navigateSection('training')} className="hover:text-white cursor-pointer">{t.navTraining}</button></li>
-                  <li><button type="button" onClick={() => navigateSection('certificates')} className="hover:text-white cursor-pointer">{t.navCertificates}</button></li>
-                  <li><button type="button" onClick={() => navigateSection('promotions')} className="hover:text-white cursor-pointer">{t.navPromotions}</button></li>
-                  <li><button type="button" onClick={() => navigateSection('wholesale')} className="hover:text-white cursor-pointer">{t.navWholesale}</button></li>
-                  <li><button type="button" onClick={() => navigateSection('news')} className="hover:text-white cursor-pointer">{t.navNews}</button></li>
-                  <li>
-                    <a
-                      href={groupWebsiteHref}
-                      onClick={(e) => {
-                        if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
-                          e.preventDefault();
-                          navigateToPath('/group');
-                        }
-                      }}
-                      className="text-[#fcd34d] font-semibold hover:text-[#eda100] hover:underline"
-                    >
-                      {t.navGroup} ↗
-                    </a>
-                  </li>
-                </ul>
-              </nav>
-
-              <nav className="space-y-2.5">
-                <h3 className="eyebrow text-[0.6875rem] tracking-[0.2em] text-[#fcd34d]">{t.footerPoliciesHeading}</h3>
-                <ul className="space-y-2 text-slate-100">
-                  <li><button type="button" onClick={() => setActivePolicyKey('privacy')} className="hover:text-white cursor-pointer">{t.legalPrivacy}</button></li>
-                  <li><button type="button" onClick={() => setActivePolicyKey('terms')} className="hover:text-white cursor-pointer">{t.legalTerms}</button></li>
-                  <li><button type="button" onClick={() => setActivePolicyKey('shipping')} className="hover:text-white cursor-pointer">{t.legalShipping}</button></li>
-                  <li><button type="button" onClick={() => setActivePolicyKey('returns')} className="hover:text-white cursor-pointer">{t.legalReturns}</button></li>
-                  <li><button type="button" onClick={() => setActivePolicyKey('medicalDisclaimer')} className="text-[#fcd34d] hover:underline cursor-pointer">{t.legalMedical}</button></li>
-                  <li><button type="button" onClick={() => openAccountModal('login')} className="hover:text-white cursor-pointer">{t.navLogin} / {t.navRegister}</button></li>
-                  <li><button type="button" onClick={() => navigateSection('admin')} className="font-semibold text-white hover:text-[#fcd34d] cursor-pointer">{t.navAdmin}</button></li>
-                </ul>
-              </nav>
+            {/* All Branch Phone Numbers */}
+            <div className="lg:col-span-8">
+              <PhoneDirectorySection
+                branches={data.branches}
+                siteContent={siteContent}
+                language={language}
+                variant="footer"
+              />
             </div>
           </div>
 
-          <div className="pt-5 border-t border-white/25 text-xs leading-relaxed text-slate-100 space-y-2">
-            <p className="line-clamp-2">{getStrictText(siteContent.policies.medicalDisclaimer, language)}</p>
-            <div className="flex flex-wrap justify-between gap-2 pt-1">
-              <span>
-                © {new Date().getFullYear()} ISHANGI COMPANY LTD. {t.footerRights}
-              </span>
-              <div className="flex gap-4">
-                {Object.entries(siteContent.socialLinks)
-                  .filter(([, url]) => Boolean(url))
-                  .map(([name, url]) => (
-                    <a
-                      key={name}
-                      href={url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="capitalize text-[#fcd34d] hover:text-[#eda100] hover:underline"
-                    >
-                      {name}
-                    </a>
-                  ))}
-              </div>
+          <div className="pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-200">
+            <span>
+              © {new Date().getFullYear()} ISHANGI COMPANY LTD. {t.footerRights}
+            </span>
+            <div className="flex items-center gap-4">
+              <a
+                href={groupWebsiteHref}
+                onClick={(e) => {
+                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                    e.preventDefault();
+                    navigateToPath('/group');
+                  }
+                }}
+                className="text-[#fcd34d] font-medium hover:underline"
+              >
+                {t.navGroup} ↗
+              </a>
+              <button
+                type="button"
+                onClick={() => navigateSection('admin')}
+                className="text-slate-200 hover:text-white cursor-pointer"
+              >
+                {t.navAdmin}
+              </button>
             </div>
           </div>
         </div>
