@@ -1,17 +1,53 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Building2, LogOut, ShieldCheck, ShoppingBag, X } from 'lucide-react';
-import type { Currency, Language, Order, PublicAdminUser, WholesalePartner } from '../types.ts';
+import {
+  ArrowRight,
+  Award,
+  Building2,
+  Calendar,
+  GraduationCap,
+  LogOut,
+  MessageSquare,
+  PackageSearch,
+  Pill,
+  Radio,
+  ShieldCheck,
+  ShoppingBag,
+  Stethoscope,
+  X,
+} from 'lucide-react';
+import type {
+  Appointment,
+  Currency,
+  Inquiry,
+  Language,
+  Order,
+  PublicAdminUser,
+  WholesalePartner,
+} from '../types.ts';
 import { api, getAuthToken, setAuthToken } from '../lib/api.ts';
 import {
   formatMoney,
   localizeAdminRole,
+  localizeAppointmentStatus,
   localizeError,
+  localizeInquiryStatus,
   localizeOrderStatus,
   localizePartnerStatus,
   TRANSLATIONS,
 } from '../i18n.ts';
 import { BrandMark } from './BrandMark.tsx';
+import authLifestyleImg from '../assets/images/ishangi_auth_lifestyle_1797866749898.jpg';
+
+export type CustomerNavTarget =
+  | 'catalog'
+  | 'doctors'
+  | 'track'
+  | 'training'
+  | 'certificates'
+  | 'wholesale'
+  | 'contact'
+  | 'group';
 
 interface AccountModalProps {
   open: boolean;
@@ -22,6 +58,7 @@ interface AccountModalProps {
   currentUser: PublicAdminUser | null;
   onUserChange: (user: PublicAdminUser | null) => void;
   onOpenAdminPortal: () => void;
+  onNavigate?: (target: CustomerNavTarget) => void;
 }
 
 const COPY: Record<
@@ -33,8 +70,33 @@ const COPY: Record<
     statusWord: string;
     discountWord: string;
     openAdmin: string;
-    orderHistory: string;
+    actionsTitle: string;
+    actionPharmacy: string;
+    actionPharmacySub: string;
+    actionDoctors: string;
+    actionDoctorsSub: string;
+    actionTrack: string;
+    actionTrackSub: string;
+    actionTraining: string;
+    actionTrainingSub: string;
+    actionCerts: string;
+    actionCertsSub: string;
+    actionContact: string;
+    actionContactSub: string;
+    actionWholesale: string;
+    actionWholesaleSub: string;
+    actionGroup: string;
+    actionGroupSub: string;
+    tabOrders: string;
+    tabAppointments: string;
+    tabInquiries: string;
     noOrders: string;
+    noAppointments: string;
+    noInquiries: string;
+    goPharmacy: string;
+    goDoctors: string;
+    goContact: string;
+    replyLabel: string;
     fullNameLabel: string;
     phoneLabel: string;
     accountTypeLabel: string;
@@ -62,8 +124,33 @@ const COPY: Record<
     statusWord: 'Imiterere',
     discountWord: 'Igabanyirizwa',
     openAdmin: 'Fungura Ibiro by’Ubuyobozi',
-    orderHistory: 'Ikomandishi Zawe',
+    actionsTitle: 'Ibyo Ushobora Gukora',
+    actionPharmacy: 'Farumasi',
+    actionPharmacySub: 'Reba kandi ugure imiti',
+    actionDoctors: 'Gahunda na Muganga',
+    actionDoctorsSub: 'Saba kubonana na muganga',
+    actionTrack: 'Kurikirana',
+    actionTrackSub: 'Reba aho komandishi igeze',
+    actionTraining: 'Amahugurwa',
+    actionTrainingSub: 'Iyandikishe mu mahugurwa',
+    actionCerts: 'Impamyabumenyi',
+    actionCertsSub: 'Genzura / bana icyemezo',
+    actionContact: 'Ubufasha',
+    actionContactSub: 'Ohereza ubutumwa bw’ikibazo',
+    actionWholesale: 'Kurangura',
+    actionWholesaleSub: 'Ibicuruzwa by’abaranguzi',
+    actionGroup: 'ISHANGI GROUP',
+    actionGroupSub: 'TV, Radio, Siporo & Impano',
+    tabOrders: 'Ikomandishi',
+    tabAppointments: 'Gahunda',
+    tabInquiries: 'Ubutumwa',
     noOrders: 'Nta komandishi iragaragara kuri iyi imeri.',
+    noAppointments: 'Nta gahunda ya muganga urafata kuri iyi imeri.',
+    noInquiries: 'Nta butumwa urahereza kuri iyi imeri.',
+    goPharmacy: 'Jya muri Farumasi',
+    goDoctors: 'Fata gahunda na Muganga',
+    goContact: 'Twandikire',
+    replyLabel: 'Igisubizo',
     fullNameLabel: 'Amazina Yose *',
     phoneLabel: 'Telefoni',
     accountTypeLabel: 'Ubwoko bwa Konti',
@@ -92,8 +179,33 @@ const COPY: Record<
     statusWord: 'Status',
     discountWord: 'Discount',
     openAdmin: 'Open Admin Portal',
-    orderHistory: 'Your Order History',
+    actionsTitle: 'What You Can Do',
+    actionPharmacy: 'Pharmacy',
+    actionPharmacySub: 'Browse & order medicines',
+    actionDoctors: 'Doctors',
+    actionDoctorsSub: 'Book a consultation',
+    actionTrack: 'Track Order',
+    actionTrackSub: 'Check order & visit status',
+    actionTraining: 'Training',
+    actionTrainingSub: 'Join practical courses',
+    actionCerts: 'Certificates',
+    actionCertsSub: 'Verify your certificate',
+    actionContact: 'Support',
+    actionContactSub: 'Send a message or question',
+    actionWholesale: 'Wholesale',
+    actionWholesaleSub: 'Bulk supply & discounts',
+    actionGroup: 'ISHANGI GROUP',
+    actionGroupSub: 'TV, Radio, Sports & Talent',
+    tabOrders: 'Orders',
+    tabAppointments: 'Appointments',
+    tabInquiries: 'Messages',
     noOrders: 'No orders linked to this email yet.',
+    noAppointments: 'No doctor appointments booked with this email yet.',
+    noInquiries: 'No support messages sent from this email yet.',
+    goPharmacy: 'Browse Pharmacy',
+    goDoctors: 'Book a Doctor',
+    goContact: 'Contact Support',
+    replyLabel: 'Reply',
     fullNameLabel: 'Full name*',
     phoneLabel: 'Phone number',
     accountTypeLabel: 'Account type',
@@ -122,8 +234,33 @@ const COPY: Record<
     statusWord: 'Statut',
     discountWord: 'Remise',
     openAdmin: 'Ouvrir le Portail Admin',
-    orderHistory: 'Historique de Vos Commandes',
+    actionsTitle: 'Ce Que Vous Pouvez Faire',
+    actionPharmacy: 'Pharmacie',
+    actionPharmacySub: 'Voir & commander des produits',
+    actionDoctors: 'Médecins',
+    actionDoctorsSub: 'Prendre rendez-vous',
+    actionTrack: 'Suivi',
+    actionTrackSub: 'Suivre commande & visite',
+    actionTraining: 'Formations',
+    actionTrainingSub: 'S’inscrire aux ateliers',
+    actionCerts: 'Certificats',
+    actionCertsSub: 'Vérifier un certificat',
+    actionContact: 'Assistance',
+    actionContactSub: 'Envoyer un message',
+    actionWholesale: 'Vente en Gros',
+    actionWholesaleSub: 'Tarifs partenaires',
+    actionGroup: 'ISHANGI GROUP',
+    actionGroupSub: 'TV, Radio, Sports & Talents',
+    tabOrders: 'Commandes',
+    tabAppointments: 'Rendez-vous',
+    tabInquiries: 'Messages',
     noOrders: 'Aucune commande associée à ce courriel.',
+    noAppointments: 'Aucun rendez-vous médical trouvé pour ce courriel.',
+    noInquiries: 'Aucun message envoyé avec ce courriel.',
+    goPharmacy: 'Aller à la Pharmacie',
+    goDoctors: 'Prendre Rendez-vous',
+    goContact: 'Nous Contacter',
+    replyLabel: 'Réponse',
     fullNameLabel: 'Nom complet*',
     phoneLabel: 'Téléphone',
     accountTypeLabel: 'Type de compte',
@@ -156,10 +293,12 @@ export function AccountModal({
   currentUser,
   onUserChange,
   onOpenAdminPortal,
+  onNavigate,
 }: AccountModalProps) {
   const t = TRANSLATIONS[language];
   const copy = COPY[language];
   const [mode, setMode] = useState<'login' | 'register'>(initialMode);
+  const [activityTab, setActivityTab] = useState<'orders' | 'appointments' | 'inquiries'>('orders');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -169,6 +308,8 @@ export function AccountModal({
   const [error, setError] = useState('');
 
   const [orders, setOrders] = useState<Order[]>([]);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [wholesaleStatus, setWholesaleStatus] = useState<WholesalePartner | null>(null);
 
   useEffect(() => {
@@ -193,6 +334,8 @@ export function AccountModal({
       .getCustomerOrders()
       .then((res) => {
         setOrders(res.orders || []);
+        setAppointments(res.appointments || []);
+        setInquiries(res.inquiries || []);
         setWholesaleStatus(res.wholesaleStatus || null);
       })
       .catch(() => {});
@@ -200,6 +343,11 @@ export function AccountModal({
 
   const isStaffRole =
     currentUser && currentUser.role !== 'Customer' && currentUser.role !== 'Wholesale Customer';
+
+  const handleAction = (target: CustomerNavTarget) => {
+    onClose();
+    if (onNavigate) onNavigate(target);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -210,6 +358,20 @@ export function AccountModal({
         mode === 'login'
           ? await api.login({ email, password })
           : await api.registerAccount({ name, email, phone, password, role: accountType });
+      if ('otpRequired' in res && res.otpRequired) {
+        setError(
+          language === 'rw'
+            ? 'Konti za Admin zisaba OTP kuri imeri. Injira kuri /admin/login.'
+            : language === 'fr'
+              ? 'Les comptes admin requièrent un code OTP par email. Connectez-vous sur /admin/login.'
+              : 'Administrator accounts require Email OTP verification. Please sign in at /admin/login.'
+        );
+        return;
+      }
+      if (!res.token || !res.user) {
+        setError('Unable to complete sign-in. Please try again.');
+        return;
+      }
       setAuthToken(res.token);
       onUserChange(res.user);
       setPassword('');
@@ -224,11 +386,31 @@ export function AccountModal({
     setAuthToken(null);
     onUserChange(null);
     setOrders([]);
+    setAppointments([]);
+    setInquiries([]);
     setWholesaleStatus(null);
+    setActivityTab('orders');
   };
 
   const inputCls =
     'w-full rounded-sm border border-[#94a3b8]/70 bg-white px-3.5 py-2.5 text-sm text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56] focus:ring-1 focus:ring-[#002F56] transition-colors';
+
+  const customerActions: Array<{
+    key: CustomerNavTarget;
+    title: string;
+    sub: string;
+    icon: any;
+    accent?: 'gold' | 'blue';
+  }> = [
+    { key: 'catalog', title: copy.actionPharmacy, sub: copy.actionPharmacySub, icon: Pill, accent: 'gold' },
+    { key: 'doctors', title: copy.actionDoctors, sub: copy.actionDoctorsSub, icon: Stethoscope },
+    { key: 'track', title: copy.actionTrack, sub: copy.actionTrackSub, icon: PackageSearch },
+    { key: 'training', title: copy.actionTraining, sub: copy.actionTrainingSub, icon: GraduationCap },
+    { key: 'certificates', title: copy.actionCerts, sub: copy.actionCertsSub, icon: Award },
+    { key: 'contact', title: copy.actionContact, sub: copy.actionContactSub, icon: MessageSquare },
+    { key: 'wholesale', title: copy.actionWholesale, sub: copy.actionWholesaleSub, icon: Building2 },
+    { key: 'group', title: copy.actionGroup, sub: copy.actionGroupSub, icon: Radio, accent: 'blue' },
+  ];
 
   return (
     <AnimatePresence>
@@ -251,7 +433,7 @@ export function AccountModal({
             exit={{ opacity: 0, scale: 0.97, y: 12 }}
             transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-5xl rounded-md bg-[#e1f3e6] border border-slate-200/80 shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2 min-h-[540px] max-h-[92vh]"
+            className="relative w-full max-w-5xl rounded-md bg-[#e1f3e6] border border-slate-200/80 shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[560px] max-h-[92vh]"
           >
             {/* Close button */}
             <motion.button
@@ -261,21 +443,25 @@ export function AccountModal({
               transition={{ duration: 0.18 }}
               onClick={onClose}
               aria-label={t.closeLabel}
-              className="absolute top-3.5 right-3.5 z-20 grid size-9 place-items-center rounded-full bg-white/90 border border-slate-200 text-[#002F56] shadow-sm hover:bg-white cursor-pointer"
+              className="absolute top-3.5 right-3.5 z-20 grid size-9 place-items-center rounded-full bg-white/95 border border-slate-200 text-[#002F56] shadow-sm hover:bg-white cursor-pointer"
             >
               <X className="w-4 h-4" />
             </motion.button>
 
-            {/* LEFT PANEL: XUMO-STYLE CLEAN FORM (ISHANGI COLORS PRESERVED) */}
-            <div className="bg-[#f4faf6] px-6 py-7 sm:px-10 sm:py-9 flex flex-col justify-center overflow-y-auto max-h-[92vh]">
+            {/* LEFT PANEL */}
+            <div
+              className={`bg-[#f4faf6] px-5 py-6 sm:px-8 sm:py-7 flex flex-col overflow-y-auto max-h-[92vh] ${
+                currentUser ? 'md:col-span-7 justify-start' : 'md:col-span-6 justify-center'
+              }`}
+            >
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.08, duration: 0.32 }}
-                className="flex items-center gap-2.5 mb-6"
+                className="flex items-center gap-2.5 mb-5"
               >
-                <BrandMark size={32} />
-                <span className="font-display text-xl font-bold tracking-tight text-[#002F56]">
+                <BrandMark size={30} />
+                <span className="font-display text-lg font-bold tracking-tight text-[#002F56]">
                   ISHANGI
                 </span>
               </motion.div>
@@ -288,23 +474,18 @@ export function AccountModal({
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: 12 }}
                     transition={{ duration: 0.25 }}
-                    className="space-y-5"
+                    className="space-y-4"
                   >
-                    <div>
-                      <h3 className="text-2xl font-bold text-[#002F56] leading-tight">
-                        {currentUser.name}
-                      </h3>
-                      <p className="text-xs font-semibold text-[#a16207] mt-1">
-                        {t.patientPortalTitle}
-                      </p>
-                    </div>
-
-                    <div className="p-4 rounded-sm bg-white border border-slate-200 flex items-center justify-between gap-3">
+                    {/* Profile Card */}
+                    <div className="p-3.5 rounded-sm bg-white border border-slate-200 flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="text-sm font-semibold text-[#002F56] truncate">
+                        <h3 className="text-lg font-bold text-[#002F56] leading-tight truncate">
+                          {currentUser.name}
+                        </h3>
+                        <div className="text-xs text-[#475569] truncate mt-0.5">
                           {currentUser.email}
                         </div>
-                        <div className="text-xs text-[#a16207] font-medium mt-0.5">
+                        <div className="text-[11px] text-[#a16207] font-semibold mt-0.5">
                           {localizeAdminRole(currentUser.role, language)}
                         </div>
                       </div>
@@ -320,24 +501,19 @@ export function AccountModal({
                     </div>
 
                     {wholesaleStatus && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="p-3.5 rounded-sm bg-white border border-[#002F56]/25 text-xs space-y-1"
-                      >
-                        <div className="flex items-center gap-1.5 font-semibold text-[#002F56]">
-                          <Building2 className="w-4 h-4 text-[#a16207]" />
-                          <span>{wholesaleStatus.businessName}</span>
+                      <div className="p-3 rounded-sm bg-white border border-[#002F56]/25 text-xs flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 font-semibold text-[#002F56] min-w-0">
+                          <Building2 className="w-4 h-4 text-[#a16207] shrink-0" />
+                          <span className="truncate">{wholesaleStatus.businessName}</span>
                         </div>
-                        <div className="text-[#475569]">
-                          {copy.statusWord}:{' '}
+                        <div className="text-[#475569] shrink-0">
                           <strong className="text-[#002F56]">
                             {localizePartnerStatus(wholesaleStatus.status, language)}
                           </strong>
                           {wholesaleStatus.customDiscountPercent > 0 &&
-                            ` · ${copy.discountWord}: ${wholesaleStatus.customDiscountPercent}%`}
+                            ` · -${wholesaleStatus.customDiscountPercent}%`}
                         </div>
-                      </motion.div>
+                      </div>
                     )}
 
                     {isStaffRole && (
@@ -356,41 +532,193 @@ export function AccountModal({
                       </motion.button>
                     )}
 
+                    {/* CUSTOMER QUICK ACTIONS */}
                     <div className="space-y-2">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-[#002F56] flex items-center gap-1.5">
-                        <ShoppingBag className="w-3.5 h-3.5 text-[#a16207]" />
-                        <span>{copy.orderHistory}</span>
+                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#002F56]">
+                        {copy.actionsTitle}
                       </h4>
-                      {orders.length === 0 ? (
-                        <p className="text-xs text-[#475569] py-2">{copy.noOrders}</p>
-                      ) : (
-                        <div className="divide-y divide-slate-200 border border-slate-200 bg-white rounded-sm max-h-48 overflow-y-auto">
-                          {orders.map((ord, idx) => (
-                            <motion.div
-                              key={ord.id}
+                      <div className="grid grid-cols-2 gap-2">
+                        {customerActions.map((act, idx) => {
+                          const Icon = act.icon;
+                          const isGold = act.accent === 'gold';
+                          const isBlue = act.accent === 'blue';
+                          return (
+                            <motion.button
+                              key={act.key}
+                              type="button"
                               initial={{ opacity: 0, y: 6 }}
                               animate={{ opacity: 1, y: 0 }}
-                              transition={{ delay: idx * 0.04 }}
-                              className="p-3 flex items-center justify-between text-xs"
+                              transition={{ delay: idx * 0.03 }}
+                              whileHover={{ y: -1 }}
+                              whileTap={{ scale: 0.98 }}
+                              onClick={() => handleAction(act.key)}
+                              className={`group text-left p-2.5 rounded-sm border transition-all cursor-pointer flex items-start gap-2.5 ${
+                                isGold
+                                  ? 'bg-[#eda100]/15 border-[#eda100]/60 hover:bg-[#eda100]/25'
+                                  : isBlue
+                                    ? 'bg-[#0038a8]/8 border-[#0038a8]/30 hover:bg-[#0038a8]/15'
+                                    : 'bg-white border-slate-200 hover:border-[#002F56]/40 hover:bg-[#e1f3e6]/40'
+                              }`}
                             >
-                              <div>
-                                <div className="font-mono-num font-bold text-[#002F56]">
-                                  {ord.referenceNumber}
+                              <div
+                                className={`grid size-8 rounded-sm place-items-center shrink-0 ${
+                                  isGold
+                                    ? 'bg-[#eda100] text-[#001631]'
+                                    : isBlue
+                                      ? 'bg-[#0038a8] text-white'
+                                      : 'bg-[#002F56] text-[#fcd34d]'
+                                }`}
+                              >
+                                <Icon className="w-4 h-4" />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="text-xs font-bold text-[#002F56] flex items-center justify-between gap-1">
+                                  <span className="truncate">{act.title}</span>
+                                  <ArrowRight className="w-3 h-3 shrink-0 opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
                                 </div>
-                                <div className="text-[#475569]">
-                                  {ord.createdAt.slice(0, 10)} ·{' '}
-                                  {localizeOrderStatus(ord.status, language)}
+                                <div className="text-[10.5px] text-[#475569] leading-tight mt-0.5 line-clamp-1">
+                                  {act.sub}
                                 </div>
                               </div>
-                              <div className="font-mono-num font-semibold text-[#a16207]">
-                                {ord.totalAmountRwf > 0
-                                  ? formatMoney(ord.totalAmountRwf, currency)
-                                  : TRANSLATIONS[language].quoteOrderNote}
+                            </motion.button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* PERSONAL ACTIVITY TABS: ORDERS / APPOINTMENTS / MESSAGES */}
+                    <div className="space-y-2 pt-1">
+                      <div className="grid grid-cols-3 gap-1 p-1 rounded-sm bg-slate-200/70 border border-slate-200">
+                        {(
+                          [
+                            { id: 'orders', label: copy.tabOrders, count: orders.length, icon: ShoppingBag },
+                            { id: 'appointments', label: copy.tabAppointments, count: appointments.length, icon: Calendar },
+                            { id: 'inquiries', label: copy.tabInquiries, count: inquiries.length, icon: MessageSquare },
+                          ] as const
+                        ).map((tab) => {
+                          const TabIcon = tab.icon;
+                          const active = activityTab === tab.id;
+                          return (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              onClick={() => setActivityTab(tab.id)}
+                              className={`py-1.5 px-2 rounded-sm text-[11px] font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer ${
+                                active
+                                  ? 'bg-[#002F56] text-white shadow-xs'
+                                  : 'text-[#002F56] hover:bg-white/70'
+                              }`}
+                            >
+                              <TabIcon className="w-3 h-3 shrink-0" />
+                              <span className="truncate">{tab.label}</span>
+                              <span
+                                className={`text-[10px] px-1 rounded-full font-mono-num ${
+                                  active ? 'bg-[#eda100] text-[#001631]' : 'bg-white text-[#002F56]'
+                                }`}
+                              >
+                                {tab.count}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {activityTab === 'orders' &&
+                        (orders.length === 0 ? (
+                          <div className="p-3 rounded-sm bg-white border border-slate-200 flex items-center justify-between gap-3">
+                            <span className="text-xs text-[#475569]">{copy.noOrders}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleAction('catalog')}
+                              className="shrink-0 px-2.5 py-1.5 rounded-sm bg-[#eda100] text-[#001631] text-[11px] font-bold hover:brightness-105 cursor-pointer"
+                            >
+                              {copy.goPharmacy}
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="divide-y divide-slate-200 border border-slate-200 bg-white rounded-sm max-h-40 overflow-y-auto">
+                            {orders.map((ord) => (
+                              <div key={ord.id} className="p-2.5 flex items-center justify-between text-xs gap-2">
+                                <div className="min-w-0">
+                                  <div className="font-mono-num font-bold text-[#002F56]">
+                                    {ord.referenceNumber}
+                                  </div>
+                                  <div className="text-[11px] text-[#475569]">
+                                    {ord.createdAt.slice(0, 10)} · {localizeOrderStatus(ord.status, language)}
+                                  </div>
+                                </div>
+                                <div className="font-mono-num font-semibold text-[#a16207] shrink-0">
+                                  {ord.totalAmountRwf > 0
+                                    ? formatMoney(ord.totalAmountRwf, currency)
+                                    : TRANSLATIONS[language].quoteOrderNote}
+                                </div>
                               </div>
-                            </motion.div>
-                          ))}
-                        </div>
-                      )}
+                            ))}
+                          </div>
+                        ))}
+
+                      {activityTab === 'appointments' &&
+                        (appointments.length === 0 ? (
+                          <div className="p-3 rounded-sm bg-white border border-slate-200 flex items-center justify-between gap-3">
+                            <span className="text-xs text-[#475569]">{copy.noAppointments}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleAction('doctors')}
+                              className="shrink-0 px-2.5 py-1.5 rounded-sm bg-[#002F56] text-white text-[11px] font-bold hover:bg-[#00447B] cursor-pointer"
+                            >
+                              {copy.goDoctors}
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="divide-y divide-slate-200 border border-slate-200 bg-white rounded-sm max-h-40 overflow-y-auto">
+                            {appointments.map((apt) => (
+                              <div key={apt.id} className="p-2.5 flex items-center justify-between text-xs gap-2">
+                                <div className="min-w-0">
+                                  <div className="font-bold text-[#002F56] truncate">
+                                    {apt.doctorName} · <span className="font-mono-num">{apt.referenceNumber}</span>
+                                  </div>
+                                  <div className="text-[11px] text-[#475569]">
+                                    {apt.preferredDate} {apt.preferredTime} · {localizeAppointmentStatus(apt.status, language)}
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ))}
+
+                      {activityTab === 'inquiries' &&
+                        (inquiries.length === 0 ? (
+                          <div className="p-3 rounded-sm bg-white border border-slate-200 flex items-center justify-between gap-3">
+                            <span className="text-xs text-[#475569]">{copy.noInquiries}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleAction('contact')}
+                              className="shrink-0 px-2.5 py-1.5 rounded-sm bg-[#002F56] text-white text-[11px] font-bold hover:bg-[#00447B] cursor-pointer"
+                            >
+                              {copy.goContact}
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="divide-y divide-slate-200 border border-slate-200 bg-white rounded-sm max-h-40 overflow-y-auto">
+                            {inquiries.map((inq) => (
+                              <div key={inq.id} className="p-2.5 text-xs space-y-1">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-semibold text-[#002F56] truncate">
+                                    {inq.subject || inq.message}
+                                  </span>
+                                  <span className="text-[10.5px] font-semibold text-[#a16207] shrink-0">
+                                    {localizeInquiryStatus(inq.status, language)}
+                                  </span>
+                                </div>
+                                {inq.adminReply && (
+                                  <div className="text-[11px] text-[#002F56] bg-[#e1f3e6]/70 px-2 py-1 rounded-sm">
+                                    <strong>{copy.replyLabel}:</strong> {inq.adminReply}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        ))}
                     </div>
                   </motion.div>
                 ) : (
@@ -561,22 +889,26 @@ export function AccountModal({
             </div>
 
             {/* RIGHT PANEL: FULL-BLEED ANIMATED LIFESTYLE PHOTO */}
-            <div className="hidden md:block relative overflow-hidden bg-[#002F56]">
+            <div
+              className={`hidden md:block relative overflow-hidden bg-[#002F56] min-h-[420px] ${
+                currentUser ? 'md:col-span-5' : 'md:col-span-6'
+              }`}
+            >
               <motion.img
-                src="/assets/generated/ishangi-auth-lifestyle.jpg"
+                src={authLifestyleImg}
                 alt="ISHANGI family healthcare and media"
-                initial={{ scale: 1.04, opacity: 0.85 }}
+                initial={{ scale: 1.04, opacity: 0.92 }}
                 animate={{
                   scale: [1.0, 1.06, 1.0],
                   opacity: 1,
                 }}
                 transition={{
-                  opacity: { duration: 0.55, ease: 'easeOut' },
+                  opacity: { duration: 0.45, ease: 'easeOut' },
                   scale: { duration: 18, repeat: Infinity, ease: 'easeInOut' },
                 }}
                 className="w-full h-full object-cover object-center"
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#002F56]/35 via-transparent to-transparent" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#002F56]/40 via-transparent to-transparent" />
             </div>
           </motion.div>
         </motion.div>

@@ -2276,35 +2276,6 @@
       "createdAt": "2026-11-22T00:23:12.892+00:00"
     },
     {
-      "id": "branch-bugesera-gashora",
-      "name": "ISHANGI — Bugesera – Gashora",
-      "locationName": "Bugesera – Gashora",
-      "province": "Eastern Province",
-      "district": "Bugesera",
-      "sector": "Gashora",
-      "addressDescription": "Bugesera – Gashora operational area (contact office for exact directions)",
-      "locationType": "branch",
-      "latitude": -2.203,
-      "longitude": 30.228,
-      "phone": "+250 781 968 980",
-      "managerName": "Dr. Tugirimana Victor",
-      "openingHours": "Mon – Sat: 08:00 – 17:30",
-      "description": {
-        "en": "ISHANGI COMPANY LTD operational center in Bugesera – Gashora providing pharmacy access, community health support, and local product distribution.",
-        "fr": "Centre opérationnel ISHANGI COMPANY LTD à Bugesera – Gashora pour la pharmacie et la distribution locale.",
-        "rw": "Ishami rya ISHANGI COMPANY LTD muri Bugesera – Gashora ritanga ubuvuzi, imiti yizewe, n’ubufasha mu buhinzi bw’ibihumyo n’amahugurwa."
-      },
-      "image": "",
-      "status": "active",
-      "services": [
-        "Pharmacy Counter",
-        "Community Outreach",
-        "Order Pickup"
-      ],
-      "isHeadquarters": false,
-      "createdAt": "2026-12-13T14:17:15.005+00:00"
-    },
-    {
       "id": "branch-ngororero-gatega",
       "name": "ISHANGI — Ngororero – Gatega",
       "locationName": "Ngororero – Gatega",
@@ -2358,6 +2329,35 @@
         "Regional Medicine Supply",
         "Community Support",
         "Wholesale Delivery"
+      ],
+      "isHeadquarters": false,
+      "createdAt": "2026-12-13T14:17:15.005+00:00"
+    },
+    {
+      "id": "branch-bugesera-gashora",
+      "name": "ISHANGI — Bugesera – Gashora",
+      "locationName": "Bugesera – Gashora",
+      "province": "Eastern Province",
+      "district": "Bugesera",
+      "sector": "Gashora",
+      "addressDescription": "Bugesera – Gashora operational area (contact office for exact directions)",
+      "locationType": "branch",
+      "latitude": -2.203,
+      "longitude": 30.228,
+      "phone": "+250 781 968 980",
+      "managerName": "Dr. Tugirimana Victor",
+      "openingHours": "Mon – Sat: 08:00 – 17:30",
+      "description": {
+        "en": "ISHANGI COMPANY LTD operational center in Bugesera – Gashora providing pharmacy access, community health support, and local product distribution.",
+        "fr": "Centre opérationnel ISHANGI COMPANY LTD à Bugesera – Gashora pour la pharmacie et la distribution locale.",
+        "rw": "Ishami rya ISHANGI COMPANY LTD muri Bugesera – Gashora ritanga ubuvuzi, imiti yizewe, n’ubufasha mu buhinzi bw’ibihumyo n’amahugurwa."
+      },
+      "image": "",
+      "status": "active",
+      "services": [
+        "Pharmacy Counter",
+        "Community Outreach",
+        "Order Pickup"
       ],
       "isHeadquarters": false,
       "createdAt": "2026-12-13T14:17:15.005+00:00"
@@ -2909,6 +2909,80 @@
   ],
   "orders": [
     {
+      "id": "ord-7a8b1fec-b0af-492b-b46f-221be305a320",
+      "referenceNumber": "ISH-20261222-B401",
+      "customerName": "Dukundane Pasteur",
+      "phone": "0781219911",
+      "email": "",
+      "district": "Ruhango",
+      "sector": "busasamana",
+      "deliveryLocation": "kiruhura",
+      "fulfillmentMethod": "pickup",
+      "customerType": "retail",
+      "orderType": "wholesale",
+      "preferredContact": "whatsapp",
+      "branchId": "branch-nagasabo",
+      "items": [
+        {
+          "sku": "ISH-HS-011",
+          "quantity": 1,
+          "productId": "prod-ishangi-cordy-combine",
+          "productName": "Colodey Combine",
+          "lineTotalRwf": 5000,
+          "unitPriceRwf": 5000,
+          "appliedRuleName": null,
+          "discountPercent": 0,
+          "discountAmountRwf": 0,
+          "finalUnitPriceRwf": 5000
+        },
+        {
+          "sku": "ISH-GW-009",
+          "quantity": 1,
+          "productId": "prod-ishangi-ibanga-powder",
+          "productName": "IBANGA POUDER",
+          "lineTotalRwf": 0,
+          "unitPriceRwf": 0,
+          "appliedRuleName": null,
+          "discountPercent": 0,
+          "discountAmountRwf": 0,
+          "finalUnitPriceRwf": 0
+        },
+        {
+          "sku": "ISH-GW-005",
+          "quantity": 1,
+          "productId": "prod-ishangi-blain-the-tooth",
+          "productName": "BLAIN the TOOTH",
+          "lineTotalRwf": 0,
+          "unitPriceRwf": 0,
+          "appliedRuleName": null,
+          "discountPercent": 0,
+          "discountAmountRwf": 0,
+          "finalUnitPriceRwf": 0
+        },
+        {
+          "sku": "ISH-HS-010",
+          "quantity": 1,
+          "productId": "prod-ishangi-detox-cps-siluo",
+          "productName": "Detocs",
+          "lineTotalRwf": 7000,
+          "unitPriceRwf": 7000,
+          "appliedRuleName": null,
+          "discountPercent": 0,
+          "discountAmountRwf": 0,
+          "finalUnitPriceRwf": 7000
+        }
+      ],
+      "subtotalRwf": 12000,
+      "totalDiscountRwf": 0,
+      "totalAmountRwf": 12000,
+      "status": "Pending",
+      "paymentStatus": "pending",
+      "notes": "that is",
+      "adminNotes": "",
+      "createdAt": "2026-12-22T10:08:14.606+00:00",
+      "updatedAt": "2026-12-22T10:08:14.606+00:00"
+    },
+    {
       "id": "ord-3a76b79d-94ea-45e1-b567-40180eae87bb",
       "referenceNumber": "ISH-20261124-C9CC",
       "customerName": "Verification Check",
@@ -2983,14 +3057,14 @@
     {
       "id": "promo-seasonal-wellness",
       "title": {
-        "rw": "Gahunda y’Ubuvuzi n’Igabanyirizwa ry’Imiti y’Ibimera",
         "en": "Seasonal Natural Wellness & Consultation Promotion",
-        "fr": "Offre Santé Naturelle & Accompagnement Médical"
+        "fr": "Offre Santé Naturelle & Accompagnement Médical",
+        "rw": "Gahunda y’Ubuvuzi n’Igabanyirizwa ry’Imiti y’Ibimera"
       },
       "description": {
-        "rw": "Abakiriya n’amafarumasi babona inama za muganga w’ibimera ndetse n’igabanyirizwa ku makarito 5+ yo mu bubiko bwa ISHANGI.",
         "en": "Patients and partner clinics benefit from volume savings (from 15% on 5+ packages) and priority pharmacist guidance across ISHANGI herbal formulas.",
-        "fr": "Patients et cliniques partenaires bénéficient de remises de volume dès 5 unités et de conseils pharmaceutiques personnalisés."
+        "fr": "Patients et cliniques partenaires bénéficient de remises de volume dès 5 unités et de conseils pharmaceutiques personnalisés.",
+        "rw": "Abakiriya n’amafarumasi babona inama za muganga w’ibimera ndetse n’igabanyirizwa ku makarito 5+ yo mu bubiko bwa ISHANGI."
       },
       "discountText": "15% – 35% Volume Savings",
       "startDate": "2026-12-14",
@@ -2999,10 +3073,10 @@
       "relatedService": "Pharmacy & Medical Consultation",
       "announcedBy": "Dr. Tugirimana Victor",
       "imageUrl": "",
+      "targetSite": "company",
       "status": "active",
-      "createdAt": "2026-12-14T17:20:12.389Z",
-      "updatedAt": "2026-12-14T17:20:12.389Z",
-      "targetSite": "company"
+      "createdAt": "2026-12-14T17:20:12.389+00:00",
+      "updatedAt": "2026-12-14T17:20:12.389+00:00"
     }
   ],
   "trainingPrograms": [
@@ -3141,22 +3215,22 @@
       "id": "trn-sched-next",
       "programKey": "all_programs",
       "title": {
-        "rw": "Icyiciro Gishya cy’Amahugurwa Yuzuye (Ibice 3)",
         "en": "Upcoming Complete 3-Program Certification Intake",
-        "fr": "Prochaine Session Complète (3 Programmes)"
+        "fr": "Prochaine Session Complète (3 Programmes)",
+        "rw": "Icyiciro Gishya cy’Amahugurwa Yuzuye (Ibice 3)"
       },
       "startDate": "2027-01-15",
       "endDate": "2027-02-15",
       "location": "Rurango / Ruhango Headquarters",
       "trainerName": "ISHANGI Training Department",
       "announcement": {
-        "rw": "Kwiyandikisha birakinguye (30,000 RWF). Abarimu bazamenyesha abiyandikishije igihe amasomo atangira.",
         "en": "Registration is open (30,000 RWF fee). Registered participants receive exact session timetables from ISHANGI trainers.",
-        "fr": "Les inscriptions sont ouvertes (30 000 RWF). Les formateurs confirmeront l’horaire exact aux inscrits."
+        "fr": "Les inscriptions sont ouvertes (30 000 RWF). Les formateurs confirmeront l’horaire exact aux inscrits.",
+        "rw": "Kwiyandikisha birakinguye (30,000 RWF). Abarimu bazamenyesha abiyandikishije igihe amasomo atangira."
       },
       "capacity": 30,
       "status": "upcoming",
-      "createdAt": "2026-12-14T17:20:12.389Z"
+      "createdAt": "2026-12-14T17:20:12.389+00:00"
     }
   ],
   "trainingRegistrations": [],
@@ -3272,9 +3346,9 @@
     },
     "announcementEnabled": true,
     "announcement": {
+      "rw": "Icyicaro gikuru i Ruhango, Rwanda · Tugurisha ku baranguzi no ku giti cyabo · Telefoni: +250 785 408 252",
       "en": "Head Office in Ruhango, Rwanda · Wholesale & Retail Orders Available · Direct Support: +250 785 408 252",
-      "fr": "Siège à Ruhango, Rwanda · Commandes au détail et en gros · Assistance directe : +250 785 408 252",
-      "rw": "Icyicaro gikuru i Ruhango, Rwanda · Tugurisha ku baranguzi no ku giti cyabo · Telefoni: +250 785 408 252"
+      "fr": "Siège à Ruhango, Rwanda · Commandes au détail et en gros · Assistance directe : +250 785 408 252"
     },
     "heroHeadline": {
       "en": "Discover Natural Wellness Through Trusted Herbal Solutions.",
@@ -3353,9 +3427,9 @@
       {
         "id": "faq-1",
         "answer": {
+          "rw": "Oya. Abaguzi ku giti cyabo n’abaranguzi bashobora gutumiza batabifite konti bagahabwa nimero yo gukurikirana itumizwa ryabo.",
           "en": "No. Both retail customers and wholesale partners can submit orders directly without creating an account and receive an instant order reference number for tracking or WhatsApp follow-up.",
-          "fr": "Non. Les clients particuliers et les grossistes peuvent commander directement sans compte et recevoir immédiatement un numéro de suivi.",
-          "rw": "Oya. Abaguzi ku giti cyabo n’abaranguzi bashobora gutumiza batabifite konti bagahabwa nimero yo gukurikirana itumizwa ryabo."
+          "fr": "Non. Les clients particuliers et les grossistes peuvent commander directement sans compte et recevoir immédiatement un numéro de suivi."
         },
         "question": {
           "en": "Do I need an account to place an online or wholesale order?",
@@ -3367,9 +3441,9 @@
       {
         "id": "faq-2",
         "answer": {
+          "rw": "Igabanyirizwa ribarwa ako kanya ukurikije umubare w’ibicuruzwa (urugero: amakarito 5–9, amakarito 10 kuri 30%, cyangwa arenze 11).",
           "en": "Discounts are automatically calculated in your order summary based on configurable company tiers (for example, 5–9 packages, 10 packages at 30% off, and 11+ packages).",
-          "fr": "Les remises s’appliquent automatiquement dans votre panier selon les paliers configurés par l’entreprise (ex. 5–9 unités, 10 unités à -30 %, 11+ unités).",
-          "rw": "Igabanyirizwa ribarwa ako kanya ukurikije umubare w’ibicuruzwa (urugero: amakarito 5–9, amakarito 10 kuri 30%, cyangwa arenze 11)."
+          "fr": "Les remises s’appliquent automatiquement dans votre panier selon les paliers configurés par l’entreprise (ex. 5–9 unités, 10 unités à -30 %, 11+ unités)."
         },
         "question": {
           "en": "How are wholesale and volume discounts calculated?",
@@ -3381,9 +3455,9 @@
       {
         "id": "faq-3",
         "answer": {
+          "rw": "Icyicaro cyacu gikuru kiri i Ruhango mu Rwanda. Ushobora kudusura, guhamagara +250 785 408 252, kwandika kuri WhatsApp, cyangwa ukohereza ubutumwa hano ku rubuga.",
           "en": "Our Head Office is located in Ruhango, Rwanda. You can visit us, call +250 785 408 252, message us on WhatsApp, or submit a consultation request through our Contact form.",
-          "fr": "Notre siège se trouve à Ruhango, au Rwanda. Vous pouvez nous appeler au +250 785 408 252, nous écrire sur WhatsApp ou remplir le formulaire de contact.",
-          "rw": "Icyicaro cyacu gikuru kiri i Ruhango mu Rwanda. Ushobora kudusura, guhamagara +250 785 408 252, kwandika kuri WhatsApp, cyangwa ukohereza ubutumwa hano ku rubuga."
+          "fr": "Notre siège se trouve à Ruhango, au Rwanda. Vous pouvez nous appeler au +250 785 408 252, nous écrire sur WhatsApp ou remplir le formulaire de contact."
         },
         "question": {
           "en": "Where is ISHANGI COMPANY LTD located and how do I request a consultation?",
@@ -3395,9 +3469,9 @@
       {
         "id": "faq-4",
         "answer": {
+          "rw": "Oya. Ibicuruzwa by’ibimera ntibisimbura inama za muganga, isuzuma cyangwa imiti yanditswe kwa muganga.",
           "en": "No. Herbal wellness products are not a substitute for professional medical advice, clinical diagnosis, or prescribed treatment. Always consult a qualified healthcare provider regarding medical conditions.",
-          "fr": "Non. Nos produits de bien-être ne remplacent pas un avis médical professionnel, un diagnostic clinique ou un traitement prescrit.",
-          "rw": "Oya. Ibicuruzwa by’ibimera ntibisimbura inama za muganga, isuzuma cyangwa imiti yanditswe kwa muganga."
+          "fr": "Non. Nos produits de bien-être ne remplacent pas un avis médical professionnel, un diagnostic clinique ou un traitement prescrit."
         },
         "question": {
           "en": "Are herbal wellness products a substitute for medical diagnosis or treatment?",
@@ -3409,29 +3483,29 @@
     ],
     "policies": {
       "privacy": {
+        "rw": "ISHANGI COMPANY LTD RWANDA ikoresha amakuru y’abakiriya gusa mu gutunganya amakomandishi, gusubiza ibibazo no gutanga ubufasha.",
         "en": "ISHANGI COMPANY LTD RWANDA collects customer contact and delivery details solely to process orders, respond to inquiries, and coordinate consultations. We do not sell customer data to third parties.",
-        "fr": "ISHANGI COMPANY LTD RWANDA collecte vos coordonnées uniquement pour traiter vos commandes, demandes d’information et consultations.",
-        "rw": "ISHANGI COMPANY LTD RWANDA ikoresha amakuru y’abakiriya gusa mu gutunganya amakomandishi, gusubiza ibibazo no gutanga ubufasha."
+        "fr": "ISHANGI COMPANY LTD RWANDA collecte vos coordonnées uniquement pour traiter vos commandes, demandes d’information et consultations."
       },
       "terms": {
+        "rw": "Amakomandishi yemezwa nyuma yo kugenzurwa n’ikipe yacu i Ruhango. Ibiciro by’abaranguzi bikurikiza amategeko y’igabanyirizwa ariho.",
         "en": "Orders are confirmed upon verification by our Ruhango dispatch team. Wholesale rates apply strictly according to active company discount rules and available stock.",
-        "fr": "Les commandes sont confirmées après vérification par notre équipe de Ruhango. Les tarifs de gros s’appliquent selon les règles actives et les stocks.",
-        "rw": "Amakomandishi yemezwa nyuma yo kugenzurwa n’ikipe yacu i Ruhango. Ibiciro by’abaranguzi bikurikiza amategeko y’igabanyirizwa ariho."
+        "fr": "Les commandes sont confirmées après vérification par notre équipe de Ruhango. Les tarifs de gros s’appliquent selon les règles actives et les stocks."
       },
       "shipping": {
+        "rw": "Ibicuruzwa bishobora gufatirwa ku cyicaro i Ruhango cyangwa bikoherezwa mu turere twose tw’u Rwanda.",
         "en": "Orders can be picked up at our Ruhango Head Office or dispatched across districts in Rwanda via coordinated courier or regional transport.",
-        "fr": "Retrait possible au siège de Ruhango ou expédition coordonnée vers les différents districts du Rwanda.",
-        "rw": "Ibicuruzwa bishobora gufatirwa ku cyicaro i Ruhango cyangwa bikoherezwa mu turere twose tw’u Rwanda."
+        "fr": "Retrait possible au siège de Ruhango ou expédition coordonnée vers les différents districts du Rwanda."
       },
       "returns": {
+        "rw": "Ibicuruzwa bitafunguwe kandi bifite umufuniko utangiritse bishobora gusubizwa mu minsi 7 nyuma yo kuvugana natwe kuri +250 785 408 252.",
         "en": "Unopened, sealed packages with tamper-evident seals intact may be reviewed for return or exchange within 7 days of receipt by contacting +250 785 408 252.",
-        "fr": "Les articles non ouverts avec sceau intact peuvent faire l’objet d’un retour ou échange sous 7 jours en contactant le +250 785 408 252.",
-        "rw": "Ibicuruzwa bitafunguwe kandi bifite umufuniko utangiritse bishobora gusubizwa mu minsi 7 nyuma yo kuvugana natwe kuri +250 785 408 252."
+        "fr": "Les articles non ouverts avec sceau intact peuvent faire l’objet d’un retour ou échange sous 7 jours en contactant le +250 785 408 252."
       },
       "medicalDisclaimer": {
+        "rw": "ITANGAZO RY’UMUTEKANO W’UBUZIMA: Amakuru ari kuri uru rubuga agamije ubuzima rusange gusa kandi ntasimbura inama za muganga. Ubuhamya bw’abakiriya bugaragaza ibyababayeho ku giti cyabo, ntabwo ari ubushakashatsi bwa siyansi buvura indwara.",
         "en": "IMPORTANT MEDICAL & REGULATORY DISCLAIMER: Information on this platform is provided for general wellness and informational purposes only and is not a substitute for professional medical advice, diagnosis, or treatment. Product descriptions, ingredients, and regulatory authorizations are managed by ISHANGI COMPANY LTD in compliance with applicable Rwandan regulations. Customer testimonials reflect personal experiences only and are not scientific evidence of disease cure.",
-        "fr": "AVERTISSEMENT MÉDICAL ET RÉGLEMENTAIRE : Les informations présentées ont un caractère informatif et de bien-être général. Elles ne remplacent ni un avis médical ni un traitement prescrit. Les témoignages clients reflètent des expériences personnelles et ne constituent pas une preuve scientifique.",
-        "rw": "ITANGAZO RY’UMUTEKANO W’UBUZIMA: Amakuru ari kuri uru rubuga agamije ubuzima rusange gusa kandi ntasimbura inama za muganga. Ubuhamya bw’abakiriya bugaragaza ibyababayeho ku giti cyabo, ntabwo ari ubushakashatsi bwa siyansi buvura indwara."
+        "fr": "AVERTISSEMENT MÉDICAL ET RÉGLEMENTAIRE : Les informations présentées ont un caractère informatif et de bien-être général. Elles ne remplacent ni un avis médical ni un traitement prescrit. Les témoignages clients reflètent des expériences personnelles et ne constituent pas une preuve scientifique."
       }
     },
     "aboutObjectives": {
@@ -3505,6 +3579,19 @@
       "passwordSalt": "53a162115731c79d8df08b012ed87edc",
       "createdAt": "2026-11-22T01:42:46.237+00:00",
       "lastLoginAt": "2026-12-10T17:17:09.268+00:00"
+    },
+    {
+      "id": "usr-069f39e0-f59c-4a92-9b02-99fbc1660151",
+      "name": "Duukundane Pasteur",
+      "email": "pasteurdukundane@gmail.com",
+      "phone": "0781219911",
+      "role": "Super Administrator",
+      "branchId": null,
+      "active": true,
+      "passwordHash": "63d51c5d0ec942f8e772ffe0cd15488877cdeacb51015db84e0f9f3ce9ab817a82f32f203ef6e118ff5709434f24113cb544d7dffe6624c30f3bf40c16120b2c",
+      "passwordSalt": "a8c908fd76e58ebd806499e504b51d3a",
+      "createdAt": "2026-12-22T10:03:13.457+00:00",
+      "lastLoginAt": "2026-12-22T13:47:49.667+00:00"
     }
   ],
   "auditLogs": [

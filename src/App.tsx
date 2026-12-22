@@ -2494,6 +2494,10 @@ export default function App() {
         currentUser={currentUser}
         onUserChange={setCurrentUser}
         onOpenAdminPortal={() => setView('admin')}
+        onNavigate={(target) => {
+          setAccountModalOpen(false);
+          navigateSection(target);
+        }}
       />
 
       {/* LEGAL POLICY MODAL */}

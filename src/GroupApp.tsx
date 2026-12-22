@@ -26,7 +26,7 @@ import type {
 } from './types.ts';
 import { api, type BootstrapPayload } from './lib/api.ts';
 import { DEFAULT_BOOTSTRAP_PAYLOAD } from './lib/defaultBootstrap.ts';
-import { getCompanyAdminHref, getCompanyWebsiteHref } from './lib/siteUrls.ts';
+import { getGroupAdminHref, getCompanyWebsiteHref } from './lib/siteUrls.ts';
 import {
   buildWhatsAppUrl,
   getStrictText,
@@ -350,7 +350,7 @@ export default function GroupApp({
   const serverUnavailable = Boolean(loadError) && !hasLiveData;
   const { siteContent, news, videos } = data;
   const companyWebsiteHref = getCompanyWebsiteHref(siteContent);
-  const companyAdminHref = getCompanyAdminHref(siteContent);
+  const groupAdminHref = getGroupAdminHref(siteContent);
   const tvEmbed = toEmbedUrl(siteContent.tvStreamUrl || '');
   const radioEmbed = toEmbedUrl(siteContent.radioStreamUrl || '');
   const hasTvStream = Boolean((siteContent.tvStreamUrl || '').trim());
@@ -1873,8 +1873,8 @@ export default function GroupApp({
               © {new Date().getFullYear()} ISHANGI GROUP · Subsidiary of ISHANGI COMPANY LTD.
             </span>
             <a
-              href={companyAdminHref}
-              onClick={(e) => handleCompanyNavClick(e, '/admin')}
+              href={groupAdminHref}
+              onClick={(e) => handleCompanyNavClick(e, '/admin?portal=group')}
               className="hover:text-[#f59e0b] font-semibold text-[#fbbf24]"
             >
               {t.navAdmin}

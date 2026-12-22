@@ -40,8 +40,7 @@ function isPlaceholderValue(value: string): boolean {
   );
 }
 
-export function getSupabaseAdminClient(): SupabaseClient | null {
-  if (cachedClient !== undefined) return cachedClient;
+function resolveSupabaseCredentials(): { url: string; secretKey: string; anonKey: string } {
   const url = (
     process.env.SUPABASE_PROJECT_URL ||
     process.env.SUPABASE_URL ||
@@ -54,6 +53,18 @@ export function getSupabaseAdminClient(): SupabaseClient | null {
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
     ''
   ).trim();
+  const anonKey = (
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    ''
+  ).trim();
+  return { url, secretKey, anonKey };
+}
+
+export function getSupabaseAdminClient(): SupabaseClient | null {
+  if (cachedClient !== undefined) return cachedClient;
+  const { url, secretKey } = resolveSupabaseCredentials();
 
   if (
     !url ||
@@ -75,6 +86,150 @@ export function getSupabaseAdminClient(): SupabaseClient | null {
     cachedClient = null;
   }
   return cachedClient;
+}
+
+export function isSupabaseConfigured(): boolean {
+  return Boolean(getSupabaseAdminClient());
+}
+
+export type SupabaseAdminDbRole = 'super_admin' | 'group_admin';
+
+export interface SupabaseAuthSignInResult {
+  ok: boolean;
+  userId?: string;
+  email?: string;
+  fullName?: string;
+  dbRole?: SupabaseAdminDbRole | null;
+  error?: string;
+}
+
+function normalizeDbAdminRole(raw: unknown): SupabaseAdminDbRole | null {
+  if (typeof raw !== 'string') return null;
+  const val = raw.trim().toLowerCase();
+  if (val === 'super_admin' || val === 'super administrator' || val === 'superadmin' || val === 'administrator') {
+    return 'super_admin';
+  }
+  if (val === 'group_admin' || val === 'group admin' || val === 'groupadmin') {
+    return 'group_admin';
+  }
+  return null;
+}
+
+export async function lookupSupabaseAdminRole(
+  email: string,
+  userId?: string
+): Promise<SupabaseAdminDbRole | null> {
+  const adminClient = getSupabaseAdminClient();
+  if (!adminClient) return null;
+  const normalizedEmail = email.trim().toLowerCase();
+  try {
+    let roleVal: unknown = null;
+    if (userId) {
+      const byId = await adminClient
+        .from('admin_users')
+        .select('id, email, role')
+        .eq('id', userId)
+        .maybeSingle();
+      roleVal = byId.data?.role;
+    }
+    if (!roleVal && normalizedEmail) {
+      const byEmail = await adminClient
+        .from('admin_users')
+        .select('id, email, role')
+        .ilike('email', normalizedEmail)
+        .maybeSingle();
+      roleVal = byEmail.data?.role;
+    }
+    const normalized = normalizeDbAdminRole(roleVal);
+    if (normalized) return normalized;
+  } catch {
+    // admin_users table may not exist yet; continue to live ishangi_admin_users check
+  }
+
+  // Fresh live lookup against ishangi_admin_users so role changes run directly
+  // in Supabase SQL Editor work immediately without waiting for a server restart.
+  if (normalizedEmail) {
+    try {
+      const liveRow = await adminClient
+        .from('ishangi_admin_users')
+        .select('role, active')
+        .ilike('email', normalizedEmail)
+        .maybeSingle();
+      if (liveRow.data && liveRow.data.active !== false) {
+        const normalized = normalizeDbAdminRole(liveRow.data.role);
+        if (normalized) return normalized;
+      }
+    } catch {
+      // ignore and return null
+    }
+  }
+  return null;
+}
+
+/**
+ * Performs Supabase Auth signInWithPassword() strictly on the server using a
+ * fresh transient client so the cached admin client is never mutated and the
+ * service role key is never exposed to the browser.
+ */
+export async function signInWithSupabasePassword(
+  email: string,
+  password: string
+): Promise<SupabaseAuthSignInResult> {
+  const { url, secretKey, anonKey } = resolveSupabaseCredentials();
+  const authKey = anonKey && !isPlaceholderValue(anonKey) ? anonKey : secretKey;
+  if (
+    !url ||
+    !authKey ||
+    isPlaceholderValue(url) ||
+    isPlaceholderValue(authKey) ||
+    (!url.startsWith('https://') && !url.startsWith('http://'))
+  ) {
+    return { ok: false, error: 'Supabase Auth is not configured.' };
+  }
+
+  try {
+    const authClient = createClient(url, authKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data, error } = await authClient.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (error || !data.user) {
+      return {
+        ok: false,
+        error: error?.message || 'Invalid email address or password.',
+      };
+    }
+
+    const userId = data.user.id;
+    const normalizedEmail = (data.user.email || email).toLowerCase();
+    const meta = (data.user.user_metadata || {}) as Record<string, unknown>;
+    const fullName =
+      typeof meta.full_name === 'string' && meta.full_name.trim()
+        ? meta.full_name.trim()
+        : typeof meta.name === 'string' && meta.name.trim()
+          ? meta.name.trim()
+          : '';
+
+    const dbRole = await lookupSupabaseAdminRole(normalizedEmail, userId);
+
+    // Never keep the transient Supabase session alive in memory
+    await authClient.auth.signOut().catch(() => undefined);
+
+    return {
+      ok: true,
+      userId,
+      email: normalizedEmail,
+      fullName,
+      dbRole,
+    };
+  } catch (err: any) {
+    return {
+      ok: false,
+      error: err?.message || 'Supabase Auth sign-in failed.',
+    };
+  }
 }
 
 export async function checkSupabaseSchemaReady(): Promise<boolean> {

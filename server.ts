@@ -5,7 +5,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import {
+  COMPANY_SCOPED_ROLES,
+  FULL_ADMIN_ROLES,
+  GROUP_SCOPED_ROLES,
+  getAdminOrgScope,
   hashPassword,
+  isCompanyScopedRole,
+  isGroupScopedRole,
   requireAuth,
   requireRole,
   sanitizeAdminUser,
@@ -13,7 +19,14 @@ import {
   verifyPassword,
   type AuthenticatedRequest,
 } from './src/server/auth.ts';
+import {
+  createAndSendOtpChallenge,
+  isOtpEmailConfigured,
+  resendOtpChallenge,
+  verifyOtpChallenge,
+} from './src/server/emailOtp.ts';
 import { calculateOrderPricing } from './src/server/pricing.ts';
+import { isSupabaseConfigured, lookupSupabaseAdminRole, signInWithSupabasePassword } from './src/server/supabase.ts';
 import {
   BUNDLED_UPLOADS_DIR,
   BUNDLED_VIDEO_UPLOADS_DIR,
@@ -69,6 +82,8 @@ import type {
 const ADMIN_PANEL_ROLES: AdminRole[] = [
   'Super Administrator',
   'Administrator',
+  'Company Admin',
+  'Group Admin',
   'Staff',
   'Doctor',
   'Pharmacist',
@@ -146,13 +161,17 @@ function appendAudit(
   action: string,
   entityType: string,
   entityId: string,
-  details: string
+  details: string,
+  explicitOrg?: 'COMPANY' | 'GROUP'
 ) {
+  const organization: 'COMPANY' | 'GROUP' =
+    explicitOrg ?? (isGroupScopedRole(actor.role) ? 'GROUP' : 'COMPANY');
   const entry: AuditLog = {
     id: `aud-${crypto.randomUUID()}`,
     actorId: actor.userId,
     actorName: actor.name,
     actorRole: actor.role,
+    organization,
     action,
     entityType,
     entityId,
@@ -163,6 +182,11 @@ function appendAudit(
   if (draft.auditLogs.length > 500) {
     draft.auditLogs = draft.auditLogs.slice(0, 500);
   }
+}
+
+function getLogOrg(log: AuditLog): 'COMPANY' | 'GROUP' {
+  if (log.organization === 'GROUP' || log.organization === 'COMPANY') return log.organization;
+  return isGroupScopedRole(log.actorRole) ? 'GROUP' : 'COMPANY';
 }
 
 function computeProductTotalStock(store: StoreData, productId: string): number {
@@ -970,6 +994,7 @@ export function createApiApp(): express.Express {
     );
     res.json({
       needsSetup: !hasStaffAdmin,
+      supabaseAuthConfigured: isSupabaseConfigured(),
     });
   });
 
@@ -1038,30 +1063,249 @@ export function createApiApp(): express.Express {
     }
   });
 
+  function checkPortalTabAccess(
+    portal: 'company' | 'group' | null,
+    role: AdminRole
+  ): string | null {
+    if (!portal) return null;
+    const isGroupRole = role === 'Group Admin' || role === 'Media Manager';
+    const isSuperRole = role === 'Super Administrator' || role === 'Administrator';
+    if (portal === 'company' && isGroupRole) {
+      return 'This account belongs to ISHANGI GROUP Admin. Please select the ISHANGI GROUP Admin tab to sign in.';
+    }
+    if (portal === 'group' && isSuperRole) {
+      return 'This account is a Super Admin account. Please select the ISHANGI COMPANY LTD (Super Admin) tab to sign in.';
+    }
+    return null;
+  }
+
   app.post('/api/auth/login', rateLimit('auth', 60_000, 15), async (req, res) => {
     try {
       const email = cleanString(req.body?.email, 140).toLowerCase();
       const password = typeof req.body?.password === 'string' ? req.body.password : '';
-      if (!password) {
-        return res.status(400).json({ error: 'Password is required.' });
-      }
+      const rawPortal = req.body?.portal;
+      const portal: 'company' | 'group' | null =
+        rawPortal === 'company' || rawPortal === 'group' ? rawPortal : null;
 
-      const store = await readStore();
-
-      if (!email) {
+      if (!email || !password) {
         return res.status(400).json({ error: 'Email and password are required.' });
       }
 
-      const matched = store.users.find((u) => u.email.toLowerCase() === email);
-      if (!matched || !matched.active || !verifyPassword(password, matched.passwordHash, matched.passwordSalt)) {
-        return res.status(401).json({ error: 'Invalid credentials or inactive account.' });
+      const store = await readStore();
+      const existingLocal = store.users.find((u) => u.email.toLowerCase() === email);
+
+      // 1. Primary path: Supabase Email & Password authentication (signInWithPassword)
+      let supaError: string | undefined;
+      if (isSupabaseConfigured()) {
+        const supaAuth = await signInWithSupabasePassword(email, password);
+        if (supaAuth.ok && supaAuth.userId) {
+          let resolvedRole: AdminRole | null = null;
+          if (supaAuth.dbRole === 'super_admin') {
+            resolvedRole = 'Super Administrator';
+          } else if (supaAuth.dbRole === 'group_admin') {
+            resolvedRole = 'Group Admin';
+          } else if (
+            existingLocal &&
+            existingLocal.active &&
+            existingLocal.role !== 'Customer' &&
+            existingLocal.role !== 'Wholesale Customer'
+          ) {
+            resolvedRole = existingLocal.role;
+          } else if (!portal && existingLocal && existingLocal.active) {
+            resolvedRole = existingLocal.role;
+          }
+
+          if (!resolvedRole) {
+            return res.status(403).json({
+              error: 'This account does not have an administrator role assigned in admin_users.',
+            });
+          }
+
+          const portalError = checkPortalTabAccess(portal, resolvedRole);
+          if (portalError) {
+            return res.status(403).json({ error: portalError });
+          }
+
+          const displayName =
+            supaAuth.fullName ||
+            existingLocal?.name ||
+            (resolvedRole === 'Super Administrator'
+              ? 'ISHANGI Super Admin'
+              : resolvedRole === 'Group Admin'
+                ? 'ISHANGI Group Admin'
+                : email.split('@')[0]);
+
+          const userId = existingLocal?.id || supaAuth.userId;
+          const branchId = existingLocal?.branchId ?? null;
+
+          const isStaffAccount =
+            resolvedRole !== 'Customer' && resolvedRole !== 'Wholesale Customer';
+
+          if (isStaffAccount) {
+            const challenge = await createAndSendOtpChallenge({
+              id: userId,
+              email: supaAuth.email || email,
+              name: displayName,
+              role: resolvedRole,
+              branchId,
+            });
+            return res.json({
+              otpRequired: true,
+              challengeId: challenge.challengeId,
+              maskedEmail: challenge.maskedEmail,
+              expiresInSeconds: challenge.expiresInSeconds,
+            });
+          }
+
+          const now = new Date().toISOString();
+          if (existingLocal) {
+            await updateStore((draft) => {
+              const u = draft.users.find((item) => item.id === existingLocal.id);
+              if (u) {
+                u.lastLoginAt = now;
+                if (supaAuth.dbRole && (u.role === 'Customer' || u.role === 'Wholesale Customer')) {
+                  u.role = resolvedRole!;
+                }
+              }
+            }).catch(() => undefined);
+          }
+
+          const token = signSessionToken({
+            userId,
+            email: supaAuth.email || email,
+            name: displayName,
+            role: resolvedRole,
+            branchId,
+          });
+
+          return res.json({
+            token,
+            authProvider: 'supabase',
+            user: {
+              id: userId,
+              name: displayName,
+              email: supaAuth.email || email,
+              role: resolvedRole,
+              branchId,
+              active: true,
+              createdAt: existingLocal?.createdAt || now,
+              lastLoginAt: now,
+            },
+          });
+        }
+        supaError = supaAuth.error;
       }
 
+      // If Supabase specifically rejected due to unconfirmed email, report that clearly
+      if (supaError && supaError.toLowerCase().includes('not confirmed')) {
+        return res.status(401).json({
+          error: 'Email not confirmed in Supabase Authentication. Enable Auto Confirm User or confirm your email first.',
+        });
+      }
+
+      // 2. Fallback path: existing accounts stored in ishangi_admin_users (scrypt)
+      if (!existingLocal || !existingLocal.active || !verifyPassword(password, existingLocal.passwordHash, existingLocal.passwordSalt)) {
+        return res.status(401).json({ error: 'Invalid email address or password.' });
+      }
+
+      // Check if this email has been granted super_admin / group_admin in public.admin_users
+      const supaDbRole = isSupabaseConfigured()
+        ? await lookupSupabaseAdminRole(email)
+        : null;
+      const effectiveRole: AdminRole =
+        supaDbRole === 'super_admin'
+          ? 'Super Administrator'
+          : supaDbRole === 'group_admin'
+            ? 'Group Admin'
+            : existingLocal.role;
+
+      if (portal && (effectiveRole === 'Customer' || effectiveRole === 'Wholesale Customer')) {
+        return res.status(403).json({
+          error: 'This account does not have an administrator role assigned in admin_users.',
+        });
+      }
+
+      const portalError = checkPortalTabAccess(portal, effectiveRole);
+      if (portalError) {
+        return res.status(403).json({ error: portalError });
+      }
+
+      const isStaffAccount =
+        effectiveRole !== 'Customer' && effectiveRole !== 'Wholesale Customer';
+
+      if (isStaffAccount) {
+        const challenge = await createAndSendOtpChallenge({
+          id: existingLocal.id,
+          email: existingLocal.email,
+          name: existingLocal.name,
+          role: effectiveRole,
+          branchId: existingLocal.branchId,
+        });
+        return res.json({
+          otpRequired: true,
+          challengeId: challenge.challengeId,
+          maskedEmail: challenge.maskedEmail,
+          expiresInSeconds: challenge.expiresInSeconds,
+        });
+      }
+
+      const now = new Date().toISOString();
+      await updateStore((draft) => {
+        const u = draft.users.find((item) => item.id === existingLocal.id);
+        if (u) {
+          u.lastLoginAt = now;
+          if (supaDbRole && (u.role === 'Customer' || u.role === 'Wholesale Customer')) {
+            u.role = effectiveRole;
+          }
+        }
+      });
+
+      const token = signSessionToken({
+        userId: existingLocal.id,
+        email: existingLocal.email,
+        name: existingLocal.name,
+        role: effectiveRole,
+        branchId: existingLocal.branchId,
+      });
+      res.json({
+        token,
+        authProvider: 'local',
+        user: {
+          ...sanitizeAdminUser(existingLocal),
+          role: effectiveRole,
+          lastLoginAt: now,
+        },
+      });
+    } catch (err: any) {
+      console.error('Login error:', err);
+      res.status(500).json({ error: 'Authentication failed.' });
+    }
+  });
+
+  app.post('/api/auth/logout', (_req, res) => {
+    res.json({ ok: true });
+  });
+
+  app.post('/api/auth/verify-otp', rateLimit('auth', 60_000, 15), async (req, res) => {
+    try {
+      const challengeId = cleanString(req.body?.challengeId, 120);
+      const code = cleanString(req.body?.code, 12);
+      if (!challengeId || !code) {
+        return res.status(400).json({ error: 'Challenge ID and 6-digit code are required.' });
+      }
+      const check = verifyOtpChallenge(challengeId, code);
+      if (!check.ok) {
+        return res.status(check.status).json({ error: check.error });
+      }
+      const store = await readStore();
+      const matched = store.users.find((u) => u.id === check.challenge.userId);
+      if (!matched || !matched.active) {
+        return res.status(401).json({ error: 'Account is no longer active.' });
+      }
       await updateStore((draft) => {
         const u = draft.users.find((item) => item.id === matched.id);
         if (u) u.lastLoginAt = new Date().toISOString();
       });
-
       const token = signSessionToken({
         userId: matched.id,
         email: matched.email,
@@ -1071,8 +1315,29 @@ export function createApiApp(): express.Express {
       });
       res.json({ token, user: sanitizeAdminUser(matched) });
     } catch (err) {
-      console.error('Login error:', err);
-      res.status(500).json({ error: 'Authentication failed.' });
+      console.error('OTP verify error:', err);
+      res.status(500).json({ error: 'OTP verification failed.' });
+    }
+  });
+
+  app.post('/api/auth/resend-otp', rateLimit('auth', 60_000, 6), async (req, res) => {
+    try {
+      const challengeId = cleanString(req.body?.challengeId, 120);
+      if (!challengeId) {
+        return res.status(400).json({ error: 'Challenge ID is required.' });
+      }
+      const result = await resendOtpChallenge(challengeId);
+      if (!result.ok) {
+        return res.status(result.status).json({ error: result.error });
+      }
+      res.json({
+        sent: true,
+        maskedEmail: result.maskedEmail,
+        expiresInSeconds: result.expiresInSeconds,
+      });
+    } catch (err) {
+      console.error('OTP resend error:', err);
+      res.status(500).json({ error: 'Failed to resend verification code.' });
     }
   });
 
@@ -1133,10 +1398,12 @@ export function createApiApp(): express.Express {
   app.get('/api/customer/orders', requireAuth, async (req: AuthenticatedRequest, res) => {
     const store = await readStore();
     const userEmail = req.adminUser!.email.toLowerCase();
-    const orders = store.orders.filter((o) => o.email.toLowerCase() === userEmail);
+    const orders = store.orders.filter((o) => (o.email || '').toLowerCase() === userEmail);
+    const appointments = store.appointments.filter((a) => (a.email || '').toLowerCase() === userEmail);
+    const inquiries = store.inquiries.filter((i) => (i.email || '').toLowerCase() === userEmail);
     const wholesaleStatus =
-      store.wholesalePartners.find((w) => w.email.toLowerCase() === userEmail) ?? null;
-    res.json({ orders, wholesaleStatus });
+      store.wholesalePartners.find((w) => (w.email || '').toLowerCase() === userEmail) ?? null;
+    res.json({ orders, appointments, inquiries, wholesaleStatus });
   });
 
   app.get('/api/auth/me', requireAuth, (req: AuthenticatedRequest, res) => {
@@ -1147,105 +1414,172 @@ export function createApiApp(): express.Express {
   // PROTECTED ADMIN ENDPOINTS
   // =========================================================================
 
-  app.get('/api/admin/overview', requireAuth, requireRole(...ADMIN_PANEL_ROLES), async (_req, res) => {
+  app.get('/api/admin/overview', requireAuth, requireRole(...ADMIN_PANEL_ROLES), async (req: AuthenticatedRequest, res) => {
     const [store, storageStatus] = await Promise.all([readStore(), getStorageStatus()]);
+    const scope = getAdminOrgScope(req.adminUser?.role);
+    const isGroupScope = scope === 'group';
+    const isCompanyScope = scope === 'company';
+
+    const scopedVideos = isGroupScope
+      ? store.videos.filter((v) => v.targetSite === 'group' || v.targetSite === 'both')
+      : store.videos.filter((v) => v.targetSite !== 'group');
+
+    const scopedNews = isGroupScope
+      ? store.news.filter((n) => n.targetSite === 'group' || n.targetSite === 'both' || n.organizationId === 'GROUP')
+      : store.news.filter((n) => n.targetSite !== 'group' && n.organizationId !== 'GROUP');
+
+    const scopedInquiries = isGroupScope
+      ? store.inquiries.filter((i) => i.category === 'ishangi_group')
+      : isCompanyScope
+        ? store.inquiries.filter((i) => i.category !== 'ishangi_group')
+        : store.inquiries;
+
+    const scopedUsers = isGroupScope
+      ? store.users.filter((u) => isGroupScopedRole(u.role)).map(sanitizeAdminUser)
+      : isCompanyScope
+        ? store.users
+            .filter(
+              (u) =>
+                isCompanyScopedRole(u.role) ||
+                u.role === 'Customer' ||
+                u.role === 'Wholesale Customer'
+            )
+            .map(sanitizeAdminUser)
+        : store.users.map(sanitizeAdminUser);
+
+    const groupAuditLogs = store.auditLogs.filter((l) => getLogOrg(l) === 'GROUP').slice(0, 150);
+    const companyAuditLogs = store.auditLogs.filter((l) => getLogOrg(l) === 'COMPANY').slice(0, 150);
+
+    const scopedAuditLogs = isGroupScope ? groupAuditLogs : companyAuditLogs;
+
+    const groupMonitoring = isGroupScope
+      ? null
+      : {
+          mediaPrograms: store.groupMediaPrograms,
+          activities: store.groupActivities,
+          galleryItems: store.galleryItems,
+          posts: store.news.filter(
+            (n) => n.targetSite === 'group' || n.organizationId === 'GROUP'
+          ),
+          videos: store.videos.filter((v) => v.targetSite === 'group'),
+          auditLogs: groupAuditLogs,
+        };
+
     const stockByProduct: Record<string, number> = {};
-    for (const product of store.products) {
-      stockByProduct[product.id] = computeProductTotalStock(store, product.id);
+    if (!isGroupScope) {
+      for (const product of store.products) {
+        stockByProduct[product.id] = computeProductTotalStock(store, product.id);
+      }
     }
 
-    const lowStockAlerts = store.products
-      .filter((p) => (stockByProduct[p.id] ?? 0) <= p.lowStockThreshold)
-      .map((p) => ({
-        productId: p.id,
-        sku: p.sku,
-        name: p.name.en,
-        totalStock: stockByProduct[p.id] ?? 0,
-        threshold: p.lowStockThreshold,
-      }));
+    const lowStockAlerts = isGroupScope
+      ? []
+      : store.products
+          .filter((p) => (stockByProduct[p.id] ?? 0) <= p.lowStockThreshold)
+          .map((p) => ({
+            productId: p.id,
+            sku: p.sku,
+            name: p.name.en,
+            totalStock: stockByProduct[p.id] ?? 0,
+            threshold: p.lowStockThreshold,
+          }));
 
-    const completedRevenueRwf = store.orders
-      .filter((o) => o.status !== 'Cancelled')
-      .reduce((sum, o) => sum + o.totalAmountRwf, 0);
+    const completedRevenueRwf = isGroupScope
+      ? 0
+      : store.orders
+          .filter((o) => o.status !== 'Cancelled')
+          .reduce((sum, o) => sum + o.totalAmountRwf, 0);
 
-    const uniqueCustomerPhones = new Set(store.orders.map((o) => o.phone));
-    const registeredCustomers = store.users.filter(
-      (u) => u.role === 'Customer' || u.role === 'Wholesale Customer'
-    ).length;
+    const uniqueCustomerPhones = new Set(isGroupScope ? [] : store.orders.map((o) => o.phone));
+    const registeredCustomers = isGroupScope
+      ? 0
+      : store.users.filter((u) => u.role === 'Customer' || u.role === 'Wholesale Customer').length;
 
     res.json({
       storageStatus,
       stats: {
-        totalProducts: store.products.length,
-        activeProducts: store.products.filter((p) => p.status === 'published' && p.available).length,
-        totalOrders: store.orders.length,
-        pendingOrders: store.orders.filter((o) => o.status === 'Pending').length,
-        completedOrders: store.orders.filter(
-          (o) => o.status === 'Completed' || o.status === 'Delivered'
-        ).length,
-        wholesaleOrders: store.orders.filter(
-          (o) =>
-            o.orderType === 'wholesale' ||
-            o.customerType === 'wholesale' ||
-            o.customerType === 'distributor' ||
-            o.customerType === 'pharmacy'
-        ).length,
-        totalCustomers: Math.max(uniqueCustomerPhones.size, registeredCustomers),
-        totalDoctors: store.doctors.length,
-        totalAppointments: store.appointments.length,
-        pendingAppointments: store.appointments.filter((a) => a.status === 'Pending').length,
-        totalVideos: store.videos.length,
-        totalNews: store.news.length,
-        totalWholesalePartners: store.wholesalePartners.length,
-        totalInquiries: store.inquiries.length,
-        openInquiries: store.inquiries.filter((i) => i.status === 'new' || i.status === 'in_review').length,
-        totalBranches: store.branches.length,
-        activeBranches: store.branches.filter((b) => b.status === 'active').length,
+        totalProducts: isGroupScope ? 0 : store.products.length,
+        activeProducts: isGroupScope
+          ? 0
+          : store.products.filter((p) => p.status === 'published' && p.available).length,
+        totalOrders: isGroupScope ? 0 : store.orders.length,
+        pendingOrders: isGroupScope ? 0 : store.orders.filter((o) => o.status === 'Pending').length,
+        completedOrders: isGroupScope
+          ? 0
+          : store.orders.filter((o) => o.status === 'Completed' || o.status === 'Delivered').length,
+        wholesaleOrders: isGroupScope
+          ? 0
+          : store.orders.filter(
+              (o) =>
+                o.orderType === 'wholesale' ||
+                o.customerType === 'wholesale' ||
+                o.customerType === 'distributor' ||
+                o.customerType === 'pharmacy'
+            ).length,
+        totalCustomers: isGroupScope ? 0 : Math.max(uniqueCustomerPhones.size, registeredCustomers),
+        totalDoctors: isGroupScope ? 0 : store.doctors.length,
+        totalAppointments: isGroupScope ? 0 : store.appointments.length,
+        pendingAppointments: isGroupScope ? 0 : store.appointments.filter((a) => a.status === 'Pending').length,
+        totalVideos: scopedVideos.length,
+        totalNews: scopedNews.length,
+        totalWholesalePartners: isGroupScope ? 0 : store.wholesalePartners.length,
+        totalInquiries: scopedInquiries.length,
+        openInquiries: scopedInquiries.filter((i) => i.status === 'new' || i.status === 'in_review').length,
+        totalBranches: isGroupScope ? 0 : store.branches.length,
+        activeBranches: isGroupScope ? 0 : store.branches.filter((b) => b.status === 'active').length,
         completedRevenueRwf,
-        newsletterCount: store.newsletter.length,
-        totalPromotions: store.promotions.length,
-        activePromotions: store.promotions.filter((p) => p.status === 'active').length,
-        totalTrainingRegistrations: store.trainingRegistrations.length,
-        paidRegistrations: store.trainingRegistrations.filter(
-          (r) => r.paymentStatus === 'paid' || r.paymentStatus === 'waived'
-        ).length,
-        completedTrainingParticipants: store.trainingRegistrations.filter(
-          (r) => r.soapCompleted && r.mushroomCompleted && r.juiceCompleted
-        ).length,
-        totalCertificatesIssued: store.certificates.filter((c) => c.status === 'valid').length,
-        totalGroupActivities: store.groupActivities.length,
-        totalGalleryItems: store.galleryItems.length,
+        newsletterCount: isGroupScope ? 0 : store.newsletter.length,
+        totalPromotions: isGroupScope ? 0 : store.promotions.length,
+        activePromotions: isGroupScope ? 0 : store.promotions.filter((p) => p.status === 'active').length,
+        totalTrainingRegistrations: isGroupScope ? 0 : store.trainingRegistrations.length,
+        paidRegistrations: isGroupScope
+          ? 0
+          : store.trainingRegistrations.filter((r) => r.paymentStatus === 'paid' || r.paymentStatus === 'waived').length,
+        completedTrainingParticipants: isGroupScope
+          ? 0
+          : store.trainingRegistrations.filter((r) => r.soapCompleted && r.mushroomCompleted && r.juiceCompleted).length,
+        totalCertificatesIssued: isGroupScope
+          ? 0
+          : store.certificates.filter((c) => c.status === 'valid').length,
+        totalGroupMedia: isCompanyScope ? 0 : store.groupMediaPrograms.length,
+        totalGroupActivities: isCompanyScope ? 0 : store.groupActivities.length,
+        totalGalleryItems: isCompanyScope ? 0 : store.galleryItems.length,
       },
       lowStockAlerts,
-      products: store.products.map((p) => ({
-        ...p,
-        totalStock: stockByProduct[p.id] ?? 0,
-      })),
-      categories: [...store.categories].sort((a, b) => a.sortOrder - b.sortOrder),
-      orders: store.orders,
-      doctors: store.doctors,
-      appointments: store.appointments,
-      promotions: store.promotions,
-      trainingPrograms: store.trainingPrograms,
-      trainingSchedules: store.trainingSchedules,
-      trainingRegistrations: store.trainingRegistrations,
-      certificates: store.certificates,
-      groupMediaPrograms: store.groupMediaPrograms,
-      groupActivities: store.groupActivities,
-      galleryItems: store.galleryItems,
-      wholesalePartners: store.wholesalePartners,
-      videos: store.videos,
-      news: store.news,
-      inquiries: store.inquiries,
-      branches: store.branches,
-      inventory: store.inventory,
-      stockMovements: store.stockMovements.slice(0, 120),
-      discountRules: store.discountRules,
-      testimonials: store.testimonials,
+      products: isGroupScope
+        ? []
+        : store.products.map((p) => ({
+            ...p,
+            totalStock: stockByProduct[p.id] ?? 0,
+          })),
+      categories: isGroupScope ? [] : [...store.categories].sort((a, b) => a.sortOrder - b.sortOrder),
+      orders: isGroupScope ? [] : store.orders,
+      doctors: isGroupScope ? [] : store.doctors,
+      appointments: isGroupScope ? [] : store.appointments,
+      promotions: isGroupScope ? [] : store.promotions,
+      trainingPrograms: isGroupScope ? [] : store.trainingPrograms,
+      trainingSchedules: isGroupScope ? [] : store.trainingSchedules,
+      trainingRegistrations: isGroupScope ? [] : store.trainingRegistrations,
+      certificates: isGroupScope ? [] : store.certificates,
+      groupMediaPrograms: isGroupScope ? store.groupMediaPrograms : [],
+      groupActivities: isGroupScope ? store.groupActivities : [],
+      galleryItems: isGroupScope ? store.galleryItems : [],
+      groupMonitoring,
+      companyAuditLogs: isGroupScope ? [] : companyAuditLogs,
+      groupAuditLogs,
+      wholesalePartners: isGroupScope ? [] : store.wholesalePartners,
+      videos: scopedVideos,
+      news: scopedNews,
+      inquiries: scopedInquiries,
+      branches: isGroupScope ? [] : store.branches,
+      inventory: isGroupScope ? [] : store.inventory,
+      stockMovements: isGroupScope ? [] : store.stockMovements.slice(0, 120),
+      discountRules: isGroupScope ? [] : store.discountRules,
+      testimonials: isGroupScope ? [] : store.testimonials,
       siteContent: store.siteContent,
-      users: store.users.map(sanitizeAdminUser),
-      auditLogs: store.auditLogs.slice(0, 120),
-      newsletter: store.newsletter,
+      users: scopedUsers,
+      auditLogs: scopedAuditLogs,
+      newsletter: isGroupScope ? [] : store.newsletter,
     });
   });
 
@@ -1298,6 +1632,8 @@ export function createApiApp(): express.Express {
     requireRole(
       'Super Administrator',
       'Administrator',
+      'Company Admin',
+      'Group Admin',
       'Staff',
       'Branch Manager',
       'Inventory Manager',
@@ -1350,7 +1686,7 @@ export function createApiApp(): express.Express {
   app.post(
     '/api/admin/upload-video',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Staff', 'Media Manager', 'Trainer'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Group Admin', 'Staff', 'Media Manager', 'Trainer'),
     async (req: AuthenticatedRequest, res) => {
       try {
         const dataUrl = typeof req.body?.dataUrl === 'string' ? req.body.dataUrl : '';
@@ -1395,7 +1731,7 @@ export function createApiApp(): express.Express {
   app.post(
     '/api/admin/products',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Inventory Manager', 'Pharmacist'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Inventory Manager', 'Pharmacist'),
     async (req: AuthenticatedRequest, res) => {
       try {
         const b = req.body ?? {};
@@ -1537,7 +1873,7 @@ export function createApiApp(): express.Express {
   app.put(
     '/api/admin/products/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Inventory Manager', 'Pharmacist'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Inventory Manager', 'Pharmacist'),
     async (req: AuthenticatedRequest, res) => {
       try {
         const b = req.body ?? {};
@@ -1653,7 +1989,7 @@ export function createApiApp(): express.Express {
   app.delete(
     '/api/admin/products/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin'),
     async (req: AuthenticatedRequest, res) => {
       const removed = await updateStore((draft) => {
         const idx = draft.products.findIndex((p) => p.id === req.params.id);
@@ -1679,7 +2015,7 @@ export function createApiApp(): express.Express {
   app.post(
     '/api/admin/categories',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const nameEn = cleanString(b.name?.en, 100);
@@ -1713,7 +2049,7 @@ export function createApiApp(): express.Express {
   app.put(
     '/api/admin/categories/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const updated = await updateStore((draft) => {
@@ -1745,7 +2081,7 @@ export function createApiApp(): express.Express {
   app.delete(
     '/api/admin/categories/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin'),
     async (req: AuthenticatedRequest, res) => {
       const result = await updateStore((draft) => {
         const inUse = draft.products.some((p) => p.categoryId === req.params.id);
@@ -1775,7 +2111,7 @@ export function createApiApp(): express.Express {
   app.patch(
     '/api/admin/orders/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Staff', 'Branch Manager', 'Sales Staff', 'Pharmacist'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Staff', 'Branch Manager', 'Sales Staff', 'Pharmacist'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const validStatuses: OrderStatus[] = [
@@ -1831,7 +2167,7 @@ export function createApiApp(): express.Express {
   app.post(
     '/api/admin/doctors',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const fullName = cleanString(b.fullName, 140);
@@ -1879,7 +2215,7 @@ export function createApiApp(): express.Express {
   app.put(
     '/api/admin/doctors/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Doctor'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Doctor'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const updated = await updateStore((draft) => {
@@ -1929,7 +2265,7 @@ export function createApiApp(): express.Express {
   app.delete(
     '/api/admin/doctors/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin'),
     async (req: AuthenticatedRequest, res) => {
       const ok = await updateStore((draft) => {
         const idx = draft.doctors.findIndex((d) => d.id === req.params.id);
@@ -1946,7 +2282,7 @@ export function createApiApp(): express.Express {
   app.patch(
     '/api/admin/appointments/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Staff', 'Doctor'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Staff', 'Doctor'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const validStatuses: AppointmentStatus[] = ['Pending', 'Approved', 'Confirmed', 'Completed', 'Cancelled'];
@@ -1977,7 +2313,7 @@ export function createApiApp(): express.Express {
   app.patch(
     '/api/admin/wholesale-partners/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Staff'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Staff'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const updated = await updateStore((draft) => {
@@ -2013,7 +2349,7 @@ export function createApiApp(): express.Express {
   app.post(
     '/api/admin/videos',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Staff', 'Media Manager'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Group Admin', 'Staff', 'Media Manager'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const titleRwOrEn = cleanString(b.title?.rw || b.title?.en, 180);
@@ -2021,6 +2357,13 @@ export function createApiApp(): express.Express {
       if (!titleRwOrEn || !videoUrl || !isValidSafeUrl(videoUrl)) {
         return res.status(400).json({ error: 'Video title and valid URL or uploaded file are required.' });
       }
+      const callerScope = getAdminOrgScope(req.adminUser?.role);
+      const resolvedTargetSite: TargetSite =
+        callerScope === 'group'
+          ? 'group'
+          : callerScope === 'company'
+            ? 'company'
+            : parseTargetSite(b.targetSite, 'company');
       const created = await updateStore((draft) => {
         const video: VideoItem = {
           id: `vid-${crypto.randomUUID()}`,
@@ -2040,7 +2383,7 @@ export function createApiApp(): express.Express {
           videoUrl,
           thumbnailUrl: isAllowedImageInput(b.thumbnailUrl) ? cleanString(b.thumbnailUrl, 500) : '',
           featured: Boolean(b.featured),
-          targetSite: parseTargetSite(b.targetSite, 'company'),
+          targetSite: resolvedTargetSite,
           status: b.status === 'draft' ? 'draft' : 'published',
           publishedAt: cleanString(b.publishedAt, 20) || new Date().toISOString().slice(0, 10),
           createdAt: new Date().toISOString(),
@@ -2056,73 +2399,125 @@ export function createApiApp(): express.Express {
   app.put(
     '/api/admin/videos/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Staff', 'Media Manager'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Group Admin', 'Staff', 'Media Manager'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
-      const updated = await updateStore((draft) => {
-        const v = draft.videos.find((item) => item.id === req.params.id);
-        if (!v) return null;
-        if (b.title) {
-          v.title = {
-            en: cleanString(b.title.en, 180) || v.title.en,
-            rw: cleanString(b.title.rw, 180) || v.title.rw,
-            fr: cleanString(b.title.fr, 180) || v.title.fr,
-          };
+      const callerScope = getAdminOrgScope(req.adminUser?.role);
+      try {
+        const updated = await updateStore((draft) => {
+          const v = draft.videos.find((item) => item.id === req.params.id);
+          if (!v) return null;
+          if (callerScope === 'group' && v.targetSite === 'company') {
+            throw new Error('FORBIDDEN_SCOPE');
+          }
+          if (callerScope !== 'group' && v.targetSite === 'group') {
+            throw new Error('FORBIDDEN_SCOPE');
+          }
+          if (b.title) {
+            v.title = {
+              en: cleanString(b.title.en, 180) || v.title.en,
+              rw: cleanString(b.title.rw, 180) || v.title.rw,
+              fr: cleanString(b.title.fr, 180) || v.title.fr,
+            };
+          }
+          if (b.description) {
+            v.description = {
+              en: cleanString(b.description.en, 1500),
+              rw: cleanString(b.description.rw, 1500),
+              fr: cleanString(b.description.fr, 1500),
+            };
+          }
+          if (b.category) v.category = b.category;
+          if (b.sourceType) v.sourceType = b.sourceType;
+          if (b.videoUrl && isValidSafeUrl(b.videoUrl)) v.videoUrl = cleanString(b.videoUrl, 500);
+          if (b.thumbnailUrl !== undefined && isAllowedImageInput(b.thumbnailUrl)) {
+            v.thumbnailUrl = cleanString(b.thumbnailUrl, 500);
+          }
+          if (b.featured !== undefined) v.featured = Boolean(b.featured);
+          if (callerScope === 'all' && b.targetSite !== undefined) {
+            v.targetSite = parseTargetSite(b.targetSite, v.targetSite || 'company');
+          }
+          if (b.status === 'published' || b.status === 'draft') v.status = b.status;
+          if (b.publishedAt) v.publishedAt = cleanString(b.publishedAt, 20);
+          appendAudit(draft, req.adminUser!, 'UPDATE_VIDEO', 'video', v.id, `Updated video ${v.title.en}`);
+          return v;
+        });
+        if (!updated) return res.status(404).json({ error: 'Video not found.' });
+        res.json({ video: updated });
+      } catch (err: any) {
+        if (err?.message === 'FORBIDDEN_SCOPE') {
+          return res.status(403).json({ error: 'You cannot modify videos belonging to the other organization.' });
         }
-        if (b.description) {
-          v.description = {
-            en: cleanString(b.description.en, 1500),
-            rw: cleanString(b.description.rw, 1500),
-            fr: cleanString(b.description.fr, 1500),
-          };
-        }
-        if (b.category) v.category = b.category;
-        if (b.sourceType) v.sourceType = b.sourceType;
-        if (b.videoUrl && isValidSafeUrl(b.videoUrl)) v.videoUrl = cleanString(b.videoUrl, 500);
-        if (b.thumbnailUrl !== undefined && isAllowedImageInput(b.thumbnailUrl)) {
-          v.thumbnailUrl = cleanString(b.thumbnailUrl, 500);
-        }
-        if (b.featured !== undefined) v.featured = Boolean(b.featured);
-        if (b.targetSite !== undefined) v.targetSite = parseTargetSite(b.targetSite, v.targetSite || 'company');
-        if (b.status === 'published' || b.status === 'draft') v.status = b.status;
-        if (b.publishedAt) v.publishedAt = cleanString(b.publishedAt, 20);
-        appendAudit(draft, req.adminUser!, 'UPDATE_VIDEO', 'video', v.id, `Updated video ${v.title.en}`);
-        return v;
-      });
-      if (!updated) return res.status(404).json({ error: 'Video not found.' });
-      res.json({ video: updated });
+        res.status(500).json({ error: 'Failed to update video.' });
+      }
     }
   );
 
   app.delete(
     '/api/admin/videos/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Media Manager'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Group Admin', 'Media Manager'),
     async (req: AuthenticatedRequest, res) => {
-      const ok = await updateStore((draft) => {
-        const idx = draft.videos.findIndex((v) => v.id === req.params.id);
-        if (idx === -1) return false;
-        const [removed] = draft.videos.splice(idx, 1);
-        appendAudit(draft, req.adminUser!, 'DELETE_VIDEO', 'video', removed.id, `Deleted video ${removed.title.en}`);
-        return true;
-      });
-      if (!ok) return res.status(404).json({ error: 'Video not found.' });
-      res.json({ deleted: true });
+      const callerScope = getAdminOrgScope(req.adminUser?.role);
+      try {
+        const ok = await updateStore((draft) => {
+          const idx = draft.videos.findIndex((v) => v.id === req.params.id);
+          if (idx === -1) return false;
+          const target = draft.videos[idx];
+          if (callerScope === 'group' && target.targetSite === 'company') {
+            throw new Error('FORBIDDEN_SCOPE');
+          }
+          if (callerScope !== 'group' && target.targetSite === 'group') {
+            throw new Error('FORBIDDEN_SCOPE');
+          }
+          const [removed] = draft.videos.splice(idx, 1);
+          appendAudit(draft, req.adminUser!, 'DELETE_VIDEO', 'video', removed.id, `Deleted video ${removed.title.en}`);
+          return true;
+        });
+        if (!ok) return res.status(404).json({ error: 'Video not found.' });
+        res.json({ deleted: true });
+      } catch (err: any) {
+        if (err?.message === 'FORBIDDEN_SCOPE') {
+          return res.status(403).json({ error: 'You cannot delete videos belonging to the other organization.' });
+        }
+        res.status(500).json({ error: 'Failed to delete video.' });
+      }
     }
   );
 
-  // News CRUD
+  // News / CMS Posts CRUD (Strictly owned by organization: COMPANY vs GROUP)
   app.post(
     '/api/admin/news',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Staff', 'Media Manager'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Group Admin', 'Staff', 'Media Manager'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
-      const titleText = cleanString(b.title?.rw || b.title?.en, 180);
-      if (!titleText) return res.status(400).json({ error: 'News title is required.' });
+      const titleText = cleanString(b.title?.rw || b.title?.en || b.title?.fr, 180);
+      if (!titleText) return res.status(400).json({ error: 'Post title is required.' });
+      const callerScope = getAdminOrgScope(req.adminUser?.role);
+      const isGroupOwner = callerScope === 'group';
+      const resolvedTargetSite: TargetSite = isGroupOwner ? 'group' : 'company';
+      const resolvedOrg: 'COMPANY' | 'GROUP' = isGroupOwner ? 'GROUP' : 'COMPANY';
+      const tags = Array.isArray(b.tags)
+        ? b.tags.map((t: unknown) => cleanString(t, 40)).filter(Boolean).slice(0, 12)
+        : typeof b.tags === 'string'
+          ? b.tags.split(',').map((t: string) => cleanString(t, 40)).filter(Boolean).slice(0, 12)
+          : [];
+      const additionalImages = Array.isArray(b.additionalImages)
+        ? b.additionalImages
+            .filter((img: unknown) => typeof img === 'string' && isAllowedImageInput(img))
+            .map((img: string) => cleanString(img, 500))
+            .filter(Boolean)
+            .slice(0, 10)
+        : [];
+      const videoUrlRaw = cleanString(b.videoUrl, 500);
+      const videoUrl = videoUrlRaw && isValidSafeUrl(videoUrlRaw) ? videoUrlRaw : '';
+
       const created = await updateStore((draft) => {
+        const now = new Date().toISOString();
         const post: NewsPost = {
           id: `news-${crypto.randomUUID()}`,
+          organizationId: resolvedOrg,
           title: {
             en: cleanString(b.title?.en, 180) || titleText,
             rw: cleanString(b.title?.rw, 180) || titleText,
@@ -2134,19 +2529,35 @@ export function createApiApp(): express.Express {
             fr: cleanString(b.summary?.fr, 500) || cleanString(b.summary?.en, 500),
           },
           content: {
-            en: cleanString(b.content?.en, 4000),
-            rw: cleanString(b.content?.rw, 4000) || cleanString(b.content?.en, 4000),
-            fr: cleanString(b.content?.fr, 4000) || cleanString(b.content?.en, 4000),
+            en: cleanString(b.content?.en, 8000),
+            rw: cleanString(b.content?.rw, 8000) || cleanString(b.content?.en, 8000),
+            fr: cleanString(b.content?.fr, 8000) || cleanString(b.content?.en, 8000),
           },
-          category: cleanString(b.category, 60) || 'Healthcare',
+          category: cleanString(b.category, 60) || (isGroupOwner ? 'Group News' : 'Healthcare'),
+          tags,
           imageUrl: isAllowedImageInput(b.imageUrl) ? cleanString(b.imageUrl, 500) : '',
-          targetSite: parseTargetSite(b.targetSite, 'company'),
+          additionalImages,
+          videoUrl,
+          seoTitle: cleanString(b.seoTitle, 180),
+          seoDescription: cleanString(b.seoDescription, 320),
+          targetSite: resolvedTargetSite,
           status: b.status === 'draft' ? 'draft' : 'published',
-          publishedAt: cleanString(b.publishedAt, 20) || new Date().toISOString().slice(0, 10),
-          createdAt: new Date().toISOString(),
+          createdBy: req.adminUser!.name,
+          updatedBy: req.adminUser!.name,
+          publishedAt: cleanString(b.publishedAt, 20) || now.slice(0, 10),
+          createdAt: now,
+          updatedAt: now,
         };
         draft.news.unshift(post);
-        appendAudit(draft, req.adminUser!, 'CREATE_NEWS', 'news', post.id, `Published news ${titleText}`);
+        appendAudit(
+          draft,
+          req.adminUser!,
+          post.status === 'published' ? 'PUBLISH_POST' : 'CREATE_POST',
+          'post',
+          post.id,
+          `${post.status === 'published' ? 'Published' : 'Created draft'} ${resolvedOrg} post: ${titleText}`,
+          resolvedOrg
+        );
         return post;
       });
       res.status(201).json({ post: created });
@@ -2156,62 +2567,147 @@ export function createApiApp(): express.Express {
   app.put(
     '/api/admin/news/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Staff', 'Media Manager'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Group Admin', 'Staff', 'Media Manager'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
-      const updated = await updateStore((draft) => {
-        const post = draft.news.find((n) => n.id === req.params.id);
-        if (!post) return null;
-        if (b.title) {
-          post.title = {
-            en: cleanString(b.title.en, 180) || post.title.en,
-            rw: cleanString(b.title.rw, 180) || post.title.rw,
-            fr: cleanString(b.title.fr, 180) || post.title.fr,
-          };
+      const callerScope = getAdminOrgScope(req.adminUser?.role);
+      const isGroupOwner = callerScope === 'group';
+      try {
+        const updated = await updateStore((draft) => {
+          const post = draft.news.find((n) => n.id === req.params.id);
+          if (!post) return null;
+          const postOrg =
+            post.organizationId ?? (post.targetSite === 'group' ? 'GROUP' : 'COMPANY');
+          if (isGroupOwner && postOrg === 'COMPANY') {
+            throw new Error('FORBIDDEN_SCOPE');
+          }
+          if (callerScope === 'company' && postOrg === 'GROUP') {
+            throw new Error('FORBIDDEN_SCOPE');
+          }
+          const prevStatus = post.status;
+          if (b.title) {
+            post.title = {
+              en: cleanString(b.title.en, 180) || post.title.en,
+              rw: cleanString(b.title.rw, 180) || post.title.rw,
+              fr: cleanString(b.title.fr, 180) || post.title.fr,
+            };
+          }
+          if (b.summary) {
+            post.summary = {
+              en: cleanString(b.summary.en, 500),
+              rw: cleanString(b.summary.rw, 500),
+              fr: cleanString(b.summary.fr, 500),
+            };
+          }
+          if (b.content) {
+            post.content = {
+              en: cleanString(b.content.en, 8000),
+              rw: cleanString(b.content.rw, 8000),
+              fr: cleanString(b.content.fr, 8000),
+            };
+          }
+          if (b.category !== undefined) post.category = cleanString(b.category, 60) || post.category;
+          if (b.tags !== undefined) {
+            post.tags = Array.isArray(b.tags)
+              ? b.tags.map((t: unknown) => cleanString(t, 40)).filter(Boolean).slice(0, 12)
+              : typeof b.tags === 'string'
+                ? b.tags.split(',').map((t: string) => cleanString(t, 40)).filter(Boolean).slice(0, 12)
+                : post.tags;
+          }
+          if (b.imageUrl !== undefined && isAllowedImageInput(b.imageUrl)) {
+            post.imageUrl = cleanString(b.imageUrl, 500);
+          }
+          if (Array.isArray(b.additionalImages)) {
+            post.additionalImages = b.additionalImages
+              .filter((img: unknown) => typeof img === 'string' && isAllowedImageInput(img))
+              .map((img: string) => cleanString(img, 500))
+              .filter(Boolean)
+              .slice(0, 10);
+          }
+          if (b.videoUrl !== undefined) {
+            const raw = cleanString(b.videoUrl, 500);
+            post.videoUrl = raw && isValidSafeUrl(raw) ? raw : '';
+          }
+          if (b.seoTitle !== undefined) post.seoTitle = cleanString(b.seoTitle, 180);
+          if (b.seoDescription !== undefined) post.seoDescription = cleanString(b.seoDescription, 320);
+          if (b.status === 'published' || b.status === 'draft') post.status = b.status;
+          if (b.publishedAt) post.publishedAt = cleanString(b.publishedAt, 20);
+          post.organizationId = postOrg;
+          post.updatedBy = req.adminUser!.name;
+          post.updatedAt = new Date().toISOString();
+
+          const action =
+            prevStatus !== post.status
+              ? post.status === 'published'
+                ? 'PUBLISH_POST'
+                : 'UNPUBLISH_POST'
+              : 'UPDATE_POST';
+          appendAudit(
+            draft,
+            req.adminUser!,
+            action,
+            'post',
+            post.id,
+            `${action === 'PUBLISH_POST' ? 'Published' : action === 'UNPUBLISH_POST' ? 'Unpublished' : 'Updated'} ${postOrg} post: ${post.title.rw || post.title.en}`,
+            postOrg
+          );
+          return post;
+        });
+        if (!updated) return res.status(404).json({ error: 'Post not found.' });
+        res.json({ post: updated });
+      } catch (err: any) {
+        if (err?.message === 'FORBIDDEN_SCOPE') {
+          return res.status(403).json({
+            error: 'You cannot edit posts belonging to the other organization. Company monitoring of Group content is read-only.',
+          });
         }
-        if (b.summary) {
-          post.summary = {
-            en: cleanString(b.summary.en, 500),
-            rw: cleanString(b.summary.rw, 500),
-            fr: cleanString(b.summary.fr, 500),
-          };
-        }
-        if (b.content) {
-          post.content = {
-            en: cleanString(b.content.en, 4000),
-            rw: cleanString(b.content.rw, 4000),
-            fr: cleanString(b.content.fr, 4000),
-          };
-        }
-        if (b.category !== undefined) post.category = cleanString(b.category, 60) || post.category;
-        if (b.imageUrl !== undefined && isAllowedImageInput(b.imageUrl)) {
-          post.imageUrl = cleanString(b.imageUrl, 500);
-        }
-        if (b.targetSite !== undefined) post.targetSite = parseTargetSite(b.targetSite, post.targetSite || 'company');
-        if (b.status === 'published' || b.status === 'draft') post.status = b.status;
-        if (b.publishedAt) post.publishedAt = cleanString(b.publishedAt, 20);
-        appendAudit(draft, req.adminUser!, 'UPDATE_NEWS', 'news', post.id, `Updated news ${post.title.en}`);
-        return post;
-      });
-      if (!updated) return res.status(404).json({ error: 'News item not found.' });
-      res.json({ post: updated });
+        res.status(500).json({ error: 'Failed to update post.' });
+      }
     }
   );
 
   app.delete(
     '/api/admin/news/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Media Manager'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Group Admin', 'Media Manager'),
     async (req: AuthenticatedRequest, res) => {
-      const ok = await updateStore((draft) => {
-        const idx = draft.news.findIndex((n) => n.id === req.params.id);
-        if (idx === -1) return false;
-        const [removed] = draft.news.splice(idx, 1);
-        appendAudit(draft, req.adminUser!, 'DELETE_NEWS', 'news', removed.id, `Deleted news ${removed.title.en}`);
-        return true;
-      });
-      if (!ok) return res.status(404).json({ error: 'News item not found.' });
-      res.json({ deleted: true });
+      const callerScope = getAdminOrgScope(req.adminUser?.role);
+      const isGroupOwner = callerScope === 'group';
+      try {
+        const ok = await updateStore((draft) => {
+          const idx = draft.news.findIndex((n) => n.id === req.params.id);
+          if (idx === -1) return false;
+          const target = draft.news[idx];
+          const postOrg =
+            target.organizationId ?? (target.targetSite === 'group' ? 'GROUP' : 'COMPANY');
+          if (isGroupOwner && postOrg === 'COMPANY') {
+            throw new Error('FORBIDDEN_SCOPE');
+          }
+          if (callerScope === 'company' && postOrg === 'GROUP') {
+            throw new Error('FORBIDDEN_SCOPE');
+          }
+          const [removed] = draft.news.splice(idx, 1);
+          appendAudit(
+            draft,
+            req.adminUser!,
+            'DELETE_POST',
+            'post',
+            removed.id,
+            `Deleted ${postOrg} post: ${removed.title.rw || removed.title.en}`,
+            postOrg
+          );
+          return true;
+        });
+        if (!ok) return res.status(404).json({ error: 'Post not found.' });
+        res.json({ deleted: true });
+      } catch (err: any) {
+        if (err?.message === 'FORBIDDEN_SCOPE') {
+          return res.status(403).json({
+            error: 'You cannot delete posts belonging to the other organization. Company monitoring of Group content is read-only.',
+          });
+        }
+        res.status(500).json({ error: 'Failed to delete post.' });
+      }
     }
   );
 
@@ -2219,7 +2715,7 @@ export function createApiApp(): express.Express {
   app.post(
     '/api/admin/promotions',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Doctor', 'Sales Staff'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Doctor', 'Sales Staff'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const titleText = cleanString(b.title?.rw || b.title?.en, 180);
@@ -2264,7 +2760,7 @@ export function createApiApp(): express.Express {
   app.put(
     '/api/admin/promotions/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Doctor', 'Sales Staff'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Doctor', 'Sales Staff'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const updated = await updateStore((draft) => {
@@ -2309,7 +2805,7 @@ export function createApiApp(): express.Express {
   app.delete(
     '/api/admin/promotions/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin'),
     async (req: AuthenticatedRequest, res) => {
       const ok = await updateStore((draft) => {
         const idx = draft.promotions.findIndex((p) => p.id === req.params.id);
@@ -2327,7 +2823,7 @@ export function createApiApp(): express.Express {
   app.put(
     '/api/admin/training/programs/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Trainer'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Trainer'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const updated = await updateStore((draft) => {
@@ -2365,7 +2861,7 @@ export function createApiApp(): express.Express {
   app.post(
     '/api/admin/training/schedules',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Trainer'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Trainer'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const titleText = cleanString(b.title?.rw || b.title?.en, 160);
@@ -2409,7 +2905,7 @@ export function createApiApp(): express.Express {
   app.put(
     '/api/admin/training/schedules/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Trainer'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Trainer'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const updated = await updateStore((draft) => {
@@ -2435,7 +2931,7 @@ export function createApiApp(): express.Express {
   app.delete(
     '/api/admin/training/schedules/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Trainer'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Trainer'),
     async (req: AuthenticatedRequest, res) => {
       const ok = await updateStore((draft) => {
         const idx = draft.trainingSchedules.findIndex((s) => s.id === req.params.id);
@@ -2452,7 +2948,7 @@ export function createApiApp(): express.Express {
   app.patch(
     '/api/admin/training/registrations/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Trainer'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Trainer'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const updated = await updateStore((draft) => {
@@ -2517,7 +3013,7 @@ export function createApiApp(): express.Express {
   app.post(
     '/api/admin/certificates/issue',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Trainer'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Trainer'),
     async (req: AuthenticatedRequest, res) => {
       const registrationId = cleanString(req.body?.registrationId, 80);
       if (!registrationId) {
@@ -2600,7 +3096,7 @@ export function createApiApp(): express.Express {
   app.patch(
     '/api/admin/certificates/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const updated = await updateStore((draft) => {
@@ -2623,14 +3119,14 @@ export function createApiApp(): express.Express {
     }
   );
 
-  // ISHANGI GROUP Subsidiary CRUD (Radio & TV, Activities, Gallery)
+  // ISHANGI GROUP Subsidiary CRUD (Super Admin / Admin have full control; Group Admin / Media Manager manage Group only)
   app.post(
     '/api/admin/group/media',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Media Manager', 'Staff'),
+    requireRole('Super Administrator', 'Administrator', 'Group Admin', 'Media Manager'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
-      const titleText = cleanString(b.title?.rw || b.title?.en, 180);
+      const titleText = cleanString(b.title?.rw || b.title?.en || b.title?.fr, 180);
       if (!titleText) return res.status(400).json({ error: 'Program title is required.' });
       const created = await updateStore((draft) => {
         const now = new Date().toISOString();
@@ -2659,22 +3155,66 @@ export function createApiApp(): express.Express {
           createdAt: now,
         };
         draft.groupMediaPrograms.unshift(prog);
-        appendAudit(draft, req.adminUser!, 'CREATE_GROUP_MEDIA', 'group_media', prog.id, `Added ${titleText}`);
+        appendAudit(draft, req.adminUser!, 'CREATE_GROUP_MEDIA', 'group_media', prog.id, `Created Radio/TV program: ${titleText}`, 'GROUP');
         return prog;
       });
       res.status(201).json({ program: created });
     }
   );
 
+  app.put(
+    '/api/admin/group/media/:id',
+    requireAuth,
+    requireRole('Super Administrator', 'Administrator', 'Group Admin', 'Media Manager'),
+    async (req: AuthenticatedRequest, res) => {
+      const b = req.body ?? {};
+      const updated = await updateStore((draft) => {
+        const prog = draft.groupMediaPrograms.find((p) => p.id === req.params.id);
+        if (!prog) return null;
+        if (b.kind && ['radio', 'tv', 'interview', 'recorded'].includes(b.kind)) prog.kind = b.kind;
+        if (b.title) {
+          prog.title = {
+            en: cleanString(b.title.en, 180) || prog.title.en,
+            rw: cleanString(b.title.rw, 180) || prog.title.rw,
+            fr: cleanString(b.title.fr, 180) || prog.title.fr,
+          };
+        }
+        if (b.description) {
+          prog.description = {
+            en: cleanString(b.description.en, 1500),
+            rw: cleanString(b.description.rw, 1500),
+            fr: cleanString(b.description.fr, 1500),
+          };
+        }
+        if (b.hostName !== undefined) prog.hostName = cleanString(b.hostName, 120);
+        if (b.scheduleDayTime !== undefined) prog.scheduleDayTime = cleanString(b.scheduleDayTime, 120);
+        if (b.streamOrVideoUrl !== undefined && isValidSafeUrl(cleanString(b.streamOrVideoUrl, 500))) {
+          prog.streamOrVideoUrl = cleanString(b.streamOrVideoUrl, 500);
+        }
+        if (b.thumbnailUrl !== undefined && isAllowedImageInput(b.thumbnailUrl)) {
+          prog.thumbnailUrl = cleanString(b.thumbnailUrl, 500);
+        }
+        if (b.isLive !== undefined) prog.isLive = Boolean(b.isLive);
+        if (b.status === 'published' || b.status === 'draft') prog.status = b.status;
+        if (b.publishedAt) prog.publishedAt = cleanString(b.publishedAt, 30);
+        appendAudit(draft, req.adminUser!, 'UPDATE_GROUP_MEDIA', 'group_media', prog.id, `Updated Radio/TV program: ${prog.title.rw || prog.title.en}`, 'GROUP');
+        return prog;
+      });
+      if (!updated) return res.status(404).json({ error: 'Program not found.' });
+      res.json({ program: updated });
+    }
+  );
+
   app.delete(
     '/api/admin/group/media/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Media Manager'),
+    requireRole('Super Administrator', 'Administrator', 'Group Admin', 'Media Manager'),
     async (req: AuthenticatedRequest, res) => {
       const ok = await updateStore((draft) => {
         const idx = draft.groupMediaPrograms.findIndex((p) => p.id === req.params.id);
         if (idx === -1) return false;
-        draft.groupMediaPrograms.splice(idx, 1);
+        const [removed] = draft.groupMediaPrograms.splice(idx, 1);
+        appendAudit(draft, req.adminUser!, 'DELETE_GROUP_MEDIA', 'group_media', removed.id, `Deleted Radio/TV program: ${removed.title.rw || removed.title.en}`, 'GROUP');
         return true;
       });
       if (!ok) return res.status(404).json({ error: 'Program not found.' });
@@ -2685,10 +3225,10 @@ export function createApiApp(): express.Express {
   app.post(
     '/api/admin/group/activities',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Media Manager', 'Staff'),
+    requireRole('Super Administrator', 'Administrator', 'Group Admin', 'Media Manager'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
-      const titleText = cleanString(b.title?.rw || b.title?.en, 180);
+      const titleText = cleanString(b.title?.rw || b.title?.en || b.title?.fr, 180);
       if (!titleText) return res.status(400).json({ error: 'Activity title is required.' });
       const created = await updateStore((draft) => {
         const now = new Date().toISOString();
@@ -2729,22 +3269,84 @@ export function createApiApp(): express.Express {
           createdAt: now,
         };
         draft.groupActivities.unshift(item);
-        appendAudit(draft, req.adminUser!, 'CREATE_GROUP_ACTIVITY', 'group_activity', item.id, `Added ${titleText}`);
+        appendAudit(draft, req.adminUser!, 'CREATE_GROUP_ACTIVITY', 'group_activity', item.id, `Created ${item.section} item: ${titleText}`, 'GROUP');
         return item;
       });
       res.status(201).json({ activity: created });
     }
   );
 
+  app.put(
+    '/api/admin/group/activities/:id',
+    requireAuth,
+    requireRole('Super Administrator', 'Administrator', 'Group Admin', 'Media Manager'),
+    async (req: AuthenticatedRequest, res) => {
+      const b = req.body ?? {};
+      const updated = await updateStore((draft) => {
+        const item = draft.groupActivities.find((a) => a.id === req.params.id);
+        if (!item) return null;
+        if (b.section && ['entertainment', 'sports', 'talent_show', 'film', 'outreach'].includes(b.section)) {
+          item.section = b.section;
+        }
+        if (b.title) {
+          item.title = {
+            en: cleanString(b.title.en, 180) || item.title.en,
+            rw: cleanString(b.title.rw, 180) || item.title.rw,
+            fr: cleanString(b.title.fr, 180) || item.title.fr,
+          };
+        }
+        if (b.description) {
+          item.description = {
+            en: cleanString(b.description.en, 2000),
+            rw: cleanString(b.description.rw, 2000),
+            fr: cleanString(b.description.fr, 2000),
+          };
+        }
+        if (b.eventDate !== undefined) item.eventDate = cleanString(b.eventDate, 30) || item.eventDate;
+        if (b.location !== undefined) item.location = cleanString(b.location, 140);
+        if (b.statusLabel && ['upcoming', 'past', 'ongoing', 'released'].includes(b.statusLabel)) {
+          item.statusLabel = b.statusLabel;
+        }
+        if (b.matchTeams !== undefined) item.matchTeams = cleanString(b.matchTeams, 160);
+        if (b.matchScore !== undefined) item.matchScore = cleanString(b.matchScore, 60);
+        if (b.participantsInfo !== undefined) item.participantsInfo = cleanString(b.participantsInfo, 300);
+        if (b.winnerInfo !== undefined) item.winnerInfo = cleanString(b.winnerInfo, 200);
+        if (b.castInfo !== undefined) item.castInfo = cleanString(b.castInfo, 300);
+        if (b.beneficiariesInfo !== undefined) item.beneficiariesInfo = cleanString(b.beneficiariesInfo, 300);
+        if (b.impactSummary) {
+          item.impactSummary = {
+            en: cleanString(b.impactSummary.en, 600),
+            rw: cleanString(b.impactSummary.rw, 600),
+            fr: cleanString(b.impactSummary.fr, 600),
+          };
+        }
+        if (b.imageUrl !== undefined && isAllowedImageInput(b.imageUrl)) {
+          item.imageUrl = cleanString(b.imageUrl, 500);
+        }
+        if (b.videoUrl !== undefined && isValidSafeUrl(cleanString(b.videoUrl, 500))) {
+          item.videoUrl = cleanString(b.videoUrl, 500);
+        }
+        if (b.publishedStatus === 'published' || b.publishedStatus === 'draft') {
+          item.publishedStatus = b.publishedStatus;
+        }
+        appendAudit(draft, req.adminUser!, 'UPDATE_GROUP_ACTIVITY', 'group_activity', item.id, `Updated ${item.section} item: ${item.title.rw || item.title.en}`, 'GROUP');
+        return item;
+      });
+      if (!updated) return res.status(404).json({ error: 'Activity not found.' });
+      res.json({ activity: updated });
+    }
+  );
+
   app.delete(
     '/api/admin/group/activities/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Media Manager'),
+    requireRole('Super Administrator', 'Administrator', 'Group Admin', 'Media Manager'),
     async (req: AuthenticatedRequest, res) => {
       const ok = await updateStore((draft) => {
         const idx = draft.groupActivities.findIndex((a) => a.id === req.params.id);
         if (idx === -1) return false;
-        draft.groupActivities.splice(idx, 1);
+        const [removed] = draft.groupActivities.splice(idx, 1);
+        appendAudit(draft, req.adminUser!, 'DELETE_GROUP_ACTIVITY', 'group_activity', removed.id, `Deleted ${removed.section} item: ${removed.title.rw || removed.title.en}`, 'GROUP');
         return true;
       });
       if (!ok) return res.status(404).json({ error: 'Activity not found.' });
@@ -2755,10 +3357,10 @@ export function createApiApp(): express.Express {
   app.post(
     '/api/admin/group/gallery',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Media Manager', 'Staff'),
+    requireRole('Super Administrator', 'Administrator', 'Group Admin', 'Media Manager'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
-      const titleText = cleanString(b.title?.rw || b.title?.en, 180);
+      const titleText = cleanString(b.title?.rw || b.title?.en || b.title?.fr, 180);
       const mediaUrl = cleanString(b.mediaUrl, 500);
       if (!titleText || !mediaUrl) {
         return res.status(400).json({ error: 'Gallery title and uploaded photo/video URL are required.' });
@@ -2803,22 +3405,59 @@ export function createApiApp(): express.Express {
           createdAt: now,
         };
         draft.galleryItems.unshift(item);
-        appendAudit(draft, req.adminUser!, 'CREATE_GALLERY_ITEM', 'gallery', item.id, `Added ${titleText}`);
+        appendAudit(draft, req.adminUser!, 'CREATE_GALLERY_ITEM', 'gallery', item.id, `Uploaded gallery ${mediaType}: ${titleText}`, 'GROUP');
         return item;
       });
       res.status(201).json({ item: created });
     }
   );
 
+  app.put(
+    '/api/admin/group/gallery/:id',
+    requireAuth,
+    requireRole('Super Administrator', 'Administrator', 'Group Admin', 'Media Manager'),
+    async (req: AuthenticatedRequest, res) => {
+      const b = req.body ?? {};
+      const updated = await updateStore((draft) => {
+        const item = draft.galleryItems.find((g) => g.id === req.params.id);
+        if (!item) return null;
+        if (b.category && ['entertainment', 'football', 'talent_shows', 'films', 'outreach', 'events', 'other'].includes(b.category)) {
+          item.category = b.category;
+        }
+        if (b.title) {
+          item.title = {
+            en: cleanString(b.title.en, 180) || item.title.en,
+            rw: cleanString(b.title.rw, 180) || item.title.rw,
+            fr: cleanString(b.title.fr, 180) || item.title.fr,
+          };
+        }
+        if (b.caption) {
+          item.caption = {
+            en: cleanString(b.caption.en, 500),
+            rw: cleanString(b.caption.rw, 500),
+            fr: cleanString(b.caption.fr, 500),
+          };
+        }
+        if (b.status === 'published' || b.status === 'draft') item.status = b.status;
+        if (b.eventDate) item.eventDate = cleanString(b.eventDate, 30);
+        appendAudit(draft, req.adminUser!, 'UPDATE_GALLERY_ITEM', 'gallery', item.id, `Updated gallery item: ${item.title.rw || item.title.en}`, 'GROUP');
+        return item;
+      });
+      if (!updated) return res.status(404).json({ error: 'Gallery item not found.' });
+      res.json({ item: updated });
+    }
+  );
+
   app.delete(
     '/api/admin/group/gallery/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Media Manager'),
+    requireRole('Super Administrator', 'Administrator', 'Group Admin', 'Media Manager'),
     async (req: AuthenticatedRequest, res) => {
       const ok = await updateStore((draft) => {
         const idx = draft.galleryItems.findIndex((g) => g.id === req.params.id);
         if (idx === -1) return false;
-        draft.galleryItems.splice(idx, 1);
+        const [removed] = draft.galleryItems.splice(idx, 1);
+        appendAudit(draft, req.adminUser!, 'DELETE_GALLERY_ITEM', 'gallery', removed.id, `Deleted gallery item: ${removed.title.rw || removed.title.en}`, 'GROUP');
         return true;
       });
       if (!ok) return res.status(404).json({ error: 'Gallery item not found.' });
@@ -2830,7 +3469,7 @@ export function createApiApp(): express.Express {
   app.post(
     '/api/admin/branches',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Branch Manager'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Branch Manager'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const name = cleanString(b.name, 140);
@@ -2891,7 +3530,7 @@ export function createApiApp(): express.Express {
   app.put(
     '/api/admin/branches/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Branch Manager'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Branch Manager'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const updated = await updateStore((draft) => {
@@ -2936,7 +3575,7 @@ export function createApiApp(): express.Express {
   app.delete(
     '/api/admin/branches/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin'),
     async (req: AuthenticatedRequest, res) => {
       const result = await updateStore((draft) => {
         const target = draft.branches.find((b) => b.id === req.params.id);
@@ -2959,7 +3598,7 @@ export function createApiApp(): express.Express {
   app.post(
     '/api/admin/inventory/adjust',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Branch Manager', 'Inventory Manager', 'Pharmacist'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Branch Manager', 'Inventory Manager', 'Pharmacist'),
     async (req: AuthenticatedRequest, res) => {
       const branchId = cleanString(req.body?.branchId, 80);
       const productId = cleanString(req.body?.productId, 80);
@@ -3024,7 +3663,7 @@ export function createApiApp(): express.Express {
   app.post(
     '/api/admin/inventory/transfer',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Branch Manager', 'Inventory Manager', 'Pharmacist'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Branch Manager', 'Inventory Manager', 'Pharmacist'),
     async (req: AuthenticatedRequest, res) => {
       const fromBranchId = cleanString(req.body?.fromBranchId, 80);
       const toBranchId = cleanString(req.body?.toBranchId, 80);
@@ -3118,7 +3757,7 @@ export function createApiApp(): express.Express {
   app.post(
     '/api/admin/discounts',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const nameEn = cleanString(b.name?.en, 120);
@@ -3157,7 +3796,7 @@ export function createApiApp(): express.Express {
   app.put(
     '/api/admin/discounts/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const updated = await updateStore((draft) => {
@@ -3196,7 +3835,7 @@ export function createApiApp(): express.Express {
   app.delete(
     '/api/admin/discounts/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin'),
     async (req: AuthenticatedRequest, res) => {
       const ok = await updateStore((draft) => {
         const idx = draft.discountRules.findIndex((r) => r.id === req.params.id);
@@ -3214,7 +3853,7 @@ export function createApiApp(): express.Express {
   app.post(
     '/api/admin/testimonials',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Sales Staff'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Sales Staff'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const customerName = cleanString(b.customerName, 120);
@@ -3254,7 +3893,7 @@ export function createApiApp(): express.Express {
   app.put(
     '/api/admin/testimonials/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Sales Staff'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Sales Staff'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const updated = await updateStore((draft) => {
@@ -3294,7 +3933,7 @@ export function createApiApp(): express.Express {
   app.delete(
     '/api/admin/testimonials/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin'),
     async (req: AuthenticatedRequest, res) => {
       const ok = await updateStore((draft) => {
         const idx = draft.testimonials.findIndex((t) => t.id === req.params.id);
@@ -3312,22 +3951,36 @@ export function createApiApp(): express.Express {
   app.patch(
     '/api/admin/inquiries/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Branch Manager', 'Sales Staff'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Group Admin', 'Branch Manager', 'Sales Staff'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
-      const updated = await updateStore((draft) => {
-        const inq = draft.inquiries.find((i) => i.id === req.params.id);
-        if (!inq) return null;
-        if (b.status && ['new', 'in_review', 'responded', 'closed'].includes(b.status)) {
-          inq.status = b.status;
+      const callerScope = getAdminOrgScope(req.adminUser?.role);
+      try {
+        const updated = await updateStore((draft) => {
+          const inq = draft.inquiries.find((i) => i.id === req.params.id);
+          if (!inq) return null;
+          if (callerScope === 'group' && inq.category !== 'ishangi_group') {
+            throw new Error('FORBIDDEN_SCOPE');
+          }
+          if (callerScope === 'company' && inq.category === 'ishangi_group') {
+            throw new Error('FORBIDDEN_SCOPE');
+          }
+          if (b.status && ['new', 'in_review', 'responded', 'closed'].includes(b.status)) {
+            inq.status = b.status;
+          }
+          if (b.adminReply !== undefined) inq.adminReply = cleanString(b.adminReply, 2000);
+          inq.updatedAt = new Date().toISOString();
+          appendAudit(draft, req.adminUser!, 'UPDATE_INQUIRY', 'inquiry', inq.id, `Updated inquiry status=${inq.status}`);
+          return inq;
+        });
+        if (!updated) return res.status(404).json({ error: 'Inquiry not found.' });
+        res.json({ inquiry: updated });
+      } catch (err: any) {
+        if (err?.message === 'FORBIDDEN_SCOPE') {
+          return res.status(403).json({ error: 'You cannot update inquiries belonging to the other organization.' });
         }
-        if (b.adminReply !== undefined) inq.adminReply = cleanString(b.adminReply, 2000);
-        inq.updatedAt = new Date().toISOString();
-        appendAudit(draft, req.adminUser!, 'UPDATE_INQUIRY', 'inquiry', inq.id, `Updated inquiry status=${inq.status}`);
-        return inq;
-      });
-      if (!updated) return res.status(404).json({ error: 'Inquiry not found.' });
-      res.json({ inquiry: updated });
+        res.status(500).json({ error: 'Failed to update inquiry.' });
+      }
     }
   );
 
@@ -3335,9 +3988,10 @@ export function createApiApp(): express.Express {
   app.put(
     '/api/admin/content',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
+      const callerScope = getAdminOrgScope(req.adminUser?.role);
       const updated = await updateStore((draft) => {
         const nextHeroImage =
           b.heroImage !== undefined
@@ -3345,9 +3999,22 @@ export function createApiApp(): express.Express {
               ? cleanString(b.heroImage, 500)
               : draft.siteContent.heroImage
             : draft.siteContent.heroImage;
+        const prevGroupFields = {
+          groupIntro: draft.siteContent.groupIntro,
+          groupHistory: draft.siteContent.groupHistory,
+          groupMission: draft.siteContent.groupMission,
+          groupVision: draft.siteContent.groupVision,
+          groupObjectives: draft.siteContent.groupObjectives,
+          groupImpact: draft.siteContent.groupImpact,
+          radioShowTitle: draft.siteContent.radioShowTitle,
+          radioStreamUrl: draft.siteContent.radioStreamUrl,
+          tvShowTitle: draft.siteContent.tvShowTitle,
+          tvStreamUrl: draft.siteContent.tvStreamUrl,
+        };
         draft.siteContent = {
           ...draft.siteContent,
           ...b,
+          ...(callerScope === 'company' ? prevGroupFields : {}),
           heroImage: nextHeroImage,
           companyDomain:
             b.companyDomain !== undefined
@@ -3381,11 +4048,11 @@ export function createApiApp(): express.Express {
     }
   );
 
-  // Scoped ISHANGI GROUP content & stream settings update (allows Media Manager role)
+  // Scoped ISHANGI GROUP content & stream settings update (Super Admin, Admin, Group Admin & Media Manager)
   app.put(
     '/api/admin/content/group',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator', 'Media Manager'),
+    requireRole('Super Administrator', 'Administrator', 'Group Admin', 'Media Manager'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const updated = await updateStore((draft) => {
@@ -3428,11 +4095,11 @@ export function createApiApp(): express.Express {
     }
   );
 
-  // Users & RBAC management
+  // Users & RBAC management (Organization-scoped for Company Admin and Group Admin)
   app.post(
     '/api/admin/users',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Group Admin'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const name = cleanString(b.name, 100);
@@ -3440,22 +4107,28 @@ export function createApiApp(): express.Express {
       const password = typeof b.password === 'string' ? b.password : '';
       const role = cleanString(b.role, 40) as AdminRole;
       const validRoles: AdminRole[] = [
-        'Super Administrator',
-        'Administrator',
-        'Staff',
-        'Doctor',
-        'Pharmacist',
-        'Trainer',
-        'Media Manager',
-        'Branch Manager',
-        'Sales Staff',
-        'Inventory Manager',
+        ...FULL_ADMIN_ROLES,
+        ...COMPANY_SCOPED_ROLES,
+        ...GROUP_SCOPED_ROLES,
       ];
-      if (!name || !email || password.length < 8 || !validRoles.includes(role)) {
+      if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8 || !validRoles.includes(role)) {
         return res.status(400).json({ error: 'Valid name, email, role, and 8+ char password required.' });
       }
-      if (role === 'Super Administrator' && req.adminUser!.role !== 'Super Administrator') {
+
+      const actorRole = req.adminUser!.role;
+      const actorScope = getAdminOrgScope(actorRole);
+      if (role === 'Super Administrator' && actorRole !== 'Super Administrator') {
         return res.status(403).json({ error: 'Only a Super Administrator can create another Super Administrator.' });
+      }
+      if (actorScope === 'company' && !isCompanyScopedRole(role)) {
+        return res.status(403).json({
+          error: 'Company Admin can only create ISHANGI COMPANY LTD user accounts.',
+        });
+      }
+      if (actorScope === 'group' && !isGroupScopedRole(role)) {
+        return res.status(403).json({
+          error: 'Group Admin can only create ISHANGI GROUP user accounts.',
+        });
       }
 
       try {
@@ -3469,7 +4142,7 @@ export function createApiApp(): express.Express {
             name,
             email,
             role,
-            branchId: b.branchId ? cleanString(b.branchId, 80) : null,
+            branchId: isGroupScopedRole(role) ? null : b.branchId ? cleanString(b.branchId, 80) : null,
             active: true,
             passwordHash: hash,
             passwordSalt: salt,
@@ -3493,51 +4166,79 @@ export function createApiApp(): express.Express {
   app.patch(
     '/api/admin/users/:id',
     requireAuth,
-    requireRole('Super Administrator', 'Administrator'),
+    requireRole('Super Administrator', 'Administrator', 'Company Admin', 'Group Admin'),
     async (req: AuthenticatedRequest, res) => {
       const b = req.body ?? {};
       const validRoles: AdminRole[] = [
-        'Super Administrator',
-        'Administrator',
-        'Staff',
-        'Doctor',
-        'Pharmacist',
-        'Trainer',
-        'Media Manager',
-        'Branch Manager',
-        'Sales Staff',
-        'Inventory Manager',
+        ...FULL_ADMIN_ROLES,
+        ...COMPANY_SCOPED_ROLES,
+        ...GROUP_SCOPED_ROLES,
         'Customer',
         'Wholesale Customer',
       ];
       if (b.role && !validRoles.includes(b.role)) {
         return res.status(400).json({ error: 'Invalid role.' });
       }
-      if (b.role === 'Super Administrator' && req.adminUser!.role !== 'Super Administrator') {
+
+      const actorRole = req.adminUser!.role;
+      const actorScope = getAdminOrgScope(actorRole);
+      if (b.role === 'Super Administrator' && actorRole !== 'Super Administrator') {
         return res.status(403).json({ error: 'Only a Super Administrator can assign Super Administrator.' });
       }
-      const updated = await updateStore((draft) => {
-        const user = draft.users.find((u) => u.id === req.params.id);
-        if (!user) return null;
-        if (b.active !== undefined) user.active = Boolean(b.active);
-        if (b.role) user.role = b.role;
-        if (b.branchId !== undefined) user.branchId = b.branchId ? cleanString(b.branchId, 80) : null;
-        if (typeof b.password === 'string' && b.password.length >= 8) {
-          const { hash, salt } = hashPassword(b.password);
-          user.passwordHash = hash;
-          user.passwordSalt = salt;
+      if (actorScope === 'company' && b.role && !isCompanyScopedRole(b.role)) {
+        return res.status(403).json({ error: 'Company Admin can only assign ISHANGI COMPANY LTD roles.' });
+      }
+      if (actorScope === 'group' && b.role && !isGroupScopedRole(b.role)) {
+        return res.status(403).json({ error: 'Group Admin can only assign ISHANGI GROUP roles.' });
+      }
+      if (req.params.id === req.adminUser!.userId && b.active === false) {
+        return res.status(400).json({ error: 'You cannot suspend your own active admin account.' });
+      }
+
+      try {
+        const updated = await updateStore((draft) => {
+          const user = draft.users.find((u) => u.id === req.params.id);
+          if (!user) return null;
+          if (actorScope === 'company' && !isCompanyScopedRole(user.role)) {
+            throw new Error('FORBIDDEN_TARGET_USER');
+          }
+          if (actorScope === 'group' && !isGroupScopedRole(user.role)) {
+            throw new Error('FORBIDDEN_TARGET_USER');
+          }
+          if (user.role === 'Super Administrator' && actorRole !== 'Super Administrator') {
+            throw new Error('FORBIDDEN_TARGET_USER');
+          }
+          if (b.active !== undefined) user.active = Boolean(b.active);
+          if (b.role) user.role = b.role;
+          if (b.branchId !== undefined) {
+            user.branchId = isGroupScopedRole(user.role) ? null : b.branchId ? cleanString(b.branchId, 80) : null;
+          }
+          if (typeof b.password === 'string' && b.password.length >= 8) {
+            const { hash, salt } = hashPassword(b.password);
+            user.passwordHash = hash;
+            user.passwordSalt = salt;
+          }
+          appendAudit(draft, req.adminUser!, 'UPDATE_USER', 'user', user.id, `Updated ${user.email}`);
+          return sanitizeAdminUser(user);
+        });
+        if (!updated) return res.status(404).json({ error: 'User not found.' });
+        res.json({ user: updated });
+      } catch (err: any) {
+        if (err?.message === 'FORBIDDEN_TARGET_USER') {
+          return res.status(403).json({ error: 'You cannot modify accounts outside your organization scope.' });
         }
-        appendAudit(draft, req.adminUser!, 'UPDATE_USER', 'user', user.id, `Updated ${user.email}`);
-        return sanitizeAdminUser(user);
-      });
-      if (!updated) return res.status(404).json({ error: 'User not found.' });
-      res.json({ user: updated });
+        res.status(500).json({ error: 'Failed to update user.' });
+      }
     }
   );
 
   // CSV Exports
-  app.get('/api/admin/export/:type', requireAuth, requireRole(...ADMIN_PANEL_ROLES), async (req, res) => {
+  app.get('/api/admin/export/:type', requireAuth, requireRole(...ADMIN_PANEL_ROLES), async (req: AuthenticatedRequest, res) => {
     const type = req.params.type;
+    const callerScope = getAdminOrgScope(req.adminUser?.role);
+    if (callerScope === 'group' && type !== 'inquiries') {
+      return res.status(403).json({ error: 'This export is restricted to ISHANGI COMPANY LTD administrators.' });
+    }
     const store = await readStore();
     if (type === 'orders') {
       const header = [
@@ -3596,7 +4297,13 @@ export function createApiApp(): express.Express {
     }
     if (type === 'inquiries') {
       const header = ['Date', 'Name', 'Phone', 'Email', 'Category', 'Status', 'Message'].join(',');
-      const rows = store.inquiries.map((i) =>
+      const scopedInquiries =
+        callerScope === 'group'
+          ? store.inquiries.filter((i) => i.category === 'ishangi_group')
+          : callerScope === 'company'
+            ? store.inquiries.filter((i) => i.category !== 'ishangi_group')
+            : store.inquiries;
+      const rows = scopedInquiries.map((i) =>
         [i.createdAt, i.fullName, i.phone, i.email, i.category, i.status, i.message]
           .map(escapeCsvCell)
           .join(',')

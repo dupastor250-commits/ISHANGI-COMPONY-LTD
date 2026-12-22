@@ -151,3 +151,37 @@ export function requireRole(...allowedRoles: AdminRole[]) {
     next();
   };
 }
+
+export const FULL_ADMIN_ROLES: AdminRole[] = ['Super Administrator', 'Administrator'];
+
+export const COMPANY_SCOPED_ROLES: AdminRole[] = [
+  'Company Admin',
+  'Doctor',
+  'Pharmacist',
+  'Trainer',
+  'Branch Manager',
+  'Sales Staff',
+  'Inventory Manager',
+  'Staff',
+];
+
+export const GROUP_SCOPED_ROLES: AdminRole[] = ['Group Admin', 'Media Manager'];
+
+export function isFullAdminRole(role: AdminRole | string | undefined): boolean {
+  return role === 'Super Administrator' || role === 'Administrator';
+}
+
+export function isCompanyScopedRole(role: AdminRole | string | undefined): boolean {
+  return Boolean(role && COMPANY_SCOPED_ROLES.includes(role as AdminRole));
+}
+
+export function isGroupScopedRole(role: AdminRole | string | undefined): boolean {
+  return Boolean(role && GROUP_SCOPED_ROLES.includes(role as AdminRole));
+}
+
+export function getAdminOrgScope(role: AdminRole | string | undefined): 'all' | 'company' | 'group' | 'customer' {
+  if (isFullAdminRole(role)) return 'all';
+  if (isCompanyScopedRole(role)) return 'company';
+  if (isGroupScopedRole(role)) return 'group';
+  return 'customer';
+}

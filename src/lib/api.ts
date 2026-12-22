@@ -141,14 +141,35 @@ export const api = {
     request<{ certificate: CertificateRecord }>(`/api/certificates/verify/${encodeURIComponent(certNumber)}`),
 
   // Auth & Accounts
-  getAuthStatus: () => request<{ needsSetup: boolean }>('/api/auth/status'),
+  getAuthStatus: () =>
+    request<{ needsSetup: boolean; supabaseAuthConfigured?: boolean }>('/api/auth/status'),
   claimAdmin: (payload: { name: string; email: string; password: string }) =>
     request<{ token: string; user: PublicAdminUser }>('/api/auth/claim-admin', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  login: (payload: { email: string; password: string }) =>
-    request<{ token: string; user: PublicAdminUser }>('/api/auth/login', {
+  login: (payload: { email: string; password: string; portal?: 'company' | 'group' }) =>
+    request<{
+      token?: string;
+      user?: PublicAdminUser;
+      authProvider?: 'supabase' | 'local';
+      otpRequired?: boolean;
+      challengeId?: string;
+      maskedEmail?: string;
+      expiresInSeconds?: number;
+      otpEmailConfigured?: boolean;
+    }>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  logout: () => request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
+  verifyOtp: (payload: { challengeId: string; code: string }) =>
+    request<{ token: string; user: PublicAdminUser }>('/api/auth/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  resendOtp: (payload: { challengeId: string }) =>
+    request<{ sent: boolean; maskedEmail: string; expiresInSeconds: number }>('/api/auth/resend-otp', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
@@ -164,7 +185,12 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   getCustomerOrders: () =>
-    request<{ orders: Order[]; wholesaleStatus: WholesalePartner | null }>('/api/customer/orders'),
+    request<{
+      orders: Order[];
+      appointments?: Appointment[];
+      inquiries?: Inquiry[];
+      wholesaleStatus: WholesalePartner | null;
+    }>('/api/customer/orders'),
   me: () => request<{ user: any }>('/api/auth/me'),
 
   // Admin
@@ -260,6 +286,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  updateGroupMedia: (id: string, payload: any) =>
+    request<{ program: GroupMediaProgram }>(`/api/admin/group/media/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
   deleteGroupMedia: (id: string) =>
     request<{ deleted: boolean }>(`/api/admin/group/media/${id}`, { method: 'DELETE' }),
   createGroupActivity: (payload: any) =>
@@ -267,11 +298,21 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  updateGroupActivity: (id: string, payload: any) =>
+    request<{ activity: GroupActivityItem }>(`/api/admin/group/activities/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
   deleteGroupActivity: (id: string) =>
     request<{ deleted: boolean }>(`/api/admin/group/activities/${id}`, { method: 'DELETE' }),
   createGalleryItem: (payload: any) =>
     request<{ item: GalleryItem }>('/api/admin/group/gallery', {
       method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateGalleryItem: (id: string, payload: any) =>
+    request<{ item: GalleryItem }>(`/api/admin/group/gallery/${id}`, {
+      method: 'PUT',
       body: JSON.stringify(payload),
     }),
   deleteGalleryItem: (id: string) =>

@@ -12,5 +12,9 @@ export function getCompanyWebsiteHref(_siteContent?: Partial<SiteContent> | null
 }
 
 export function getCompanyAdminHref(_siteContent?: Partial<SiteContent> | null): string {
-  return '/admin';
+  return '/admin/company';
+}
+
+export function getGroupAdminHref(_siteContent?: Partial<SiteContent> | null): string {
+  return '/admin/group';
 }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
   AlertTriangle,
   ArrowLeftRight,
   Award,
@@ -9,21 +10,25 @@ import {
   CheckCircle2,
   ClipboardList,
   Download,
+  Eye,
   FileText,
   FolderTree,
   GraduationCap,
+  KeyRound,
   LayoutDashboard,
   Lock,
   LogOut,
   MapPin,
   Megaphone,
   MessageSquare,
+  Newspaper,
   Package,
   Percent,
   Plus,
   Printer,
   Quote,
   Radio,
+  Search,
   Shield,
   Stethoscope,
   Trash2,
@@ -32,6 +37,7 @@ import {
   UserCheck,
   Users,
   Video,
+  X,
 } from 'lucide-react';
 import type {
   AdminRole,
@@ -96,6 +102,8 @@ import {
 import { downloadCertificatePdf } from '../lib/certificatePdf.ts';
 import { BranchMap } from './BranchMap.tsx';
 import { BrandMark } from './BrandMark.tsx';
+import { CmsPostEditor } from './CmsPostEditor.tsx';
+import { GroupMonitoringView, type GroupMonitoringPayload } from './GroupMonitoringView.tsx';
 
 type AdminTab =
   | 'overview'
@@ -107,8 +115,11 @@ type AdminTab =
   | 'appointments'
   | 'training'
   | 'certificates'
+  | 'posts'
   | 'group_media'
   | 'group_activities'
+  | 'group_monitoring'
+  | 'group_reports'
   | 'wholesale'
   | 'media'
   | 'customers'
@@ -120,6 +131,120 @@ type AdminTab =
   | 'reports'
   | 'content'
   | 'users';
+
+const COMPANY_TAB_SLUGS: Partial<Record<AdminTab, string>> = {
+  overview: '',
+  products: 'medicines',
+  categories: 'categories',
+  orders: 'orders',
+  promotions: 'promotions',
+  doctors: 'doctors',
+  appointments: 'appointments',
+  training: 'training',
+  certificates: 'certificates',
+  posts: 'posts',
+  media: 'media',
+  wholesale: 'wholesale',
+  customers: 'customers',
+  inventory: 'inventory',
+  branches: 'branches',
+  discounts: 'discounts',
+  testimonials: 'testimonials',
+  inquiries: 'inquiries',
+  reports: 'reports',
+  group_media: 'radio-tv',
+  group_activities: 'activities',
+  group_monitoring: 'group-monitoring',
+  group_reports: 'activity-logs',
+  content: 'settings',
+  users: 'users',
+};
+
+const GROUP_TAB_SLUGS: Partial<Record<AdminTab, string>> = {
+  overview: '',
+  posts: 'posts',
+  group_media: 'radio-tv',
+  group_activities: 'activities',
+  media: 'gallery',
+  inquiries: 'inquiries',
+  content: 'settings',
+  users: 'users',
+};
+
+function parseAdminRouteIntent(pathname: string): {
+  area: 'login' | 'company' | 'group' | 'root';
+  tab: AdminTab;
+} {
+  const clean = pathname.replace(/\/+$/, '').toLowerCase();
+  if (clean === '/admin/login') return { area: 'login', tab: 'overview' };
+  if (clean.startsWith('/admin/group')) {
+    const sub = clean.slice('/admin/group'.length).replace(/^\//, '');
+    const map: Record<string, AdminTab> = {
+      '': 'overview',
+      overview: 'overview',
+      news: 'posts',
+      posts: 'posts',
+      'radio-tv': 'group_media',
+      entertainment: 'group_activities',
+      sports: 'group_activities',
+      'talent-shows': 'group_activities',
+      films: 'group_activities',
+      outreach: 'group_activities',
+      activities: 'group_activities',
+      gallery: 'media',
+      media: 'media',
+      analytics: 'overview',
+      'activity-logs': 'overview',
+      settings: 'content',
+      inquiries: 'inquiries',
+      users: 'users',
+    };
+    return { area: 'group', tab: map[sub] || 'overview' };
+  }
+  if (clean.startsWith('/admin/company')) {
+    const sub = clean.slice('/admin/company'.length).replace(/^\//, '');
+    const map: Record<string, AdminTab> = {
+      '': 'overview',
+      overview: 'overview',
+      medicines: 'products',
+      products: 'products',
+      categories: 'categories',
+      orders: 'orders',
+      promotions: 'promotions',
+      news: 'posts',
+      posts: 'posts',
+      doctors: 'doctors',
+      appointments: 'appointments',
+      training: 'training',
+      certificates: 'certificates',
+      media: 'media',
+      wholesale: 'wholesale',
+      customers: 'customers',
+      inventory: 'inventory',
+      branches: 'branches',
+      discounts: 'discounts',
+      testimonials: 'testimonials',
+      inquiries: 'inquiries',
+      reports: 'reports',
+      'group-monitoring': 'group_monitoring',
+      'activity-logs': 'group_reports',
+      settings: 'content',
+      users: 'users',
+    };
+    return { area: 'company', tab: map[sub] || 'overview' };
+  }
+  return { area: 'root', tab: 'overview' };
+}
+
+function getAdminUrlFor(role: AdminRole, tab: AdminTab): string {
+  const isGroup = role === 'Group Admin' || role === 'Media Manager';
+  if (isGroup) {
+    const slug = GROUP_TAB_SLUGS[tab] ?? '';
+    return slug ? `/admin/group/${slug}` : '/admin/group';
+  }
+  const slug = COMPANY_TAB_SLUGS[tab] ?? '';
+  return slug ? `/admin/company/${slug}` : '/admin/company';
+}
 
 interface AdminDashboardProps {
   language: Language;
@@ -161,6 +286,7 @@ interface AdminOverviewData {
     paidRegistrations?: number;
     completedTrainingParticipants?: number;
     totalCertificatesIssued?: number;
+    totalGroupMedia?: number;
     totalGroupActivities?: number;
     totalGalleryItems?: number;
   };
@@ -184,6 +310,9 @@ interface AdminOverviewData {
   groupMediaPrograms: GroupMediaProgram[];
   groupActivities: GroupActivityItem[];
   galleryItems: GalleryItem[];
+  groupMonitoring?: GroupMonitoringPayload | null;
+  companyAuditLogs?: AuditLog[];
+  groupAuditLogs?: AuditLog[];
   wholesalePartners: WholesalePartner[];
   videos: VideoItem[];
   news: NewsPost[];
@@ -219,18 +348,30 @@ const APPOINTMENT_STATUSES: AppointmentStatus[] = [
   'Cancelled',
 ];
 
-const ROLES: AdminRole[] = [
-  'Super Administrator',
-  'Administrator',
+const FULL_ADMIN_ROLES: AdminRole[] = ['Super Administrator', 'Administrator'];
+
+const COMPANY_ROLES: AdminRole[] = [
+  'Company Admin',
   'Doctor',
   'Pharmacist',
   'Trainer',
-  'Media Manager',
-  'Staff',
   'Branch Manager',
   'Sales Staff',
   'Inventory Manager',
+  'Staff',
 ];
+
+const GROUP_ROLES: AdminRole[] = ['Group Admin', 'Media Manager'];
+
+const ROLES: AdminRole[] = [...FULL_ADMIN_ROLES, ...COMPANY_ROLES, ...GROUP_ROLES];
+
+function getAdminOrg(role: string | undefined): 'all' | 'company' | 'group' | 'customer' {
+  if (!role) return 'customer';
+  if (FULL_ADMIN_ROLES.includes(role as AdminRole)) return 'all';
+  if (COMPANY_ROLES.includes(role as AdminRole)) return 'company';
+  if (GROUP_ROLES.includes(role as AdminRole)) return 'group';
+  return 'customer';
+}
 
 function LanguageSegmented({
   value,
@@ -309,17 +450,26 @@ function localizeMovementType(type: StockMovement['type'], a: Record<string, str
 const ROLE_ALLOWED_TABS: Record<string, AdminTab[]> = {
   'Super Administrator': [
     'overview', 'products', 'categories', 'orders', 'promotions', 'doctors', 'appointments',
-    'training', 'certificates', 'group_media', 'group_activities', 'wholesale', 'media',
-    'customers', 'inventory', 'branches', 'discounts', 'testimonials', 'inquiries',
-    'reports', 'content', 'users',
+    'training', 'certificates', 'posts', 'group_media', 'group_activities', 'media', 'wholesale',
+    'customers', 'inventory', 'branches', 'discounts', 'testimonials', 'inquiries', 'reports',
+    'group_monitoring', 'group_reports', 'content', 'users',
   ],
   Administrator: [
     'overview', 'products', 'categories', 'orders', 'promotions', 'doctors', 'appointments',
-    'training', 'certificates', 'group_media', 'group_activities', 'wholesale', 'media',
-    'customers', 'inventory', 'branches', 'discounts', 'testimonials', 'inquiries',
-    'reports', 'content', 'users',
+    'training', 'certificates', 'posts', 'group_media', 'group_activities', 'media', 'wholesale',
+    'customers', 'inventory', 'branches', 'discounts', 'testimonials', 'inquiries', 'reports',
+    'group_monitoring', 'group_reports', 'content', 'users',
   ],
-  'Media Manager': ['overview', 'group_media', 'group_activities', 'media', 'content'],
+  'Company Admin': [
+    'overview', 'products', 'categories', 'orders', 'promotions', 'doctors', 'appointments',
+    'training', 'certificates', 'posts', 'media', 'wholesale', 'customers', 'inventory',
+    'branches', 'discounts', 'testimonials', 'inquiries', 'reports',
+    'group_monitoring', 'group_reports', 'content', 'users',
+  ],
+  'Group Admin': [
+    'overview', 'posts', 'group_media', 'group_activities', 'media', 'inquiries', 'content', 'users',
+  ],
+  'Media Manager': ['overview', 'posts', 'group_media', 'group_activities', 'media', 'content'],
   Pharmacist: ['overview', 'products', 'categories', 'orders', 'inventory', 'branches', 'reports'],
   Doctor: ['overview', 'doctors', 'appointments', 'promotions', 'inquiries'],
   Trainer: ['overview', 'training', 'certificates', 'inquiries', 'reports'],
@@ -364,6 +514,14 @@ export function AdminDashboard({
   const [authPassword, setAuthPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
+  const [otpChallenge, setOtpChallenge] = useState<{
+    challengeId: string;
+    maskedEmail: string;
+    expiresInSeconds: number;
+  } | null>(null);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpNotice, setOtpNotice] = useState('');
+  const [otpResendBusy, setOtpResendBusy] = useState(false);
 
   // Dashboard data
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
@@ -456,17 +614,51 @@ export function AdminDashboard({
   const [invFilterBranchId, setInvFilterBranchId] = useState('');
   const [supabaseBusy, setSupabaseBusy] = useState(false);
 
+  // Login portal theme selector (defaults to group if /admin/group or ?portal=group)
+  const [loginPortal, setLoginPortal] = useState<'company' | 'group'>(() => {
+    try {
+      const intent = parseAdminRouteIntent(window.location.pathname);
+      if (intent.area === 'group') return 'group';
+      const p = new URLSearchParams(window.location.search).get('portal');
+      return p === 'group' ? 'group' : 'company';
+    } catch {
+      return 'company';
+    }
+  });
+
   // New staff user state
+  const [newUserOrg, setNewUserOrg] = useState<'company' | 'group'>('company');
   const [newUserName, setNewUserName] = useState('');
   const [newUserEmail, setNewUserEmail] = useState('');
-  const [newUserRole, setNewUserRole] = useState<AdminRole>('Sales Staff');
+  const [newUserRole, setNewUserRole] = useState<AdminRole>('Company Admin');
   const [newUserBranchId, setNewUserBranchId] = useState('');
   const [newUserPassword, setNewUserPassword] = useState('');
+
+  // Users dashboard filter & password reset state
+  const [userSearch, setUserSearch] = useState('');
+  const [userStatusFilter, setUserStatusFilter] = useState<'all' | 'active' | 'suspended'>('all');
+  const [userOrgFilter, setUserOrgFilter] = useState<'all' | 'super' | 'company' | 'group' | 'customers'>('all');
+  const [auditSearch, setAuditSearch] = useState('');
+  const [passwordResetUser, setPasswordResetUser] = useState<PublicAdminUser | null>(null);
+  const [passwordResetValue, setPasswordResetValue] = useState('');
+  const [passwordResetBusy, setPasswordResetBusy] = useState(false);
 
   useEffect(() => {
     setCmsLang(language);
     setFormLang(language);
   }, [language]);
+
+  useEffect(() => {
+    if (!currentUser) return;
+    const org = getAdminOrg(currentUser.role);
+    if (org === 'group') {
+      setNewUserOrg('group');
+      if (!GROUP_ROLES.includes(newUserRole)) setNewUserRole('Group Admin');
+    } else if (org === 'company') {
+      setNewUserOrg('company');
+      if (!COMPANY_ROLES.includes(newUserRole)) setNewUserRole('Company Admin');
+    }
+  }, [currentUser]);
 
   useEffect(() => {
     if (currentUser && !canAccessTab(currentUser.role, activeTab)) {
@@ -507,8 +699,37 @@ export function AdminDashboard({
         setNeedsSetup(status.needsSetup);
         if (getAuthToken()) {
           const me = await api.me();
-          setCurrentUser(me.user);
-          await loadOverview();
+          if (me.user.role === 'Customer' || me.user.role === 'Wholesale Customer') {
+            setAuthToken(null);
+            setAuthError(
+              language === 'rw'
+                ? 'Iyi konti ni iy’umukiriya. Injira ukoresheje konti y’Umuyobozi (Admin) cyangwa usubire ku rubuga rusange.'
+                : language === 'fr'
+                  ? 'Ce compte est un compte client. Connectez-vous avec un compte administrateur ou retournez sur le site public.'
+                  : 'This is a customer account. Please sign in with an administrator account or return to the main website.'
+            );
+          } else {
+            setCurrentUser(me.user);
+            if (typeof window !== 'undefined') {
+              const intent = parseAdminRouteIntent(window.location.pathname);
+              const isGroupUser = me.user.role === 'Group Admin' || me.user.role === 'Media Manager';
+              if (intent.area === 'company' && isGroupUser) {
+                setActiveTab('overview');
+                window.history.replaceState(null, '', '/admin/group');
+                notify('err', 'Group Admin cannot access ISHANGI COMPANY LTD administration.');
+              } else if (intent.area === 'group' && !isGroupUser) {
+                setActiveTab('group_monitoring');
+                window.history.replaceState(null, '', '/admin/company/group-monitoring');
+              } else if (canAccessTab(me.user.role, intent.tab)) {
+                setActiveTab(intent.tab);
+                window.history.replaceState(null, '', getAdminUrlFor(me.user.role, intent.tab));
+              } else {
+                setActiveTab('overview');
+                window.history.replaceState(null, '', getAdminUrlFor(me.user.role, 'overview'));
+              }
+            }
+            await loadOverview();
+          }
         }
       } catch {
         setAuthToken(null);
@@ -519,19 +740,78 @@ export function AdminDashboard({
     init();
   }, []);
 
+  const finishAdminLogin = async (token: string, user: PublicAdminUser) => {
+    if (user.role === 'Customer' || user.role === 'Wholesale Customer') {
+      setAuthToken(null);
+      setAuthPassword('');
+      setOtpChallenge(null);
+      setOtpCode('');
+      setAuthError(
+        language === 'rw'
+          ? 'Iyi konti ni iy’umukiriya (ntiyemerewe kwinjira muri Admin). Subira ku rubuga rusange ukande kuri Konti Yanjye.'
+          : language === 'fr'
+            ? 'Ce compte est un compte client (accès admin refusé). Retournez sur le site public pour accéder à votre espace client.'
+            : 'This is a customer account and cannot access the Admin Portal. Return to the main website to use your customer dashboard.'
+      );
+      return;
+    }
+    setAuthToken(token);
+    setCurrentUser(user);
+    setNeedsSetup(false);
+    setAuthPassword('');
+    setOtpChallenge(null);
+    setOtpCode('');
+    setOtpNotice('');
+    const targetTab: AdminTab = 'overview';
+    setActiveTab(targetTab);
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', getAdminUrlFor(user.role, targetTab));
+    }
+    await loadOverview();
+  };
+
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
+    setOtpNotice('');
     setAuthBusy(true);
     try {
-      const res = needsSetup
-        ? await api.claimAdmin({ name: authName, email: authEmail, password: authPassword })
-        : await api.login({ email: authEmail, password: authPassword });
-      setAuthToken(res.token);
-      setCurrentUser(res.user);
-      setNeedsSetup(false);
-      setAuthPassword('');
-      await loadOverview();
+      if (needsSetup) {
+        const claimed = await api.claimAdmin({
+          name: authName,
+          email: authEmail,
+          password: authPassword,
+        });
+        await finishAdminLogin(claimed.token, claimed.user);
+        return;
+      }
+      const res = await api.login({
+        email: authEmail.trim(),
+        password: authPassword,
+        portal: loginPortal,
+      });
+      if (res.otpRequired && res.challengeId && res.maskedEmail) {
+        setOtpChallenge({
+          challengeId: res.challengeId,
+          maskedEmail: res.maskedEmail,
+          expiresInSeconds: res.expiresInSeconds ?? 600,
+        });
+        setOtpCode('');
+        setAuthPassword('');
+        setOtpNotice(
+          language === 'rw'
+            ? `Koherejwe kode ya OTP y’imibare 6 kuri ${res.maskedEmail}.`
+            : language === 'fr'
+              ? `Un code OTP à 6 chiffres a été envoyé à ${res.maskedEmail}.`
+              : `A 6-digit verification code has been sent to ${res.maskedEmail}.`
+        );
+        return;
+      }
+      if (!res.token || !res.user) {
+        setAuthError('Authentication failed. Please try again.');
+        return;
+      }
+      await finishAdminLogin(res.token, res.user);
     } catch (err: any) {
       setAuthError(localizeError(err?.message, language));
     } finally {
@@ -539,10 +819,58 @@ export function AdminDashboard({
     }
   };
 
+  const handleOtpSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!otpChallenge) return;
+    setAuthError('');
+    setAuthBusy(true);
+    try {
+      const verified = await api.verifyOtp({
+        challengeId: otpChallenge.challengeId,
+        code: otpCode.trim(),
+      });
+      await finishAdminLogin(verified.token, verified.user);
+    } catch (err: any) {
+      setAuthError(localizeError(err?.message, language));
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (!otpChallenge) return;
+    setAuthError('');
+    setOtpNotice('');
+    setOtpResendBusy(true);
+    try {
+      const res = await api.resendOtp({ challengeId: otpChallenge.challengeId });
+      setOtpNotice(
+        language === 'rw'
+          ? `Kode nshya yoherejwe kuri ${res.maskedEmail}.`
+          : language === 'fr'
+            ? `Un nouveau code a été envoyé à ${res.maskedEmail}.`
+            : `A new verification code was sent to ${res.maskedEmail}.`
+      );
+    } catch (err: any) {
+      setAuthError(localizeError(err?.message, language));
+    } finally {
+      setOtpResendBusy(false);
+    }
+  };
+
   const handleLogout = () => {
+    void api.logout().catch(() => undefined);
     setAuthToken(null);
     setCurrentUser(null);
     setData(null);
+    setAuthPassword('');
+    setAuthError('');
+    setOtpChallenge(null);
+    setOtpCode('');
+    setOtpNotice('');
+    if (typeof window !== 'undefined') {
+      window.history.pushState(null, '', '/admin/login');
+    }
   };
 
   const syncAll = async () => {
@@ -588,34 +916,115 @@ export function AdminDashboard({
   }
 
   if (!currentUser) {
+    const isGroupLogin = loginPortal === 'group';
     return (
-      <div className="min-h-screen bg-[#F1F5F9] text-[#002F56] flex flex-col items-center justify-center px-4 py-12">
+      <div
+        className={`min-h-screen flex flex-col items-center justify-center px-4 py-12 transition-colors ${
+          isGroupLogin ? 'bg-[#f4f7fc] text-[#041b4d]' : 'bg-[#F1F5F9] text-[#002F56]'
+        }`}
+      >
         <div className="w-full max-w-4xl bg-white text-[#002F56] border border-slate-200 rounded-2xl overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-12">
-          <div className="md:col-span-6 bg-[#002F56] border-b md:border-b-0 md:border-r border-[#002244] p-5 sm:p-7 flex flex-col justify-center gap-4 text-white">
+          <div
+            className={`md:col-span-6 border-b md:border-b-0 md:border-r p-5 sm:p-7 flex flex-col justify-center gap-4 text-white transition-colors ${
+              isGroupLogin
+                ? 'bg-gradient-to-br from-[#041b4d] via-[#0038a8] to-[#0055cc] border-[#002a80]'
+                : 'bg-[#002F56] border-[#002244]'
+            }`}
+          >
             <div className="rounded-xl overflow-hidden border border-white/20 bg-white p-2 shadow-sm">
               <img
-                src="/assets/aistudio/Ishangi_Company_Rwanda_Corporate_Banner_21aa1439.png"
-                alt="Dr. Tugirimana Victor — CEO of ISHANGI COMPANY LTD RWANDA"
+                src={
+                  isGroupLogin
+                    ? '/assets/aistudio/Ishangi_Group_Corporate_Media_Logo_6e063145.png'
+                    : '/assets/aistudio/Ishangi_Company_Rwanda_Corporate_Banner_21aa1439.png'
+                }
+                alt={
+                  isGroupLogin
+                    ? 'ISHANGI GROUP — Media, Sports & Community'
+                    : 'Dr. Tugirimana Victor — CEO of ISHANGI COMPANY LTD RWANDA'
+                }
                 referrerPolicy="no-referrer"
                 className="w-full aspect-[4/3] object-contain rounded-lg"
               />
             </div>
             <div className="text-center space-y-1">
-              <div className="font-display text-base font-semibold text-white">Dr. Tugirimana Victor</div>
-              <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#FCD34D]">
-                ISHANGI COMPANY LTD RWANDA
+              <div className="font-display text-base font-semibold text-white">
+                {isGroupLogin ? 'ISHANGI GROUP' : 'Dr. Tugirimana Victor'}
+              </div>
+              <div
+                className={`text-[11px] font-bold uppercase tracking-[0.14em] ${
+                  isGroupLogin ? 'text-[#fbbf24]' : 'text-[#FCD34D]'
+                }`}
+              >
+                {isGroupLogin ? 'TV · RADIO · SPORTS · MOVIE · IMPANO' : 'ISHANGI COMPANY LTD RWANDA'}
               </div>
             </div>
           </div>
 
-          <div className="md:col-span-6 p-6 sm:p-8 space-y-6 flex flex-col justify-center bg-white">
+          <div className="md:col-span-6 p-6 sm:p-8 space-y-5 flex flex-col justify-center bg-white">
+            {/* Portal switcher: Company Ltd vs ISHANGI GROUP */}
+            {!needsSetup && (
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginPortal('company');
+                    setAuthError('');
+                  }}
+                  className={`py-2 px-2.5 rounded-lg transition-all cursor-pointer ${
+                    !isGroupLogin
+                      ? 'bg-[#002F56] text-white shadow-sm'
+                      : 'text-slate-600 hover:text-[#002F56]'
+                  }`}
+                >
+                  ISHANGI COMPANY LTD (Super Admin)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginPortal('group');
+                    setAuthError('');
+                  }}
+                  className={`py-2 px-2.5 rounded-lg transition-all cursor-pointer ${
+                    isGroupLogin
+                      ? 'bg-[#0038a8] text-white shadow-sm'
+                      : 'text-slate-600 hover:text-[#0038a8]'
+                  }`}
+                >
+                  ISHANGI GROUP Admin
+                </button>
+              </div>
+            )}
+
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <BrandMark size={40} />
+                {isGroupLogin ? (
+                  <img
+                    src="/assets/aistudio/Glossy_Blue_and_Gold_Ishangi_Group_Logo_8c46cf69.png"
+                    alt="ISHANGI GROUP"
+                    className="w-11 h-11 rounded-lg object-contain bg-white border border-slate-200 p-0.5 shrink-0"
+                  />
+                ) : (
+                  <BrandMark size={40} />
+                )}
                 <div className="min-w-0">
-                  <h1 className="font-display text-xl font-semibold text-[#002F56] truncate">{a.portalTitle}</h1>
+                  <h1 className={`font-display text-lg sm:text-xl leading-tight font-semibold ${isGroupLogin ? 'text-[#041b4d]' : 'text-[#002F56]'}`}>
+                    {isGroupLogin ? 'ISHANGI GROUP Admin' : a.portalTitle}
+                  </h1>
                   <p className="text-xs text-[#475569]">
-                    {needsSetup ? a.portalSetupSubtitle : a.portalSubtitle}
+                    {needsSetup
+                      ? a.portalSetupSubtitle
+                      : isGroupLogin
+                        ? language === 'rw'
+                          ? 'Igenzura ISHANGI GROUP gusa (TV, Radio, Siporo, Movie, Impano)'
+                          : language === 'fr'
+                            ? 'Contrôle ISHANGI GROUP uniquement (TV, Radio, Sports, Films, Talents)'
+                            : 'Controls ISHANGI GROUP only (TV, Radio, Sports, Movies, Talent)'
+                        : language === 'rw'
+                          ? 'Super Admin igenzura ISHANGI COMPANY LTD na ISHANGI GROUP'
+                          : language === 'fr'
+                            ? 'Super Admin contrôlant ISHANGI COMPANY LTD et ISHANGI GROUP'
+                            : 'Super Admin controlling ISHANGI COMPANY LTD & ISHANGI GROUP'}
                   </p>
                 </div>
               </div>
@@ -628,12 +1037,96 @@ export function AdminDashboard({
               </div>
             )}
 
+            {otpNotice && (
+              <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-[#0038a8]">
+                {otpNotice}
+              </div>
+            )}
+
             {authError && (
               <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
                 {authError}
               </div>
             )}
 
+            {otpChallenge ? (
+              <form onSubmit={handleOtpSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#002F56] mb-1">
+                    {language === 'rw'
+                      ? 'Kode ya OTP (Imibare 6)'
+                      : language === 'fr'
+                        ? 'Code OTP (6 chiffres)'
+                        : 'Email Verification Code (6-Digit OTP)'}
+                  </label>
+                  <input
+                    required
+                    autoFocus
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="000000"
+                    className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-3 text-center text-xl font-bold tracking-[0.5em] font-mono-num text-[#002F56] focus:outline-none focus:border-[#002F56]"
+                  />
+                  <p className="mt-1.5 text-[11px] text-[#64748B]">
+                    {language === 'rw'
+                      ? `Kode irangira mu minota ${Math.round(otpChallenge.expiresInSeconds / 60)}.`
+                      : language === 'fr'
+                        ? `Le code expire dans ${Math.round(otpChallenge.expiresInSeconds / 60)} minutes.`
+                        : `Code expires in ${Math.round(otpChallenge.expiresInSeconds / 60)} minutes and can only be used once.`}
+                  </p>
+                </div>
+                <button
+                  type="submit"
+                  disabled={authBusy || otpCode.length !== 6}
+                  className={`w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full text-sm font-bold hover:brightness-105 disabled:opacity-50 transition-all shadow-sm cursor-pointer ${
+                    isGroupLogin ? 'bg-[#f59e0b] text-[#041b4d]' : 'bg-[#EDA100] text-[#001631]'
+                  }`}
+                >
+                  <Lock className="w-4 h-4" />
+                  <span>
+                    {authBusy
+                      ? a.authenticating
+                      : language === 'rw'
+                        ? 'Emeza OTP & Injira'
+                        : language === 'fr'
+                          ? 'Vérifier & Se connecter'
+                          : 'Verify & Sign In'}
+                  </span>
+                </button>
+                <div className="flex items-center justify-between text-xs pt-1">
+                  <button
+                    type="button"
+                    disabled={otpResendBusy}
+                    onClick={handleResendOtp}
+                    className="font-semibold text-[#0038a8] hover:underline disabled:opacity-50 cursor-pointer"
+                  >
+                    {otpResendBusy
+                      ? '...'
+                      : language === 'rw'
+                        ? 'Ongera wohereze kode'
+                        : language === 'fr'
+                          ? 'Renvoyer le code'
+                          : 'Resend code'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtpChallenge(null);
+                      setOtpCode('');
+                      setOtpNotice('');
+                      setAuthError('');
+                    }}
+                    className="font-semibold text-[#64748B] hover:text-[#002F56] cursor-pointer"
+                  >
+                    {language === 'rw' ? 'Subira inyuma' : language === 'fr' ? 'Retour' : 'Back to Login'}
+                  </button>
+                </div>
+              </form>
+            ) : (
             <form onSubmit={handleAuthSubmit} className="space-y-4">
               {needsSetup && (
                 <div>
@@ -674,7 +1167,9 @@ export function AdminDashboard({
               <button
                 type="submit"
                 disabled={authBusy}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#EDA100] text-[#001631] text-sm font-bold hover:brightness-105 disabled:opacity-50 transition-all shadow-sm"
+                className={`w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full text-sm font-bold hover:brightness-105 disabled:opacity-50 transition-all shadow-sm cursor-pointer ${
+                  isGroupLogin ? 'bg-[#f59e0b] text-[#041b4d]' : 'bg-[#EDA100] text-[#001631]'
+                }`}
               >
                 <Lock className="w-4 h-4" />
                 <span>
@@ -682,11 +1177,14 @@ export function AdminDashboard({
                 </span>
               </button>
             </form>
+            )}
 
             <button
               type="button"
               onClick={onExitAdmin}
-              className="w-full text-center text-xs font-semibold text-[#A16207] hover:text-[#00447B] hover:underline"
+              className={`w-full text-center text-xs font-semibold hover:underline ${
+                isGroupLogin ? 'text-[#0038a8]' : 'text-[#A16207] hover:text-[#00447B]'
+              }`}
             >
               {a.returnPublic}
             </button>
@@ -706,10 +1204,22 @@ export function AdminDashboard({
     { id: 'appointments', label: a.tabAppointments, icon: Calendar },
     { id: 'training', label: a.tabTraining, icon: GraduationCap },
     { id: 'certificates', label: a.tabCertificates, icon: Award },
+    {
+      id: 'posts',
+      label:
+        currentUser.role === 'Group Admin' || currentUser.role === 'Media Manager'
+          ? language === 'rw'
+            ? 'Inkuru & Posts (Group)'
+            : 'Group Posts & News'
+          : language === 'rw'
+            ? 'Inkuru & Posts (Company)'
+            : 'Company Posts & News',
+      icon: Newspaper,
+    },
     { id: 'group_media', label: a.tabGroupMedia, icon: Radio },
     { id: 'group_activities', label: a.tabGroupActivities, icon: Trophy },
     { id: 'wholesale', label: a.tabWholesale, icon: Building2 },
-    { id: 'media', label: a.tabMedia, icon: Video },
+    { id: 'media', label: currentUser.role === 'Group Admin' || currentUser.role === 'Media Manager' ? 'Gallery & Media' : a.tabMedia, icon: Video },
     { id: 'customers', label: a.tabCustomers, icon: UserCheck },
     { id: 'inventory', label: a.tabInventory, icon: ArrowLeftRight },
     { id: 'branches', label: a.tabBranches, icon: MapPin },
@@ -717,27 +1227,59 @@ export function AdminDashboard({
     { id: 'testimonials', label: a.tabTestimonials, icon: Quote },
     { id: 'inquiries', label: a.tabInquiries, icon: MessageSquare },
     { id: 'reports', label: a.tabReports, icon: BarChart3 },
-    { id: 'content', label: a.tabContent, icon: FileText },
+    {
+      id: 'group_monitoring',
+      label: language === 'rw' ? 'Genzura ISHANGI GROUP' : 'ISHANGI GROUP Monitoring',
+      icon: Eye,
+    },
+    {
+      id: 'group_reports',
+      label: language === 'rw' ? 'Raporo za Group' : 'Group Activity Reports',
+      icon: Activity,
+    },
+    { id: 'content', label: currentUser.role === 'Group Admin' || currentUser.role === 'Media Manager' ? 'Group Settings' : a.tabContent, icon: FileText },
     { id: 'users', label: a.tabUsers, icon: Users },
   ];
 
   const navItems = allNavItems.filter((item) => canAccessTab(currentUser.role, item.id));
-  const isFullAdmin =
-    currentUser.role === 'Super Administrator' || currentUser.role === 'Administrator';
+  const currentOrg = getAdminOrg(currentUser.role);
+  const isFullAdmin = currentOrg === 'all';
+  const isGroupWorkspace = currentOrg === 'group';
+  const isCompanyOnlyAdmin = currentOrg === 'company';
 
   const langTag = formLang.toUpperCase();
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#002F56] flex flex-col lg:flex-row">
+    <div className={`min-h-screen flex flex-col lg:flex-row ${isGroupWorkspace ? 'bg-[#f4f7fc] text-[#041b4d]' : 'bg-[#F8FAFC] text-[#002F56]'}`}>
       {/* Sidebar */}
-      <aside className="w-full lg:w-68 bg-[#002F56] border-b lg:border-b-0 lg:border-r border-[#002244] text-white flex flex-col shrink-0 no-print">
+      <aside
+        className={`w-full lg:w-68 border-b lg:border-b-0 lg:border-r text-white flex flex-col shrink-0 no-print ${
+          isGroupWorkspace
+            ? 'bg-gradient-to-b from-[#041b4d] to-[#0038a8] border-[#002a80]'
+            : 'bg-[#002F56] border-[#002244]'
+        }`}
+      >
         <div className="p-5 border-b border-white/15 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <BrandMark size={32} />
+              {isGroupWorkspace ? (
+                <img
+                  src="/assets/aistudio/Glossy_Blue_and_Gold_Ishangi_Group_Logo_8c46cf69.png"
+                  alt="ISHANGI GROUP"
+                  className="w-9 h-9 rounded-lg object-contain bg-white p-0.5 shrink-0"
+                />
+              ) : (
+                <BrandMark size={32} />
+              )}
               <div className="min-w-0">
-                <div className="font-display text-sm font-semibold text-white truncate">{a.portalTitle}</div>
-                <div className="text-[11px] text-[#FCD34D] font-medium truncate">
+                <div className="font-display text-sm font-semibold text-white truncate">
+                  {isGroupWorkspace
+                    ? 'ISHANGI GROUP Admin'
+                    : isCompanyOnlyAdmin
+                      ? 'ISHANGI COMPANY Admin'
+                      : a.portalTitle}
+                </div>
+                <div className={`text-[11px] font-medium truncate ${isGroupWorkspace ? 'text-[#fbbf24]' : 'text-[#FCD34D]'}`}>
                   {localizeAdminRole(currentUser.role, language)}
                 </div>
               </div>
@@ -756,11 +1298,18 @@ export function AdminDashboard({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                onClick={() => {
+                  setActiveTab(item.id);
+                  if (typeof window !== 'undefined') {
+                    window.history.pushState(null, '', getAdminUrlFor(currentUser.role, item.id));
+                  }
+                }}
+                className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#EDA100] text-[#001631] font-bold shadow-xs'
-                    : 'text-slate-200 hover:bg-[#002244] hover:text-white'
+                    ? isGroupWorkspace
+                      ? 'bg-[#f59e0b] text-[#041b4d] font-bold shadow-xs'
+                      : 'bg-[#EDA100] text-[#001631] font-bold shadow-xs'
+                    : 'text-slate-200 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
@@ -832,22 +1381,26 @@ export function AdminDashboard({
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => api.downloadCsv('orders')}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium hover:bg-[#F1F5F9]"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>{a.exportOrders}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => api.downloadCsv('inventory')}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium hover:bg-[#F1F5F9]"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>{a.exportInventory}</span>
-                    </button>
+                    {!isGroupWorkspace && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => api.downloadCsv('orders')}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium hover:bg-[#F1F5F9]"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>{a.exportOrders}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => api.downloadCsv('inventory')}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium hover:bg-[#F1F5F9]"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>{a.exportInventory}</span>
+                        </button>
+                      </>
+                    )}
                     <button
                       type="button"
                       onClick={() => api.downloadCsv('inquiries')}
@@ -933,31 +1486,133 @@ export function AdminDashboard({
                   </div>
                 )}
 
-                {/* KPI Grid */}
-                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                  {[
-                    { label: a.kpiProducts, val: `${data.stats.totalProducts} / ${data.stats.activeProducts}` },
-                    { label: a.kpiOrders, val: String(data.stats.totalOrders) },
-                    { label: a.kpiOrderStatus, val: `${data.stats.pendingOrders} / ${data.stats.completedOrders}` },
-                    { label: a.kpiCustomers, val: String(data.stats.totalCustomers) },
-                    { label: a.kpiSales, val: formatMoney(data.stats.completedRevenueRwf, 'RWF') },
-                    { label: a.kpiDoctors, val: String(data.stats.totalDoctors) },
-                    { label: a.kpiAppointments, val: `${data.stats.totalAppointments} / ${data.stats.pendingAppointments}` },
-                    { label: a.kpiWholesale, val: String(data.stats.totalWholesalePartners) },
-                    { label: a.kpiMedia, val: `${data.stats.totalVideos} / ${data.stats.totalNews}` },
-                    {
-                      label: a.kpiLocInq,
-                      val: `${data.stats.activeBranches} ${a.locsLabel} · ${data.stats.openInquiries} ${a.openLabel}`,
-                    },
-                  ].map((kpi) => (
-                    <div key={kpi.label} className="bg-white border border-slate-200 rounded-xl p-4">
-                      <div className="text-xs text-[#475569]">{kpi.label}</div>
-                      <div className="text-lg font-bold font-mono-num text-[#002F56] mt-1">{kpi.val}</div>
+                {isFullAdmin &&
+                  !data.users.some((u) => u.role === 'Group Admin' && u.active) && (
+                    <div className="bg-gradient-to-r from-[#041b4d] to-[#0038a8] text-white rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                      <div className="text-xs leading-relaxed">
+                        <div className="font-bold text-[#fbbf24] text-sm">
+                          {language === 'rw'
+                            ? 'Kora Admin ya ISHANGI GROUP'
+                            : language === 'fr'
+                              ? 'Créer l’Admin ISHANGI GROUP'
+                              : 'Create ISHANGI GROUP Admin Account'}
+                        </div>
+                        <p className="text-white/90 mt-0.5">
+                          {language === 'rw'
+                            ? 'Konti yawe ya Super Admin igenzura ISHANGI COMPANY LTD na ISHANGI GROUP byombi. Kora konti ya Group Admin igenzura ISHANGI GROUP gusa.'
+                            : language === 'fr'
+                              ? 'Votre compte Super Admin contrôle les deux organisations. Créez un compte Group Admin dédié à ISHANGI GROUP uniquement.'
+                              : 'Your Super Admin account controls both ISHANGI COMPANY LTD and ISHANGI GROUP. Create a dedicated Group Admin account that controls ISHANGI GROUP only.'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNewUserOrg('group');
+                          setNewUserRole('Group Admin');
+                          setNewUserBranchId('');
+                          setActiveTab('users');
+                        }}
+                        className="shrink-0 px-4 py-2 rounded-lg bg-[#f59e0b] text-[#041b4d] text-xs font-bold hover:brightness-105 transition-all cursor-pointer"
+                      >
+                        {language === 'rw'
+                          ? 'Kora Group Admin →'
+                          : language === 'fr'
+                            ? 'Créer Group Admin →'
+                            : 'Create Group Admin →'}
+                      </button>
                     </div>
-                  ))}
-                </div>
+                  )}
 
-                {/* Sales & Distribution Analytics */}
+                {/* KPI Grid */}
+                {isGroupWorkspace ? (
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                    {[
+                      {
+                        label: language === 'rw' ? 'TV & Radio Programs' : language === 'fr' ? 'Programmes TV & Radio' : 'TV & Radio Programs',
+                        val: String(data.stats.totalGroupMedia ?? data.groupMediaPrograms.length),
+                      },
+                      {
+                        label: language === 'rw' ? 'Ibikorwa bya Group' : language === 'fr' ? 'Activités du Groupe' : 'Group Activities',
+                        val: String(data.stats.totalGroupActivities ?? data.groupActivities.length),
+                      },
+                      {
+                        label: language === 'rw' ? 'Gallery (Amafoto & Videwo)' : language === 'fr' ? 'Galerie Médias' : 'Gallery Items',
+                        val: String(data.stats.totalGalleryItems ?? data.galleryItems.length),
+                      },
+                      {
+                        label: language === 'rw' ? 'Inkuru (Published / Draft)' : 'Group Posts (Pub / Draft)',
+                        val: `${data.news.filter((n) => n.status === 'published').length} / ${data.news.filter((n) => n.status === 'draft').length}`,
+                      },
+                      {
+                        label: language === 'rw' ? 'Ubutumwa bwa Group' : language === 'fr' ? 'Demandes Groupe' : 'Group Inquiries',
+                        val: `${data.stats.totalInquiries} (${data.stats.openInquiries} ${a.openLabel})`,
+                      },
+                    ].map((kpi) => (
+                      <div key={kpi.label} className="bg-white border border-blue-200 rounded-xl p-4">
+                        <div className="text-xs text-[#475569]">{kpi.label}</div>
+                        <div className="text-lg font-bold font-mono-num text-[#0038a8] mt-1">{kpi.val}</div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                  <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                    {[
+                      { label: a.kpiProducts, val: `${data.stats.totalProducts} / ${data.stats.activeProducts}` },
+                      { label: a.kpiOrders, val: String(data.stats.totalOrders) },
+                      { label: a.kpiOrderStatus, val: `${data.stats.pendingOrders} / ${data.stats.completedOrders}` },
+                      { label: a.kpiCustomers, val: String(data.stats.totalCustomers) },
+                      { label: a.kpiSales, val: formatMoney(data.stats.completedRevenueRwf, 'RWF') },
+                      { label: a.kpiDoctors, val: String(data.stats.totalDoctors) },
+                      { label: a.kpiAppointments, val: `${data.stats.totalAppointments} / ${data.stats.pendingAppointments}` },
+                      { label: a.kpiWholesale, val: String(data.stats.totalWholesalePartners) },
+                      {
+                        label: language === 'rw' ? 'Inkuru (Pub / Draft)' : 'Company Posts (Pub/Draft)',
+                        val: `${data.news.filter((n) => n.status === 'published').length} / ${data.news.filter((n) => n.status === 'draft').length}`,
+                      },
+                      {
+                        label: a.kpiLocInq,
+                        val: `${data.stats.activeBranches} ${a.locsLabel} · ${data.stats.openInquiries} ${a.openLabel}`,
+                      },
+                    ].map((kpi) => (
+                      <div key={kpi.label} className="bg-white border border-slate-200 rounded-xl p-4">
+                        <div className="text-xs text-[#475569]">{kpi.label}</div>
+                        <div className="text-lg font-bold font-mono-num text-[#002F56] mt-1">{kpi.val}</div>
+                      </div>
+                    ))}
+                  </div>
+                  {(isFullAdmin || isCompanyOnlyAdmin) && data.groupMonitoring && (
+                    <div className="rounded-xl border border-[#0038a8]/25 bg-white p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+                      <div className="space-y-0.5">
+                        <div className="text-xs font-bold uppercase tracking-wider text-[#0038a8] flex items-center gap-1.5">
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>ISHANGI GROUP Monitoring (Read-Only)</span>
+                        </div>
+                        <p className="text-xs text-[#475569]">
+                          {data.groupMonitoring.posts.length} posts · {data.groupMonitoring.mediaPrograms.length} Radio/TV programs · {data.groupMonitoring.activities.length} activities · {data.groupMonitoring.auditLogs.length} tracked Group actions
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTab('group_monitoring');
+                          if (typeof window !== 'undefined') {
+                            window.history.pushState(null, '', '/admin/company/group-monitoring');
+                          }
+                        }}
+                        className="px-3.5 py-2 rounded-lg bg-[#0038a8] text-white text-xs font-semibold hover:bg-[#002d8a] cursor-pointer"
+                      >
+                        Open Monitoring →
+                      </button>
+                    </div>
+                  )}
+                  </div>
+                )}
+
+                {/* Sales & Distribution Analytics (Company & Full Admin only) */}
+                {!isGroupWorkspace && (
+                <>
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                   <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
                     <h3 className="text-sm font-semibold text-[#002F56]">{a.salesBySegment}</h3>
@@ -1069,9 +1724,12 @@ export function AdminDashboard({
                     </div>
                   </div>
                 )}
+                </>
+                )}
 
                 {/* Recent Orders & Inquiries */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className={`grid grid-cols-1 gap-6 ${isGroupWorkspace ? '' : 'lg:grid-cols-2'}`}>
+                  {!isGroupWorkspace && (
                   <div className="bg-white border border-slate-200 rounded-xl p-5">
                     <h3 className="text-base font-semibold text-[#002F56] mb-3">{a.recentOrders}</h3>
                     {data.orders.length === 0 ? (
@@ -1095,6 +1753,7 @@ export function AdminDashboard({
                       </div>
                     )}
                   </div>
+                  )}
 
                   <div className="bg-white border border-slate-200 rounded-xl p-5">
                     <h3 className="text-base font-semibold text-[#002F56] mb-3">{a.recentInquiries}</h3>
@@ -3198,7 +3857,7 @@ export function AdminDashboard({
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <h2 className="text-2xl font-semibold text-[#002F56]">
-                    {isFullAdmin ? a.cmsTitle : 'ISHANGI GROUP Profile & Live Streams'}
+                    {isFullAdmin || isCompanyOnlyAdmin ? a.cmsTitle : 'ISHANGI GROUP Profile & Live Streams'}
                   </h2>
                   <div className="flex items-center gap-3">
                     <LanguageSegmented value={cmsLang} onChange={setCmsLang} />
@@ -3206,7 +3865,7 @@ export function AdminDashboard({
                       type="button"
                       onClick={async () => {
                         try {
-                          if (isFullAdmin) {
+                          if (isFullAdmin || isCompanyOnlyAdmin) {
                             await api.updateSiteContent(cmsDraft);
                           } else {
                             await api.updateGroupSiteContent({
@@ -3236,7 +3895,7 @@ export function AdminDashboard({
                 </div>
 
                 {/* Integrated Website Sections & Announcement Routing (Full Admin Only) */}
-                {isFullAdmin && (
+                {(isFullAdmin || isCompanyOnlyAdmin) && (
                   <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-sm">
                     <div>
                       <h3 className="text-base font-semibold text-[#002F56]">
@@ -3276,7 +3935,7 @@ export function AdminDashboard({
                 )}
 
                 {/* Homepage Hero Background Image Manager */}
-                {isFullAdmin && (
+                {(isFullAdmin || isCompanyOnlyAdmin) && (
                 <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-sm">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
@@ -3337,7 +3996,7 @@ export function AdminDashboard({
 
                 {/* Company Contact & Multilingual Copy */}
                 <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 text-sm">
-                  {isFullAdmin && (
+                  {(isFullAdmin || isCompanyOnlyAdmin) && (
                   <>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
@@ -3766,7 +4425,7 @@ export function AdminDashboard({
                     </div>
                   </div>
 
-                  {isFullAdmin && (
+                  {(isFullAdmin || isCompanyOnlyAdmin) && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                     {(['facebook', 'instagram', 'x', 'youtube'] as const).map((net) => (
                       <div key={net}>
@@ -3791,7 +4450,7 @@ export function AdminDashboard({
                 </div>
 
                 {/* FAQ Editor */}
-                {isFullAdmin && (
+                {(isFullAdmin || isCompanyOnlyAdmin) && (
                 <>
                 <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 text-sm">
                   <div className="flex items-center justify-between">
@@ -4392,15 +5051,17 @@ export function AdminDashboard({
                           }}
                         />
                       </label>
-                      <select
-                        value={editingVideo.targetSite || 'both'}
-                        onChange={(e) => setEditingVideo({ ...editingVideo, targetSite: e.target.value as any })}
-                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
-                      >
-                        <option value="both">{localizeTargetSiteLabel('both', language)}</option>
-                        <option value="company">{localizeTargetSiteLabel('company', language)}</option>
-                        <option value="group">{localizeTargetSiteLabel('group', language)}</option>
-                      </select>
+                      {isFullAdmin && (
+                        <select
+                          value={editingVideo.targetSite || 'both'}
+                          onChange={(e) => setEditingVideo({ ...editingVideo, targetSite: e.target.value as any })}
+                          className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        >
+                          <option value="both">{localizeTargetSiteLabel('both', language)}</option>
+                          <option value="company">{localizeTargetSiteLabel('company', language)}</option>
+                          <option value="group">{localizeTargetSiteLabel('group', language)}</option>
+                        </select>
+                      )}
                       <div className="md:col-span-2 flex flex-wrap items-center gap-3">
                         {editingVideo.thumbnailUrl && (
                           <img
@@ -4572,15 +5233,17 @@ export function AdminDashboard({
                         <option value="Sports">Sports &amp; Football</option>
                         <option value="Outreach">Community Outreach</option>
                       </select>
-                      <select
-                        value={editingNews.targetSite || 'both'}
-                        onChange={(e) => setEditingNews({ ...editingNews, targetSite: e.target.value as any })}
-                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
-                      >
-                        <option value="both">{localizeTargetSiteLabel('both', language)}</option>
-                        <option value="company">{localizeTargetSiteLabel('company', language)}</option>
-                        <option value="group">{localizeTargetSiteLabel('group', language)}</option>
-                      </select>
+                      {isFullAdmin && (
+                        <select
+                          value={editingNews.targetSite || 'both'}
+                          onChange={(e) => setEditingNews({ ...editingNews, targetSite: e.target.value as any })}
+                          className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                        >
+                          <option value="both">{localizeTargetSiteLabel('both', language)}</option>
+                          <option value="company">{localizeTargetSiteLabel('company', language)}</option>
+                          <option value="group">{localizeTargetSiteLabel('group', language)}</option>
+                        </select>
+                      )}
                     </div>
                     <div className="flex gap-2">
                       <button
@@ -4722,199 +5385,954 @@ export function AdminDashboard({
               </div>
             )}
 
-            {/* TAB 11: USERS, RBAC & AUDIT LOGS */}
-            {activeTab === 'users' && (
-              <div className="space-y-6">
-                <h2 className="text-2xl font-semibold text-[#002F56]">{a.usersTitle}</h2>
+            {/* TAB 11: USERS & ADMIN DASHBOARD, RBAC & AUDIT LOGS (SPLIT BY ORGANIZATION) */}
+            {activeTab === 'users' && (() => {
+              const allUsers = data.users;
+              const staffUsers = allUsers.filter(
+                (u) => u.role !== 'Customer' && u.role !== 'Wholesale Customer'
+              );
+              const customerUsers = allUsers.filter(
+                (u) => u.role === 'Customer' || u.role === 'Wholesale Customer'
+              );
+              const fullAdminUsers = staffUsers.filter((u) => FULL_ADMIN_ROLES.includes(u.role));
+              const companyUsers = staffUsers.filter((u) => COMPANY_ROLES.includes(u.role));
+              const groupUsers = staffUsers.filter((u) => GROUP_ROLES.includes(u.role));
+              const activeStaffCount = staffUsers.filter((u) => u.active).length;
+              const suspendedStaffCount = staffUsers.length - activeStaffCount;
+              const activeCompanyAdmins = companyUsers.filter((u) => u.role === 'Company Admin' && u.active).length;
+              const activeGroupAdmins = groupUsers.filter((u) => u.role === 'Group Admin' && u.active).length;
 
-                <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-[#002F56]">
-                    <Shield className="w-4 h-4 text-[#002F56]" />
-                    <span>{a.addStaffTitle}</span>
+              const q = userSearch.trim().toLowerCase();
+              const matchesUserFilter = (u: PublicAdminUser) => {
+                if (userStatusFilter === 'active' && !u.active) return false;
+                if (userStatusFilter === 'suspended' && u.active) return false;
+                if (q) {
+                  const hay = `${u.name} ${u.email} ${u.role} ${localizeAdminRole(u.role, language)}`.toLowerCase();
+                  if (!hay.includes(q)) return false;
+                }
+                return true;
+              };
+
+              const filteredFullAdmins = fullAdminUsers.filter(matchesUserFilter);
+              const filteredCompanyUsers = companyUsers.filter(matchesUserFilter);
+              const filteredGroupUsers = groupUsers.filter(matchesUserFilter);
+              const filteredCustomerUsers = customerUsers.filter(matchesUserFilter);
+
+              const aq = auditSearch.trim().toLowerCase();
+              const filteredAuditLogs = data.auditLogs.filter((log) => {
+                if (!aq) return true;
+                return `${log.actorName} ${log.actorRole} ${log.action} ${log.details}`.toLowerCase().includes(aq);
+              });
+
+              const effectiveOrg: 'company' | 'group' = isGroupWorkspace
+                ? 'group'
+                : isCompanyOnlyAdmin
+                  ? 'company'
+                  : newUserOrg;
+              const assignableRoles =
+                effectiveOrg === 'group' ? GROUP_ROLES : COMPANY_ROLES;
+              const selectedCreateRole = assignableRoles.includes(newUserRole)
+                ? newUserRole
+                : assignableRoles[0];
+
+              const roleScopeSummary = (() => {
+                if (selectedCreateRole === 'Group Admin') {
+                  return language === 'rw'
+                    ? 'Igenzura ISHANGI GROUP gusa: TV, Radio, Siporo, Movie, Impano, Amakuru n’abakozi ba Group.'
+                    : language === 'fr'
+                      ? 'Contrôle ISHANGI GROUP uniquement : TV, Radio, Sports, Films, Talents, Actualités et staff Groupe.'
+                      : 'Controls ISHANGI GROUP only: TV, Radio, Sports, Movies, Talent, News & Group staff accounts.';
+                }
+                if (selectedCreateRole === 'Media Manager') {
+                  return language === 'rw'
+                    ? 'Ikora kuri TV, Radio, Siporo, Movie, Impano n’ibikorwa bya ISHANGI GROUP gusa.'
+                    : language === 'fr'
+                      ? 'Gère les médias, vidéos et activités ISHANGI GROUP uniquement.'
+                      : 'Manages TV, Radio, Sports, Movies, Talent & Group content only.';
+                }
+                if (selectedCreateRole === 'Company Admin') {
+                  return language === 'rw'
+                    ? 'Igenzura ISHANGI COMPANY LTD gusa: Farumasi, Abaganga, Amahugurwa, Amashami, Ububiko n’abakozi.'
+                    : language === 'fr'
+                      ? 'Contrôle ISHANGI COMPANY LTD uniquement : Pharmacie, Médecins, Formations, Agences, Stock et staff.'
+                      : 'Controls ISHANGI COMPANY LTD only: Pharmacy, Doctors, Training, Branches, Inventory & Company staff.';
+                }
+                return language === 'rw'
+                  ? `Uruhare rwa ${localizeAdminRole(selectedCreateRole, language)} muri ISHANGI COMPANY LTD gusa.`
+                  : language === 'fr'
+                    ? `Accès limité au rôle ${localizeAdminRole(selectedCreateRole, language)} dans ISHANGI COMPANY LTD.`
+                    : `Scoped access for ${localizeAdminRole(selectedCreateRole, language)} inside ISHANGI COMPANY LTD.`;
+              })();
+
+              const formatLastLogin = (iso?: string | null) => {
+                if (!iso) {
+                  return language === 'rw' ? 'Ntiyigeze yinjira' : language === 'fr' ? 'Jamais' : 'Never';
+                }
+                try {
+                  return new Date(iso).toLocaleString();
+                } catch {
+                  return '—';
+                }
+              };
+
+              const renderUserTable = (
+                title: string,
+                subtitle: string,
+                usersList: PublicAdminUser[],
+                allowedRowRoles: AdminRole[],
+                accent: 'navy' | 'royal' | 'amber',
+                showBranchColumn: boolean
+              ) => {
+                const headerBg =
+                  accent === 'royal'
+                    ? 'bg-[#0038a8] text-white'
+                    : accent === 'amber'
+                      ? 'bg-slate-800 text-white'
+                      : 'bg-[#002F56] text-white';
+                const badgeClass =
+                  accent === 'royal'
+                    ? 'bg-blue-50 text-[#0038a8] border-blue-200'
+                    : accent === 'amber'
+                      ? 'bg-amber-50 text-amber-800 border-amber-200'
+                      : 'bg-slate-100 text-[#002F56] border-slate-200';
+                return (
+                  <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+                    <div className={`px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 ${headerBg}`}>
+                      <div>
+                        <h3 className="text-sm font-bold">{title}</h3>
+                        <p className="text-[11px] text-white/80">{subtitle}</p>
+                      </div>
+                      <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-xs font-bold font-mono-num">
+                        {usersList.length}
+                      </span>
+                    </div>
+                    {usersList.length === 0 ? (
+                      <div className="p-6 text-xs text-[#475569]">
+                        {q || userStatusFilter !== 'all'
+                          ? language === 'rw'
+                            ? 'Nta konti ihuye n’ibyo washakishije.'
+                            : language === 'fr'
+                              ? 'Aucun compte ne correspond à vos filtres.'
+                              : 'No accounts match your current search or filter.'
+                          : language === 'rw'
+                            ? 'Nta bakozi barandikwa muri iki gice. Koresha ifishi iri hejuru ubongeremo.'
+                            : language === 'fr'
+                              ? 'Aucun compte dans cette section. Utilisez le formulaire ci-dessus pour en ajouter.'
+                              : 'No accounts yet in this section. Use the form above to add one.'}
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-sm text-left">
+                          <thead className="bg-[#F1F5F9] border-b border-slate-200 text-xs text-[#475569]">
+                            <tr>
+                              <th className="py-2.5 px-4">{a.thName}</th>
+                              <th className="py-2.5 px-4">{a.thEmail}</th>
+                              <th className="py-2.5 px-4">{a.thRole}</th>
+                              {showBranchColumn && <th className="py-2.5 px-4">{a.thAssignedBranch}</th>}
+                              <th className="py-2.5 px-4">
+                                {language === 'rw' ? 'Yinjiriye bwa nyuma' : language === 'fr' ? 'Dernière connexion' : 'Last Login'}
+                              </th>
+                              <th className="py-2.5 px-4">{a.status}</th>
+                              <th className="py-2.5 px-4 text-right">{a.thAction}</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200">
+                            {usersList.map((u) => {
+                              const isSelf = u.id === currentUser.id;
+                              const isSuperTarget = u.role === 'Super Administrator';
+                              const canEditTarget =
+                                !isSuperTarget || currentUser.role === 'Super Administrator';
+                              return (
+                                <tr key={u.id} className="hover:bg-slate-50/70 transition-colors">
+                                  <td className="py-2.5 px-4 font-medium">
+                                    <div className="flex items-center gap-2">
+                                      <span>{u.name}</span>
+                                      {isSelf && (
+                                        <span className={`text-[10px] px-1.5 py-0.5 rounded border font-semibold ${badgeClass}`}>
+                                          {language === 'rw' ? 'Wowe' : language === 'fr' ? 'Vous' : 'You'}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </td>
+                                  <td className="py-2.5 px-4 text-xs text-[#475569]">{u.email}</td>
+                                  <td className="py-2.5 px-4 text-xs">
+                                    {canEditTarget ? (
+                                      <select
+                                        value={u.role}
+                                        onChange={async (e) => {
+                                          try {
+                                            await api.updateAdminUser(u.id, { role: e.target.value });
+                                            notify('ok', a.toastUserUpdated);
+                                            await syncAll();
+                                          } catch (err: any) {
+                                            notify('err', localizeError(err?.message, language));
+                                          }
+                                        }}
+                                        className="border border-slate-200 rounded px-2 py-1 text-xs bg-white"
+                                      >
+                                        {allowedRowRoles.map((r) => (
+                                          <option key={r} value={r}>
+                                            {localizeAdminRole(r, language)}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    ) : (
+                                      <span className={`text-xs px-2 py-0.5 rounded border font-semibold ${badgeClass}`}>
+                                        {localizeAdminRole(u.role, language)}
+                                      </span>
+                                    )}
+                                  </td>
+                                  {showBranchColumn && (
+                                    <td className="py-2.5 px-4 text-xs">
+                                      <select
+                                        value={u.branchId || ''}
+                                        onChange={async (e) => {
+                                          try {
+                                            await api.updateAdminUser(u.id, { branchId: e.target.value || null });
+                                            notify('ok', a.toastUserUpdated);
+                                            await syncAll();
+                                          } catch (err: any) {
+                                            notify('err', localizeError(err?.message, language));
+                                          }
+                                        }}
+                                        className="border border-slate-200 rounded px-2 py-1 text-xs bg-white"
+                                      >
+                                        <option value="">{a.allBranches}</option>
+                                        {data.branches.map((b) => (
+                                          <option key={b.id} value={b.id}>
+                                            {b.name}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </td>
+                                  )}
+                                  <td className="py-2.5 px-4 text-[11px] font-mono-num text-[#64748B] whitespace-nowrap">
+                                    {formatLastLogin(u.lastLoginAt)}
+                                  </td>
+                                  <td className="py-2.5 px-4 text-xs">
+                                    <span
+                                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                                        u.active
+                                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                          : 'bg-red-50 text-red-700 border border-red-200'
+                                      }`}
+                                    >
+                                      <span className={`w-1.5 h-1.5 rounded-full ${u.active ? 'bg-emerald-500' : 'bg-red-500'}`} />
+                                      {u.active ? a.active : a.suspended}
+                                    </span>
+                                  </td>
+                                  <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                                    <div className="inline-flex items-center gap-2.5">
+                                      {canEditTarget && (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setPasswordResetUser(u);
+                                            setPasswordResetValue('');
+                                          }}
+                                          className="inline-flex items-center gap-1 text-xs text-[#0038a8] hover:underline font-medium cursor-pointer"
+                                        >
+                                          <KeyRound className="w-3 h-3" />
+                                          <span>
+                                            {language === 'rw' ? 'Ijambo ry’ibanga' : language === 'fr' ? 'Mot de passe' : 'Password'}
+                                          </span>
+                                        </button>
+                                      )}
+                                      {!isSelf && canEditTarget ? (
+                                        <button
+                                          type="button"
+                                          onClick={async () => {
+                                            try {
+                                              await api.updateAdminUser(u.id, { active: !u.active });
+                                              notify('ok', a.toastUserUpdated);
+                                              await syncAll();
+                                            } catch (err: any) {
+                                              notify('err', localizeError(err?.message, language));
+                                            }
+                                          }}
+                                          className={`text-xs hover:underline font-medium cursor-pointer ${
+                                            u.active ? 'text-red-600' : 'text-emerald-700'
+                                          }`}
+                                        >
+                                          {u.active ? a.suspend : a.activate}
+                                        </button>
+                                      ) : !canEditTarget ? (
+                                        <span className="text-[11px] text-slate-400">—</span>
+                                      ) : null}
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-5 gap-3 text-sm">
-                    <input
-                      placeholder={a.fullName}
-                      value={newUserName}
-                      onChange={(e) => setNewUserName(e.target.value)}
-                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
-                    />
-                    <input
-                      placeholder={a.emailLabel}
-                      type="email"
-                      value={newUserEmail}
-                      onChange={(e) => setNewUserEmail(e.target.value)}
-                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
-                    />
+                );
+              };
+
+              const showCompanySection =
+                !isGroupWorkspace && (userOrgFilter === 'all' || userOrgFilter === 'company');
+              const showGroupSection =
+                !isCompanyOnlyAdmin && (userOrgFilter === 'all' || userOrgFilter === 'group');
+              const showSuperSection =
+                isFullAdmin && (userOrgFilter === 'all' || userOrgFilter === 'super');
+              const showCustomerSection =
+                !isGroupWorkspace && (userOrgFilter === 'all' || userOrgFilter === 'customers');
+
+              return (
+                <div className="space-y-6">
+                  {/* Dashboard Header */}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-2xl font-semibold text-[#002F56]">{a.usersTitle}</h2>
+                      <p className="text-xs text-[#475569] mt-0.5">
+                        {language === 'rw'
+                          ? 'Ikibaho cyo gucunga abayobozi, abakozi n’abakiriya. Inshingano za ISHANGI COMPANY LTD na ISHANGI GROUP ziratandukanye.'
+                          : language === 'fr'
+                            ? 'Tableau de bord de gestion des administrateurs, du staff et des clients.'
+                            : 'User & Admin dashboard for managing roles, access boundaries, and account activity across organizations.'}
+                      </p>
+                    </div>
+                    {isFullAdmin && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNewUserOrg('company');
+                            setNewUserRole('Company Admin');
+                            document.getElementById('admin-create-user-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#002F56] text-white text-xs font-semibold hover:bg-[#002244] cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Company Admin</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNewUserOrg('group');
+                            setNewUserRole('Group Admin');
+                            setNewUserBranchId('');
+                            document.getElementById('admin-create-user-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0038a8] text-white text-xs font-semibold hover:bg-[#002d8a] cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Group Admin</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* KPI Summary Dashboard Cards */}
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                      <div className="flex items-center justify-between text-xs font-semibold text-[#475569]">
+                        <span>{language === 'rw' ? 'Abakozi & Admins' : language === 'fr' ? 'Staff & Admins' : 'Admin & Staff'}</span>
+                        <Users className="w-4 h-4 text-[#002F56]" />
+                      </div>
+                      <div className="mt-2 text-2xl font-bold font-mono-num text-[#002F56]">{staffUsers.length}</div>
+                      <div className="mt-1 text-[11px] text-[#64748B]">
+                        <span className="text-emerald-700 font-semibold">{activeStaffCount} {a.active}</span>
+                        {suspendedStaffCount > 0 && (
+                          <span> · <span className="text-red-600 font-semibold">{suspendedStaffCount} {a.suspended}</span></span>
+                        )}
+                      </div>
+                    </div>
+
+                    {!isGroupWorkspace && (
+                      <div className="bg-white border border-[#002F56]/20 rounded-xl p-4 shadow-xs">
+                        <div className="flex items-center justify-between text-xs font-semibold text-[#002F56]">
+                          <span>ISHANGI COMPANY</span>
+                          <Building2 className="w-4 h-4 text-[#002F56]" />
+                        </div>
+                        <div className="mt-2 text-2xl font-bold font-mono-num text-[#002F56]">{companyUsers.length + (isFullAdmin ? fullAdminUsers.length : 0)}</div>
+                        <div className="mt-1 text-[11px] text-[#64748B]">
+                          {isFullAdmin
+                            ? `${fullAdminUsers.length} Super · ${activeCompanyAdmins} Company Admin`
+                            : `${activeCompanyAdmins} Company Admin ${a.active}`}
+                        </div>
+                      </div>
+                    )}
+
+                    {!isCompanyOnlyAdmin && (
+                      <div className="bg-white border border-[#0038a8]/25 rounded-xl p-4 shadow-xs">
+                        <div className="flex items-center justify-between text-xs font-semibold text-[#0038a8]">
+                          <span>ISHANGI GROUP</span>
+                          <Radio className="w-4 h-4 text-[#0038a8]" />
+                        </div>
+                        <div className="mt-2 text-2xl font-bold font-mono-num text-[#0038a8]">{groupUsers.length}</div>
+                        <div className="mt-1 text-[11px] text-[#64748B]">
+                          {activeGroupAdmins > 0
+                            ? `${activeGroupAdmins} Group Admin ${a.active}`
+                            : language === 'rw'
+                              ? 'Nta Group Admin urashyirwaho'
+                              : language === 'fr'
+                                ? 'Aucun Group Admin configuré'
+                                : 'No Group Admin yet'}
+                        </div>
+                      </div>
+                    )}
+
+                    {!isGroupWorkspace ? (
+                      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                        <div className="flex items-center justify-between text-xs font-semibold text-[#475569]">
+                          <span>{language === 'rw' ? 'Abakiriya biyandikishije' : language === 'fr' ? 'Comptes clients' : 'Customer Accounts'}</span>
+                          <UserCheck className="w-4 h-4 text-[#EDA100]" />
+                        </div>
+                        <div className="mt-2 text-2xl font-bold font-mono-num text-[#002F56]">{customerUsers.length}</div>
+                        <div className="mt-1 text-[11px] text-[#64748B]">
+                          {customerUsers.filter((u) => u.role === 'Wholesale Customer').length}{' '}
+                          {language === 'rw' ? 'abarangura' : language === 'fr' ? 'grossistes' : 'wholesale'} ·{' '}
+                          {customerUsers.filter((u) => u.role === 'Customer').length}{' '}
+                          {language === 'rw' ? 'basanzwe' : language === 'fr' ? 'standards' : 'retail'}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                        <div className="flex items-center justify-between text-xs font-semibold text-[#475569]">
+                          <span>{language === 'rw' ? 'Ibikorwa byanditswe' : language === 'fr' ? 'Journal d’audit' : 'Audit Events'}</span>
+                          <Shield className="w-4 h-4 text-[#0038a8]" />
+                        </div>
+                        <div className="mt-2 text-2xl font-bold font-mono-num text-[#0038a8]">{data.auditLogs.length}</div>
+                        <div className="mt-1 text-[11px] text-[#64748B]">
+                          {language === 'rw' ? 'Ibyakozwe muri Group' : language === 'fr' ? 'Activité Groupe' : 'Tracked Group actions'}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Two-Admin Overview Banner */}
+                  {isFullAdmin && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="rounded-xl border border-[#002F56]/25 bg-white p-4 space-y-2 shadow-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold uppercase tracking-wider text-[#002F56]">
+                            1. ISHANGI COMPANY LTD · Super Admin
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#EDA100]/20 text-[#002F56]">
+                            {fullAdminUsers.length} active
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#475569]">
+                          {language === 'rw'
+                            ? 'Igenzura ISHANGI COMPANY LTD na ISHANGI GROUP byombi.'
+                            : language === 'fr'
+                              ? 'Contrôle ISHANGI COMPANY LTD et ISHANGI GROUP.'
+                              : 'Controls both ISHANGI COMPANY LTD and ISHANGI GROUP.'}
+                        </p>
+                        <div className="text-xs font-medium text-[#002F56]">
+                          {fullAdminUsers.map((u) => `${u.name} (${u.email})`).join(', ') || '—'}
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl border border-[#0038a8]/30 bg-white p-4 space-y-2 shadow-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold uppercase tracking-wider text-[#0038a8]">
+                            2. ISHANGI GROUP · Group Admin
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-[#0038a8]">
+                            {activeGroupAdmins} active
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#475569]">
+                          {language === 'rw'
+                            ? 'Igenzura ISHANGI GROUP gusa (TV, Radio, Siporo, Movie, Impano).'
+                            : language === 'fr'
+                              ? 'Contrôle ISHANGI GROUP uniquement (TV, Radio, Sports, Films, Talents).'
+                              : 'Controls ISHANGI GROUP only (TV, Radio, Sports, Movies, Talent).'}
+                        </p>
+                        {groupUsers.filter((u) => u.role === 'Group Admin').length > 0 ? (
+                          <div className="text-xs font-medium text-[#0038a8]">
+                            {groupUsers
+                              .filter((u) => u.role === 'Group Admin')
+                              .map((u) => `${u.name} (${u.email})`)
+                              .join(', ')}
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNewUserOrg('group');
+                              setNewUserRole('Group Admin');
+                              setNewUserBranchId('');
+                              document.getElementById('admin-create-user-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0038a8] text-white text-xs font-semibold hover:bg-[#002d8a] cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>
+                              {language === 'rw'
+                                ? 'Kora Group Admin Ubu'
+                                : language === 'fr'
+                                  ? 'Créer Group Admin'
+                                  : 'Create Group Admin Now'}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Search & Filter Toolbar */}
+                  <div className="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-wrap items-center gap-3 shadow-xs">
+                    <div className="relative flex-1 min-w-[200px]">
+                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={userSearch}
+                        onChange={(e) => setUserSearch(e.target.value)}
+                        placeholder={
+                          language === 'rw'
+                            ? 'Shakisha izina, imeri cyangwa uruhare...'
+                            : language === 'fr'
+                              ? 'Rechercher nom, email ou rôle...'
+                              : 'Search by name, email, or role...'
+                        }
+                        className="w-full border border-slate-200 rounded-lg pl-9 pr-3 py-1.5 text-xs bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                      />
+                    </div>
                     <select
-                      value={newUserRole}
-                      onChange={(e) => setNewUserRole(e.target.value as AdminRole)}
-                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                      value={userOrgFilter}
+                      onChange={(e) => setUserOrgFilter(e.target.value as any)}
+                      className="border border-slate-200 rounded-lg px-3 py-1.5 text-xs bg-[#F8FAFC] text-[#002F56]"
                     >
-                      {ROLES.map((r) => (
-                        <option key={r} value={r}>
-                          {localizeAdminRole(r, language)}
+                      <option value="all">{language === 'rw' ? 'Ibice byose' : language === 'fr' ? 'Tous les groupes' : 'All Groups'}</option>
+                      {isFullAdmin && <option value="super">Super Administrators</option>}
+                      {!isGroupWorkspace && <option value="company">ISHANGI COMPANY LTD</option>}
+                      {!isCompanyOnlyAdmin && <option value="group">ISHANGI GROUP</option>}
+                      {!isGroupWorkspace && (
+                        <option value="customers">
+                          {language === 'rw' ? 'Abakiriya' : language === 'fr' ? 'Clients' : 'Customers'}
                         </option>
-                      ))}
+                      )}
                     </select>
                     <select
-                      value={newUserBranchId}
-                      onChange={(e) => setNewUserBranchId(e.target.value)}
-                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                      value={userStatusFilter}
+                      onChange={(e) => setUserStatusFilter(e.target.value as any)}
+                      className="border border-slate-200 rounded-lg px-3 py-1.5 text-xs bg-[#F8FAFC] text-[#002F56]"
                     >
-                      <option value="">{a.allBranches}</option>
-                      {data.branches.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name}
-                        </option>
-                      ))}
+                      <option value="all">{language === 'rw' ? 'Imimerere yose' : language === 'fr' ? 'Tous les statuts' : 'All Statuses'}</option>
+                      <option value="active">{a.active}</option>
+                      <option value="suspended">{a.suspended}</option>
                     </select>
-                    <input
-                      placeholder={a.passwordMin8}
-                      type="password"
-                      value={newUserPassword}
-                      onChange={(e) => setNewUserPassword(e.target.value)}
-                      className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
-                    />
+                    {(userSearch || userOrgFilter !== 'all' || userStatusFilter !== 'all') && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUserSearch('');
+                          setUserOrgFilter('all');
+                          setUserStatusFilter('all');
+                        }}
+                        className="text-xs font-semibold text-[#002F56] hover:underline px-2 cursor-pointer"
+                      >
+                        {language === 'rw' ? 'Siba' : language === 'fr' ? 'Réinitialiser' : 'Reset'}
+                      </button>
+                    )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        await api.createAdminUser({
-                          name: newUserName,
-                          email: newUserEmail,
-                          role: newUserRole,
-                          branchId: newUserBranchId || null,
-                          password: newUserPassword,
-                        });
-                        setNewUserName('');
-                        setNewUserEmail('');
-                        setNewUserPassword('');
-                        notify('ok', a.toastUserCreated);
-                        await syncAll();
-                      } catch (err: any) {
-                        notify('err', localizeError(err?.message, language));
-                      }
-                    }}
-                    className="px-4 py-2 rounded-lg bg-[#EDA100] text-[#001631] text-xs font-semibold"
-                  >
-                    {a.createStaffAccount}
-                  </button>
-                </div>
 
-                <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
-                  <table className="w-full text-sm text-left">
-                    <thead className="bg-[#F1F5F9] border-b border-slate-200 text-xs text-[#475569]">
-                      <tr>
-                        <th className="py-2.5 px-4">{a.thName}</th>
-                        <th className="py-2.5 px-4">{a.thEmail}</th>
-                        <th className="py-2.5 px-4">{a.thRole}</th>
-                        <th className="py-2.5 px-4">{a.thAssignedBranch}</th>
-                        <th className="py-2.5 px-4">{a.status}</th>
-                        <th className="py-2.5 px-4 text-right">{a.thAction}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200">
-                      {data.users
-                        .filter((u) => u.role !== 'Customer' && u.role !== 'Wholesale Customer')
-                        .map((u) => (
-                          <tr key={u.id}>
-                            <td className="py-2.5 px-4 font-medium">{u.name}</td>
-                            <td className="py-2.5 px-4 text-xs text-[#475569]">{u.email}</td>
-                            <td className="py-2.5 px-4 text-xs">
-                              <select
-                                value={u.role}
-                                onChange={async (e) => {
-                                  try {
-                                    await api.updateAdminUser(u.id, { role: e.target.value });
-                                    notify('ok', a.toastUserUpdated);
-                                    await syncAll();
-                                  } catch (err: any) {
-                                    notify('err', localizeError(err?.message, language));
-                                  }
-                                }}
-                                className="border border-slate-200 rounded px-2 py-1 text-xs bg-white"
-                              >
-                                {ROLES.map((r) => (
-                                  <option key={r} value={r}>
-                                    {localizeAdminRole(r, language)}
-                                  </option>
-                                ))}
-                              </select>
-                            </td>
-                            <td className="py-2.5 px-4 text-xs">
-                              <select
-                                value={u.branchId || ''}
-                                onChange={async (e) => {
-                                  try {
-                                    await api.updateAdminUser(u.id, { branchId: e.target.value || null });
-                                    notify('ok', a.toastUserUpdated);
-                                    await syncAll();
-                                  } catch (err: any) {
-                                    notify('err', localizeError(err?.message, language));
-                                  }
-                                }}
-                                className="border border-slate-200 rounded px-2 py-1 text-xs bg-white"
-                              >
-                                <option value="">{a.allBranches}</option>
-                                {data.branches.map((b) => (
-                                  <option key={b.id} value={b.id}>
-                                    {b.name}
-                                  </option>
-                                ))}
-                              </select>
-                            </td>
-                            <td className="py-2.5 px-4 text-xs">{u.active ? a.active : a.suspended}</td>
-                            <td className="py-2.5 px-4 text-right">
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  await api.updateAdminUser(u.id, { active: !u.active });
-                                  await syncAll();
-                                }}
-                                className="text-xs text-[#002F56] hover:underline"
-                              >
-                                {u.active ? a.suspend : a.activate}
-                              </button>
-                            </td>
-                          </tr>
+                  {/* Create Admin / Staff User */}
+                  <div id="admin-create-user-card" className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 shadow-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 text-sm font-semibold text-[#002F56]">
+                        <Shield className="w-4 h-4 text-[#002F56]" />
+                        <span>{a.addStaffTitle}</span>
+                      </div>
+                      {isFullAdmin && (
+                        <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNewUserOrg('company');
+                              setNewUserRole('Company Admin');
+                            }}
+                            className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
+                              effectiveOrg === 'company'
+                                ? 'bg-[#002F56] text-white shadow-xs'
+                                : 'text-slate-600 hover:text-[#002F56]'
+                            }`}
+                          >
+                            ISHANGI COMPANY LTD
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNewUserOrg('group');
+                              setNewUserRole('Group Admin');
+                              setNewUserBranchId('');
+                            }}
+                            className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
+                              effectiveOrg === 'group'
+                                ? 'bg-[#0038a8] text-white shadow-xs'
+                                : 'text-slate-600 hover:text-[#0038a8]'
+                            }`}
+                          >
+                            ISHANGI GROUP
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div
+                      className={`rounded-lg border px-3.5 py-2 text-xs ${
+                        effectiveOrg === 'group'
+                          ? 'bg-blue-50/70 border-blue-200 text-[#0038a8]'
+                          : 'bg-[#F8FAFC] border-slate-200 text-[#002F56]'
+                      }`}
+                    >
+                      <span className="font-semibold">
+                        {language === 'rw' ? 'Uburenganzira:' : language === 'fr' ? 'Portée :' : 'Access scope:'}
+                      </span>{' '}
+                      {roleScopeSummary}
+                    </div>
+
+                    <div className={`grid grid-cols-1 gap-3 text-sm ${effectiveOrg === 'company' ? 'md:grid-cols-5' : 'md:grid-cols-4'}`}>
+                      <input
+                        placeholder={a.fullName}
+                        value={newUserName}
+                        onChange={(e) => setNewUserName(e.target.value)}
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                      />
+                      <input
+                        placeholder={a.emailLabel}
+                        type="email"
+                        value={newUserEmail}
+                        onChange={(e) => setNewUserEmail(e.target.value)}
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                      />
+                      <select
+                        value={selectedCreateRole}
+                        onChange={(e) => setNewUserRole(e.target.value as AdminRole)}
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] focus:outline-none focus:border-[#002F56]"
+                      >
+                        {assignableRoles.map((r) => (
+                          <option key={r} value={r}>
+                            {localizeAdminRole(r, language)}
+                          </option>
                         ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
-                  <div className="px-5 py-3 border-b border-slate-200 font-semibold text-sm text-[#002F56]">
-                    {a.auditLogTitle}
+                      </select>
+                      {effectiveOrg === 'company' && (
+                        <select
+                          value={newUserBranchId}
+                          onChange={(e) => setNewUserBranchId(e.target.value)}
+                          className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] focus:outline-none focus:border-[#002F56]"
+                        >
+                          <option value="">{a.allBranches}</option>
+                          {data.branches.map((b) => (
+                            <option key={b.id} value={b.id}>
+                              {b.name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      <input
+                        placeholder={a.passwordMin8}
+                        type="password"
+                        value={newUserPassword}
+                        onChange={(e) => setNewUserPassword(e.target.value)}
+                        className="border border-slate-200 rounded-lg px-3 py-2 bg-[#F8FAFC] text-[#002F56] placeholder:text-slate-400 focus:outline-none focus:border-[#002F56]"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await api.createAdminUser({
+                            name: newUserName,
+                            email: newUserEmail,
+                            role: selectedCreateRole,
+                            branchId: effectiveOrg === 'company' ? newUserBranchId || null : null,
+                            password: newUserPassword,
+                          });
+                          setNewUserName('');
+                          setNewUserEmail('');
+                          setNewUserPassword('');
+                          notify('ok', a.toastUserCreated);
+                          await syncAll();
+                        } catch (err: any) {
+                          notify('err', localizeError(err?.message, language));
+                        }
+                      }}
+                      className={`px-4 py-2 rounded-lg text-xs font-bold cursor-pointer ${
+                        effectiveOrg === 'group'
+                          ? 'bg-[#f59e0b] text-[#041b4d]'
+                          : 'bg-[#EDA100] text-[#001631]'
+                      }`}
+                    >
+                      {effectiveOrg === 'group'
+                        ? language === 'rw'
+                          ? 'Ongeramo Umukozi wa ISHANGI GROUP'
+                          : language === 'fr'
+                            ? 'Créer un compte ISHANGI GROUP'
+                            : 'Create ISHANGI GROUP User'
+                        : language === 'rw'
+                          ? 'Ongeramo Umukozi wa ISHANGI COMPANY LTD'
+                          : language === 'fr'
+                            ? 'Créer un compte ISHANGI COMPANY LTD'
+                            : 'Create ISHANGI COMPANY LTD User'}
+                    </button>
                   </div>
-                  <table className="w-full text-xs text-left">
-                    <thead className="bg-[#F1F5F9] text-[#475569]">
-                      <tr>
-                        <th className="py-2 px-4">{a.thTimestamp}</th>
-                        <th className="py-2 px-4">{a.thActor}</th>
-                        <th className="py-2 px-4">{a.thAction}</th>
-                        <th className="py-2 px-4">{a.thDetails}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200">
-                      {data.auditLogs.slice(0, 30).map((log) => (
-                        <tr key={log.id}>
-                          <td className="py-2 px-4 font-mono-num text-[#475569]">
-                            {new Date(log.createdAt).toLocaleString()}
-                          </td>
-                          <td className="py-2 px-4 font-medium">
-                            {log.actorName} ({localizeAdminRole(log.actorRole, language)})
-                          </td>
-                          <td className="py-2 px-4 font-mono-num">{log.action}</td>
-                          <td className="py-2 px-4 text-[#475569]">{log.details}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+
+                  {/* Separated Organization Tables */}
+                  {showSuperSection &&
+                    renderUserTable(
+                      'Super Administrators',
+                      language === 'rw'
+                        ? 'Abayobozi bakuru bagenzura ibigo byombi (Company Ltd & Group)'
+                        : language === 'fr'
+                          ? 'Administrateurs complets gérant les deux organisations'
+                          : 'Full administrators overseeing both ISHANGI COMPANY LTD and ISHANGI GROUP',
+                      filteredFullAdmins,
+                      FULL_ADMIN_ROLES,
+                      'amber',
+                      false
+                    )}
+
+                  {showCompanySection &&
+                    renderUserTable(
+                      'ISHANGI COMPANY LTD Users',
+                      language === 'rw'
+                        ? 'Farumasi, Abaganga, Amahugurwa, Amashami, Ububiko na Company Admin'
+                        : language === 'fr'
+                          ? 'Pharmacie, Médecins, Formations, Agences, Stock et Admin Entreprise'
+                          : 'Pharmacy, Doctors, Training, Branches, Inventory & Company Admin',
+                      filteredCompanyUsers,
+                      COMPANY_ROLES,
+                      'navy',
+                      true
+                    )}
+
+                  {showGroupSection &&
+                    renderUserTable(
+                      'ISHANGI GROUP Users',
+                      language === 'rw'
+                        ? 'TV, Radio, Siporo, Movie, Impano, Amakuru na Group Admin'
+                        : language === 'fr'
+                          ? 'TV, Radio, Sports, Films, Talents, Actualités et Admin Groupe'
+                          : 'TV, Radio, Sports, Movies, Talent, News & Group Admin',
+                      filteredGroupUsers,
+                      GROUP_ROLES,
+                      'royal',
+                      false
+                    )}
+
+                  {/* Registered Customers & Wholesale Accounts Table */}
+                  {showCustomerSection && (
+                    <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+                      <div className="px-5 py-3.5 bg-slate-700 text-white flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-sm font-bold">
+                            {language === 'rw'
+                              ? 'Konti z’Abakiriya n’Abarangura'
+                              : language === 'fr'
+                                ? 'Comptes Clients & Grossistes'
+                                : 'Registered Customer & Wholesale Accounts'}
+                          </h3>
+                          <p className="text-[11px] text-white/80">
+                            {language === 'rw'
+                              ? 'Bafite uburenganzira ku rubuga rusange gusa (ntibagera muri Admin).'
+                              : language === 'fr'
+                                ? 'Accès espace client uniquement (sans accès administrateur).'
+                                : 'Public customer portal accounts only (no admin panel access).'}
+                          </p>
+                        </div>
+                        <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-xs font-bold font-mono-num">
+                          {filteredCustomerUsers.length}
+                        </span>
+                      </div>
+                      {filteredCustomerUsers.length === 0 ? (
+                        <div className="p-6 text-xs text-[#475569]">
+                          {language === 'rw' ? 'Nta mukiriya ugaragara.' : language === 'fr' ? 'Aucun compte client trouvé.' : 'No customer accounts match your filter.'}
+                        </div>
+                      ) : (
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-sm text-left">
+                            <thead className="bg-[#F1F5F9] border-b border-slate-200 text-xs text-[#475569]">
+                              <tr>
+                                <th className="py-2.5 px-4">{a.thName}</th>
+                                <th className="py-2.5 px-4">{a.thEmail}</th>
+                                <th className="py-2.5 px-4">{a.thRole}</th>
+                                <th className="py-2.5 px-4">
+                                  {language === 'rw' ? 'Yinjiriye bwa nyuma' : language === 'fr' ? 'Dernière connexion' : 'Last Login'}
+                                </th>
+                                <th className="py-2.5 px-4">{a.status}</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-200">
+                              {filteredCustomerUsers.map((u) => (
+                                <tr key={u.id} className="hover:bg-slate-50/70">
+                                  <td className="py-2.5 px-4 font-medium">{u.name}</td>
+                                  <td className="py-2.5 px-4 text-xs text-[#475569]">{u.email}</td>
+                                  <td className="py-2.5 px-4 text-xs">
+                                    <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[#002F56] font-medium">
+                                      {localizeAdminRole(u.role, language)}
+                                    </span>
+                                  </td>
+                                  <td className="py-2.5 px-4 text-[11px] font-mono-num text-[#64748B] whitespace-nowrap">
+                                    {formatLastLogin(u.lastLoginAt)}
+                                  </td>
+                                  <td className="py-2.5 px-4 text-xs">
+                                    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ${u.active ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+                                      <span className={`w-1.5 h-1.5 rounded-full ${u.active ? 'bg-emerald-500' : 'bg-red-500'}`} />
+                                      {u.active ? a.active : a.suspended}
+                                    </span>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Password Reset Modal */}
+                  {passwordResetUser && (
+                    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+                      <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <h3 className="text-base font-bold text-[#002F56] flex items-center gap-2">
+                              <KeyRound className="w-4 h-4 text-[#0038a8]" />
+                              <span>
+                                {language === 'rw'
+                                  ? 'Hindura Ijambo ry’Ibanga'
+                                  : language === 'fr'
+                                    ? 'Réinitialiser le mot de passe'
+                                    : 'Reset Password'}
+                              </span>
+                            </h3>
+                            <p className="text-xs text-[#64748B] mt-1">
+                              {passwordResetUser.name} ({passwordResetUser.email})
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPasswordResetUser(null);
+                              setPasswordResetValue('');
+                            }}
+                            className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                        <input
+                          type="password"
+                          autoFocus
+                          value={passwordResetValue}
+                          onChange={(e) => setPasswordResetValue(e.target.value)}
+                          placeholder={a.passwordMin8}
+                          className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-[#F8FAFC] text-[#002F56] focus:outline-none focus:border-[#002F56]"
+                        />
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPasswordResetUser(null);
+                              setPasswordResetValue('');
+                            }}
+                            className="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-[#475569] hover:bg-slate-50 cursor-pointer"
+                          >
+                            {a.cancel || 'Cancel'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={passwordResetBusy || passwordResetValue.length < 8}
+                            onClick={async () => {
+                              setPasswordResetBusy(true);
+                              try {
+                                await api.updateAdminUser(passwordResetUser.id, { password: passwordResetValue });
+                                notify(
+                                  'ok',
+                                  language === 'rw'
+                                    ? 'Ijambo ry’ibanga ryahinduwe neza.'
+                                    : language === 'fr'
+                                      ? 'Mot de passe mis à jour.'
+                                      : 'Password updated successfully.'
+                                );
+                                setPasswordResetUser(null);
+                                setPasswordResetValue('');
+                                await syncAll();
+                              } catch (err: any) {
+                                notify('err', localizeError(err?.message, language));
+                              } finally {
+                                setPasswordResetBusy(false);
+                              }
+                            }}
+                            className="px-4 py-2 rounded-lg bg-[#002F56] text-white text-xs font-bold hover:bg-[#002244] disabled:opacity-50 cursor-pointer"
+                          >
+                            {passwordResetBusy
+                              ? '...'
+                              : language === 'rw'
+                                ? 'Bika Ijambo ry’Ibanga'
+                                : language === 'fr'
+                                  ? 'Enregistrer'
+                                  : 'Save Password'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Searchable Activity Audit Log */}
+                  <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+                    <div className="px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 font-semibold text-sm text-[#002F56]">
+                        <span>{a.auditLogTitle}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[11px] font-mono-num text-[#475569]">
+                          {filteredAuditLogs.length}
+                        </span>
+                      </div>
+                      <div className="relative w-full sm:w-64">
+                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={auditSearch}
+                          onChange={(e) => setAuditSearch(e.target.value)}
+                          placeholder={
+                            language === 'rw'
+                              ? 'Shakisha ibyakozwe...'
+                              : language === 'fr'
+                                ? 'Filtrer le journal...'
+                                : 'Filter activity log...'
+                          }
+                          className="w-full border border-slate-200 rounded-lg pl-8 pr-2.5 py-1 text-xs bg-[#F8FAFC] text-[#002F56] focus:outline-none focus:border-[#002F56]"
+                        />
+                      </div>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs text-left">
+                        <thead className="bg-[#F1F5F9] text-[#475569]">
+                          <tr>
+                            <th className="py-2 px-4">{a.thTimestamp}</th>
+                            <th className="py-2 px-4">{a.thActor}</th>
+                            <th className="py-2 px-4">{a.thAction}</th>
+                            <th className="py-2 px-4">{a.thDetails}</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200">
+                          {filteredAuditLogs.slice(0, 30).map((log) => (
+                            <tr key={log.id} className="hover:bg-slate-50/70">
+                              <td className="py-2 px-4 font-mono-num text-[#475569] whitespace-nowrap">
+                                {new Date(log.createdAt).toLocaleString()}
+                              </td>
+                              <td className="py-2 px-4 font-medium">
+                                {log.actorName} ({localizeAdminRole(log.actorRole, language)})
+                              </td>
+                              <td className="py-2 px-4 font-mono-num">{log.action}</td>
+                              <td className="py-2 px-4 text-[#475569]">{log.details}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {/* TAB: PROMOTIONS & DOCTOR ANNOUNCEMENTS */}
             {activeTab === 'promotions' && (
@@ -6364,6 +7782,55 @@ export function AdminDashboard({
                   </div>
                 </div>
               </div>
+            )}
+
+            {/* TAB: CMS POST MANAGER (SCOPED TO COMPANY OR GROUP) */}
+            {activeTab === 'posts' && (
+              <CmsPostEditor
+                organization={isGroupWorkspace ? 'GROUP' : 'COMPANY'}
+                posts={data.news}
+                language={language}
+                title={
+                  isGroupWorkspace
+                    ? language === 'rw'
+                      ? 'Inkuru & Posts za ISHANGI GROUP'
+                      : 'ISHANGI GROUP Posts & News'
+                    : language === 'rw'
+                      ? 'Inkuru & Posts za ISHANGI COMPANY LTD'
+                      : 'ISHANGI COMPANY LTD Posts & News'
+                }
+                subtitle={
+                  isGroupWorkspace
+                    ? 'Create, preview, publish, unpublish, and delete posts owned strictly by ISHANGI GROUP.'
+                    : 'Create, preview, publish, unpublish, and delete posts & announcements owned strictly by ISHANGI COMPANY LTD.'
+                }
+                categoryOptions={
+                  isGroupWorkspace
+                    ? ['Group News', 'Radio & TV', 'Entertainment', 'Sports', 'Talent Shows', 'Films', 'Outreach']
+                    : ['Healthcare', 'ISHANGI NEWS', 'Products', 'Medicines', 'Training', 'Promotions', 'Company Announcement']
+                }
+                onNotify={notify}
+                onSync={syncAll}
+                onUploadImage={handleFileUpload}
+              />
+            )}
+
+            {/* TAB: READ-ONLY ISHANGI GROUP MONITORING (COMPANY ADMIN ONLY) */}
+            {activeTab === 'group_monitoring' && !isGroupWorkspace && (
+              <GroupMonitoringView
+                mode="monitoring"
+                monitoring={data.groupMonitoring}
+                language={language}
+              />
+            )}
+
+            {/* TAB: READ-ONLY GROUP ACTIVITY REPORTS (COMPANY ADMIN ONLY) */}
+            {activeTab === 'group_reports' && !isGroupWorkspace && (
+              <GroupMonitoringView
+                mode="reports"
+                monitoring={data.groupMonitoring}
+                language={language}
+              />
             )}
           </>
         )}

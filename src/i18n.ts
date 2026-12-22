@@ -1147,6 +1147,8 @@ export function localizeAdminRole(role: AdminRole | string, language: Language):
   const map: Record<string, LocalizedText> = {
     'Super Administrator': { rw: 'Umuyobozi Mukuru w’Urubuga', en: 'Super Administrator', fr: 'Super Administrateur' },
     Administrator: { rw: 'Umuyobozi', en: 'Administrator', fr: 'Administrateur' },
+    'Company Admin': { rw: 'Admin wa ISHANGI COMPANY LTD', en: 'Company Admin (ISHANGI COMPANY LTD)', fr: 'Admin ISHANGI COMPANY LTD' },
+    'Group Admin': { rw: 'Admin wa ISHANGI GROUP', en: 'Group Admin (ISHANGI GROUP)', fr: 'Admin ISHANGI GROUP' },
     Staff: { rw: 'Umukozi', en: 'Staff', fr: 'Personnel' },
     Doctor: { rw: 'Muganga', en: 'Doctor', fr: 'Médecin' },
     Pharmacist: { rw: 'Umuhanga mu Miti (Pharmacist)', en: 'Pharmacist', fr: 'Pharmacien' },
@@ -1242,6 +1244,27 @@ export function localizeError(rawMessage: string | undefined | null, language: L
       rw: 'Amakuru ushakisha ntiyabonetse. Suzuma nimero washyizemo.',
       en: 'Requested record was not found. Please check your reference.',
       fr: 'Élément introuvable. Veuillez vérifier votre référence.',
+    }[language];
+  }
+  if (lower.includes('ishangi group admin tab')) {
+    return {
+      rw: 'Iyi konti ni iy’Umuyobozi wa ISHANGI GROUP. Hitamo igice cya "ISHANGI GROUP Admin" kugira ngo winjire.',
+      en: 'This account belongs to ISHANGI GROUP Admin. Please select the "ISHANGI GROUP Admin" tab to sign in.',
+      fr: 'Ce compte appartient à l’administrateur ISHANGI GROUP. Sélectionnez l’onglet « ISHANGI GROUP Admin » pour vous connecter.',
+    }[language];
+  }
+  if (lower.includes('super admin tab') || lower.includes('ishangi company ltd (super admin)')) {
+    return {
+      rw: 'Iyi konti ni iya Super Admin. Hitamo igice cya "ISHANGI COMPANY LTD (Super Admin)" kugira ngo winjire.',
+      en: 'This account is a Super Admin account. Please select the "ISHANGI COMPANY LTD (Super Admin)" tab to sign in.',
+      fr: 'Ce compte est un compte Super Admin. Sélectionnez l’onglet « ISHANGI COMPANY LTD (Super Admin) » pour vous connecter.',
+    }[language];
+  }
+  if (lower.includes('administrator role') || lower.includes('admin_users')) {
+    return {
+      rw: 'Iyi konti ntifite uburenganzira bwa Admin mu table ya admin_users.',
+      en: 'This account does not have an administrator role assigned in admin_users.',
+      fr: 'Ce compte ne dispose pas d’un rôle administrateur dans admin_users.',
     }[language];
   }
   if (lower.includes('invalid') && (lower.includes('credential') || lower.includes('password') || lower.includes('email'))) {

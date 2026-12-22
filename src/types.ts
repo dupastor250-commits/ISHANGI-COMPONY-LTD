@@ -18,6 +18,8 @@ export type OrderStatus =
 export type AdminRole =
   | 'Super Administrator'
   | 'Administrator'
+  | 'Company Admin'
+  | 'Group Admin'
   | 'Doctor'
   | 'Pharmacist'
   | 'Trainer'
@@ -408,15 +410,24 @@ export interface VideoItem {
 
 export interface NewsPost {
   id: string;
+  organizationId?: 'COMPANY' | 'GROUP';
   title: LocalizedText;
   summary: LocalizedText;
   content: LocalizedText;
   category: string;
+  tags?: string[];
   imageUrl: string;
+  additionalImages?: string[];
+  videoUrl?: string;
+  seoTitle?: string;
+  seoDescription?: string;
   targetSite?: TargetSite;
   status: 'published' | 'draft';
+  createdBy?: string;
+  updatedBy?: string;
   publishedAt: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface Inquiry {
@@ -554,6 +565,7 @@ export interface AuditLog {
   actorId: string;
   actorName: string;
   actorRole: AdminRole;
+  organization?: 'COMPANY' | 'GROUP';
   action: string;
   entityType: string;
   entityId: string;
